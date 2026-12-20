@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,14 +15,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.LaptopMac
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -29,16 +43,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.ui.components.FixoraSectionHeader
-import com.example.ui.components.GlassCard
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
+import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
+import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
 import com.example.viewmodel.FixoraUiState
@@ -73,28 +97,84 @@ fun ServicesScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 1. Vibrant Header matching Services mockup
         item {
-            FixoraSectionHeader(
-                eyebrow = "Service Marketplace",
-                title = "All 12 Laptop Repairs",
-                actionLabel = "Diagnose",
-                onAction = onOpenDiagnosis
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "SERVICE MARKETPLACE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = ElectricBlue,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
+                    )
+                    Text(
+                        text = "All 12 Laptop Repairs",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            color = PremiumWhite,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Repair • Upgrade • Optimize",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .height(42.dp)
+                        .shadow(8.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.35f))
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.horizontalGradient(listOf(ElectricBlue, Color(0xFF0EA5E9))))
+                        .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(50))
+                        .testTag("services_header_diagnose_button")
+                        .clickable(onClick = onOpenDiagnosis)
+                        .padding(horizontal = 15.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Diagnose",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
         }
+
+        // 2. Pill Search Bar
         item {
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .shadow(6.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.14f))
                     .testTag("services_search_input"),
-                placeholder = { Text("Search display, battery, hinge, SSD...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                placeholder = {
+                    Text(
+                        "Search display, battery, hinge, SSD...",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = SlateMuted)
+                    )
+                },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = ElectricBlue) },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
@@ -105,28 +185,48 @@ fun ServicesScreen(
                 )
             )
         }
+
+        // 3. Icon-Enhanced Category Chips
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories) { cat ->
                     val selected = cat == state.selectedServiceCategory
+                    val icon: ImageVector = when (cat) {
+                        "All" -> Icons.Rounded.Apps
+                        "Popular" -> Icons.Rounded.Star
+                        "Recommended" -> Icons.Rounded.ThumbUp
+                        "Display" -> Icons.Rounded.LaptopMac
+                        "Input" -> Icons.Rounded.Keyboard
+                        "Board Lab" -> Icons.Rounded.DeveloperBoard
+                        "Upgrades" -> Icons.Rounded.Memory
+                        "Software" -> Icons.Rounded.Computer
+                        else -> Icons.Rounded.Tune
+                    }
                     Surface(
                         color = if (selected) ElectricBlue else Color.White,
                         shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, if (selected) ElectricBlue else GlassBorder),
-                        shadowElevation = if (selected) 4.dp else 1.dp,
+                        border = BorderStroke(1.dp, if (selected) Color.White.copy(alpha = 0.45f) else GlassBorder),
+                        shadowElevation = if (selected) 6.dp else 2.dp,
                         modifier = Modifier
                             .height(40.dp)
                             .testTag("service_filter_$cat")
                             .clickable { onSelectCategory(cat) }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.padding(horizontal = 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (selected) PureWhiteInk else ElectricBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
                             Text(
                                 text = cat,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    color = if (selected) Color.White else MistText,
+                                    color = if (selected) PureWhiteInk else PremiumWhite,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             )
@@ -135,31 +235,88 @@ fun ServicesScreen(
                 }
             }
         }
+
+        // 4. Photorealistic 3D Fault Scanner Banner
         item {
-            GlassCard(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("services_diagnosis_prompt"),
-                shape = RoundedCornerShape(18.dp),
-                highlightAccent = PurpleAccent,
-                onClick = onOpenDiagnosis
+                    .height(104.dp)
+                    .shadow(12.dp, RoundedCornerShape(22.dp), ambientColor = PurpleAccent.copy(alpha = 0.30f))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Brush.horizontalGradient(listOf(PurpleAccent, ElectricBlue, NeonCyan)))
+                    .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(22.dp))
+                    .testTag("services_diagnosis_prompt")
+                    .clickable(onClick = onOpenDiagnosis)
             ) {
+                Image(
+                    painter = painterResource(R.drawable.img_scan_banner_1797753925665),
+                    contentDescription = "Interactive 3D laptop fault scanner banner",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to Color.Transparent,
+                                0.35f to Color(0xCCEDE9FE),
+                                1.0f to Color(0xE6F5F3FF)
+                            )
+                        )
+                )
+                GlassSheenOverlay(durationMs = 4600, alpha = 0.16f)
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxSize()
+                        .padding(start = 114.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = PurpleAccent)
-                    Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Not sure what's wrong?", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                        Text("Open our interactive 3D Laptop Fault Scanner", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                        Text(
+                            text = "Not sure what's wrong?",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = PremiumWhite,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Open our interactive 3D Laptop Fault Scanner",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MistText),
+                            maxLines = 2
+                        )
                     }
-                    Text("Scan →", style = MaterialTheme.typography.labelMedium.copy(color = PurpleAccent, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .height(40.dp)
+                            .shadow(6.dp, RoundedCornerShape(50), ambientColor = PurpleAccent)
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(PurpleAccent, Color(0xFF9333EA))))
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Scan",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(14.dp))
+                        }
+                    }
                 }
             }
         }
+
+        // 5. Photorealistic 2-Column Service Grid (all 12)
         items(rows) { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -175,9 +332,15 @@ fun ServicesScreen(
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+
         if (filtered.isEmpty()) {
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, GlassBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally

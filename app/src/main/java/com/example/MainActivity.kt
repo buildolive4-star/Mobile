@@ -137,6 +137,7 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                                 onOpenBooking = { srvId -> vm.openBooking(serviceId = srvId) },
                                 onOpenTechnicians = { vm.openTechnicians() },
                                 onOpenSupport = vm::openSupport,
+                                onOpenOffers = { vm.selectTab(FixoraTab.OFFERS) },
                                 onOpenProfile = { vm.selectTab(FixoraTab.PROFILE) },
                                 onApplyOffer = { off -> vm.applyCoupon(off.code) },
                                 onOpenActiveTracking = vm::openLiveTracking
@@ -270,6 +271,7 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                 selectedTab = state.currentTab,
                 onSelectTab = vm::selectTab,
                 hasActiveBooking = state.hasActiveBooking,
+                offersCount = state.offers.size,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }

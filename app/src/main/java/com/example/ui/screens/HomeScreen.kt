@@ -23,13 +23,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,18 +57,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.model.BookingStatus
 import com.example.model.FixoraSeedData
 import com.example.model.LaptopBrand
 import com.example.model.LaptopService
 import com.example.model.OfferItem
 import com.example.model.QuickActionItem
 import com.example.ui.components.BrandTile3D
-import com.example.ui.components.FixoraLogoWordmark
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.components.PulsingStatusDot
+import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.GlassBorder
@@ -77,8 +80,6 @@ import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
-import com.example.ui.theme.SoftPink
-import com.example.ui.theme.VibrantOrange
 import com.example.viewmodel.FixoraUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,6 +96,7 @@ fun HomeScreen(
     onOpenBooking: (serviceId: String?) -> Unit,
     onOpenTechnicians: () -> Unit,
     onOpenSupport: () -> Unit,
+    onOpenOffers: () -> Unit,
     onOpenProfile: () -> Unit,
     onApplyOffer: (OfferItem) -> Unit,
     onOpenActiveTracking: (String) -> Unit
@@ -103,7 +105,7 @@ fun HomeScreen(
     var showNotifSheet by remember { mutableStateOf(false) }
 
     val filteredServices = remember(state.searchQuery, state.services) {
-        if (state.searchQuery.isBlank()) state.services
+        if (state.searchQuery.isBlank()) state.services.take(4)
         else state.services.filter {
             it.name.contains(state.searchQuery, ignoreCase = true) ||
                 it.category.contains(state.searchQuery, ignoreCase = true) ||
@@ -112,92 +114,121 @@ fun HomeScreen(
     }
     val serviceRows = remember(filteredServices) { filteredServices.chunked(2) }
     val activeBooking = remember(state.bookings) {
-        state.bookings.firstOrNull { it.status == com.example.model.BookingStatus.ACTIVE }
+        state.bookings.firstOrNull { it.status == BookingStatus.ACTIVE }
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Compact Header
+        // 1. Sleek Brand Header (Shield Logo + FIXORA + Tagline + Notif Badge + Avatar)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    FixoraLogoWordmark(compact = true)
-                    Spacer(Modifier.height(2.dp))
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable { showLocationSheet = true }
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = "Selected location",
-                            tint = ElectricBlue,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = state.selectedLocation,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MistText,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = "Change location",
-                            tint = ElectricBlue,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        color = Color.White,
-                        shape = CircleShape,
-                        shadowElevation = 4.dp,
-                        border = BorderStroke(1.dp, GlassBorder),
-                        modifier = Modifier.testTag("home_notifications_button")
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .shadow(8.dp, RoundedCornerShape(14.dp), ambientColor = ElectricBlue.copy(alpha = 0.4f))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.linearGradient(listOf(ElectricBlue, NeonCyan, PurpleAccent))),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box {
+                        Text(
+                            text = "F",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "FIXORA",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                color = PremiumWhite,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.6.sp
+                            )
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { showLocationSheet = true },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Repair • Upgrade • Optimize",
+                                style = MaterialTheme.typography.labelSmall.copy(color = MistText),
+                                maxLines = 1
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "Change location",
+                                tint = ElectricBlue,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(modifier = Modifier.testTag("home_notifications_button")) {
+                        Surface(
+                            color = Color.White,
+                            shape = CircleShape,
+                            shadowElevation = 6.dp,
+                            border = BorderStroke(1.dp, GlassBorder)
+                        ) {
                             IconButton(onClick = { showNotifSheet = true }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Notifications,
                                     contentDescription = "Notifications",
                                     tint = PremiumWhite,
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
-                            if (state.unreadCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(10.dp)
-                                        .size(9.dp)
-                                        .clip(CircleShape)
-                                        .background(SoftPink)
+                        }
+                        if (state.unreadCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                                    .background(CoralAlert)
+                                    .border(1.5.dp, Color.White, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${state.unreadCount}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    )
                                 )
                             }
                         }
                     }
+
                     Box(
                         modifier = Modifier
                             .size(48.dp)
+                            .shadow(6.dp, CircleShape, ambientColor = ElectricBlue.copy(alpha = 0.28f))
                             .clip(CircleShape)
-                            .border(2.dp, Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)), CircleShape)
+                            .border(2.dp, Brush.linearGradient(listOf(ElectricBlue, NeonCyan)), CircleShape)
                             .testTag("home_profile_avatar")
                             .clickable(onClick = onOpenProfile)
                     ) {
@@ -212,18 +243,18 @@ fun HomeScreen(
             }
         }
 
-        // 2. Search Bar
+        // 2. Crisp Pill Search Bar with Mic Icon
         item {
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(6.dp, RoundedCornerShape(18.dp), ambientColor = PurpleAccent.copy(alpha = 0.12f))
+                    .shadow(6.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.14f))
                     .testTag("home_search_input"),
                 placeholder = {
                     Text(
-                        "Search screen, battery, RAM, SSD, MacBook...",
+                        "Search laptop repair, battery, RAM, SSD...",
                         style = MaterialTheme.typography.bodyMedium.copy(color = SlateMuted),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -232,8 +263,13 @@ fun HomeScreen(
                 leadingIcon = {
                     Icon(Icons.Rounded.Search, contentDescription = "Search", tint = ElectricBlue)
                 },
+                trailingIcon = {
+                    IconButton(onClick = onOpenDiagnosis) {
+                        Icon(Icons.Rounded.Mic, contentDescription = "Quick diagnose", tint = ElectricBlue)
+                    }
+                },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
@@ -245,35 +281,40 @@ fun HomeScreen(
             )
         }
 
-        // 3. Vibrant Compact Hero Banner
+        // 3. Royal-Blue 3D Commercial Hero Banner (Golden Yellow Book Repair CTA)
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(214.dp)
-                    .shadow(14.dp, RoundedCornerShape(24.dp), ambientColor = PurpleAccent.copy(alpha = 0.25f), spotColor = ElectricBlue.copy(alpha = 0.30f))
+                    .height(216.dp)
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = RoundedCornerShape(24.dp),
+                        ambientColor = ElectricBlue.copy(alpha = 0.35f),
+                        spotColor = NeonCyan.copy(alpha = 0.30f)
+                    )
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent, NeonCyan)))
+                    .background(Brush.linearGradient(listOf(Color(0xFF0A1D56), ElectricBlue, NeonCyan)))
             ) {
                 Image(
-                    painter = painterResource(R.drawable.img_laptop_hero_1797751492408),
-                    contentDescription = "3D technician repairing a floating laptop",
+                    painter = painterResource(R.drawable.img_hero_glow_laptop_1797753896132),
+                    contentDescription = "Glowing 3D laptop with protective shield and precision tools",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
-                // Crisp gradient scrim on left for effortless readability
+                // Clean left-side vignette for ultra-sharp white/cyan typography contrast
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(
-                                0.0f to Color(0xEC101730),
-                                0.56f to Color(0xBF1E1B4B),
-                                1.0f to Color(0x18000000)
+                                0.0f to Color(0xEB07143A),
+                                0.50f to Color(0x9E0B256B),
+                                1.0f to Color.Transparent
                             )
                         )
                 )
-                GlassSheenOverlay(durationMs = 5200, alpha = 0.16f)
+                GlassSheenOverlay(durationMs = 5400, alpha = 0.14f)
 
                 Column(
                     modifier = Modifier
@@ -282,16 +323,16 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Surface(
-                        color = Color.White.copy(alpha = 0.20f),
+                        color = Color.White.copy(alpha = 0.18f),
                         shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            PulsingStatusDot(color = Color(0xFF4ADE80), sizeDp = 8.dp)
-                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Rounded.Bolt, contentDescription = null, tint = Color(0xFFFDE047), modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
                             Text(
                                 text = "45-Min Doorstep Experts",
                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -302,69 +343,73 @@ fun HomeScreen(
                         }
                     }
 
-                    Column(modifier = Modifier.fillMaxWidth(0.76f)) {
+                    Column(modifier = Modifier.fillMaxWidth(0.64f)) {
                         Text(
-                            text = "Your Laptop Deserves\nExpert Care",
+                            text = "Your Laptop\nDeserves",
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 color = PureWhiteInk,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 26.sp
+                            )
+                        )
+                        Text(
+                            text = "Expert Care",
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                color = Color(0xFF38BDF8),
                                 fontWeight = FontWeight.Bold
-                            ),
-                            maxLines = 2
+                            )
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Certified doorstep repairs. Genuine parts. Transparent pricing.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color.White.copy(alpha = 0.90f)
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color.White.copy(alpha = 0.88f)
                             ),
                             maxLines = 2
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Box(
                             modifier = Modifier
                                 .height(42.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(Brush.horizontalGradient(listOf(VibrantOrange, SoftPink)))
+                                .shadow(6.dp, RoundedCornerShape(50), ambientColor = Color(0xFFF59E0B))
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFFDE047), Color(0xFFF59E0B))))
                                 .testTag("hero_book_repair_button")
                                 .clickable { onOpenBooking(null) }
                                 .padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "Book Repair",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Book Repair",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = Color(0xFF0F172A),
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 )
-                            )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(15.dp))
+                            }
                         }
-                        Box(
-                            modifier = Modifier
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(Color.White.copy(alpha = 0.22f))
-                                .border(1.dp, Color.White.copy(alpha = 0.48f), RoundedCornerShape(13.dp))
-                                .testTag("hero_explore_services_button")
-                                .clickable(onClick = onOpenServices)
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Explore Services",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
+                        // Sleek subtle carousel indicator pills
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(18.dp).height(5.dp).clip(RoundedCornerShape(50)).background(Color.White))
+                            repeat(3) {
+                                Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.45f)))
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Live Active Booking Ribbon
+        // 4. Live Active Booking Ribbon
         if (activeBooking != null) {
             item {
                 GlassCard(
@@ -372,29 +417,35 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .testTag("home_live_booking_ribbon"),
                     shape = RoundedCornerShape(18.dp),
-                    highlightAccent = EmeraldSuccess,
+                    highlightAccent = ElectricBlue,
                     onClick = { onOpenActiveTracking(activeBooking.bookingId) }
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            PulsingStatusDot(color = EmeraldSuccess, sizeDp = 10.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Surface(
+                                color = EmeraldSuccess.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    PulsingStatusDot(color = EmeraldSuccess, sizeDp = 7.dp)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("LIVE", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold))
+                                }
+                            }
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "LIVE • ${activeBooking.laptopName}",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = PremiumWhite,
-                                        fontWeight = FontWeight.Bold
-                                    ),
+                                    text = activeBooking.laptopName,
+                                    style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -406,24 +457,25 @@ fun HomeScreen(
                             }
                         }
                         Surface(
-                            color = EmeraldSuccess.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(10.dp)
+                            color = ElectricBlue.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.30f))
                         ) {
-                            Text(
-                                text = "Track →",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = EmeraldSuccess,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(13.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text("Track →", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                            }
                         }
                     }
                 }
             }
         }
 
-        // 4. Quick Actions (6 compact colorful 3D cards in 3x2 grid)
+        // 5. Full-Color Glossy Quick Services (3x2)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FixoraSectionHeader(
@@ -439,7 +491,7 @@ fun HomeScreen(
             }
         }
 
-        // 5. All 12 Popular Laptop Services (compact 2-col grid)
+        // 6. Photorealistic Popular Repairs (2-col grid)
         item {
             FixoraSectionHeader(
                 eyebrow = "Popular Repairs",
@@ -464,46 +516,17 @@ fun HomeScreen(
             }
         }
 
-        // 6. Interactive 3D Diagnosis & Technicians Banner Row
+        // 7. 4-Tile Colorful Feature Strip (3D Diagnosis, 24x7 Support, Warranty Assured, Trusted Service)
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(PurpleAccent, ElectricBlue)))
-                        .testTag("home_diagnosis_banner")
-                        .clickable(onClick = onOpenDiagnosis)
-                        .padding(13.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(22.dp))
-                        Text("3D Diagnosis", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                        Text("Spot 10 laptop faults interactively", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)))
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(VibrantOrange, SoftPink)))
-                        .testTag("home_support_banner")
-                        .clickable(onClick = onOpenSupport)
-                        .padding(13.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(22.dp))
-                        Text("24x7 Support", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                        Text("Live chat, WhatsApp & warranty", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)))
-                    }
-                }
-            }
+            HomeFeatureMiniStrip(
+                onOpenDiagnosis = onOpenDiagnosis,
+                onOpenSupport = onOpenSupport,
+                onOpenOffers = onOpenOffers,
+                onOpenTechnicians = onOpenTechnicians
+            )
         }
 
-        // 7. Laptop Brands Carousel (8 brands)
+        // 8. Brands Carousel
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
@@ -524,14 +547,14 @@ fun HomeScreen(
             }
         }
 
-        // 8. Offers Carousel
+        // 9. Offers Carousel
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
                     eyebrow = "Exclusive Offers",
                     title = "Offers & Care Plans",
-                    actionLabel = "Experts",
-                    onAction = onOpenTechnicians
+                    actionLabel = "See All",
+                    onAction = onOpenOffers
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.offers, key = { it.id }) { offer ->
@@ -544,7 +567,7 @@ fun HomeScreen(
             }
         }
 
-        // 9. Trust Section
+        // 10. Trust Section
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(

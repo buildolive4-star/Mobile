@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
@@ -50,9 +52,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.FixoraTab
+import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.SlateMuted
 
 private data class NavTabItem(
@@ -74,28 +78,29 @@ fun FloatingBottomNav(
     selectedTab: FixoraTab,
     onSelectTab: (FixoraTab) -> Unit,
     modifier: Modifier = Modifier,
-    hasActiveBooking: Boolean = false
+    hasActiveBooking: Boolean = false,
+    offersCount: Int = 5
 ) {
     val barShape = RoundedCornerShape(30.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .height(70.dp)
                 .shadow(
-                    elevation = 18.dp,
+                    elevation = 20.dp,
                     shape = barShape,
-                    ambientColor = Color(0xFF9AB4DE).copy(alpha = 0.45f),
-                    spotColor = ElectricBlue.copy(alpha = 0.22f)
+                    ambientColor = Color(0xFF7FA6EC).copy(alpha = 0.45f),
+                    spotColor = ElectricBlue.copy(alpha = 0.25f)
                 )
                 .clip(barShape)
-                .background(Color(0xF7FFFFFF))
+                .background(Color(0xFAFFFFFF))
                 .border(
                     width = 1.dp,
                     color = GlassBorder,
@@ -121,16 +126,20 @@ fun FloatingBottomNav(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(56.dp)
                         .clip(RoundedCornerShape(22.dp))
                         .background(
                             if (isSelected) {
                                 Brush.verticalGradient(
-                                    listOf(ElectricBlue.copy(alpha = 0.14f), NeonCyan.copy(alpha = 0.10f))
+                                    listOf(ElectricBlue.copy(alpha = 0.16f), NeonCyan.copy(alpha = 0.12f))
                                 )
                             } else {
                                 Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                             }
+                        )
+                        .then(
+                            if (isSelected) Modifier.border(1.dp, ElectricBlue.copy(alpha = 0.24f), RoundedCornerShape(22.dp))
+                            else Modifier
                         )
                         .testTag("nav_tab_${item.tab.name.lowercase()}")
                         .clickable(
@@ -149,16 +158,39 @@ fun FloatingBottomNav(
                                 imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                                 contentDescription = item.tab.label,
                                 tint = iconTint,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(23.dp)
                             )
                             if (item.tab == FixoraTab.BOOKINGS && hasActiveBooking) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .size(7.dp)
-                                        .clip(RoundedCornerShape(50))
+                                        .offset(x = 3.dp, y = (-2).dp)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
                                         .background(ElectricBlue)
+                                        .border(1.dp, Color.White, CircleShape)
                                 )
+                            }
+                            if (item.tab == FixoraTab.OFFERS && offersCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 9.dp, y = (-5).dp)
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(CoralAlert)
+                                        .border(1.2.dp, Color.White, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "$offersCount",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = PureWhiteInk,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp
+                                        )
+                                    )
+                                }
                             }
                         }
                         Spacer(Modifier.height(3.dp))
