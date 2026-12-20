@@ -202,7 +202,7 @@ object FixoraSeedData {
     )
 
     val initialChats = listOf(
-        SupportChatMessage("c1", "Hi! I'm Aria from FIXORA Tech Care. Need help with a laptop issue, booking, or warranty?", false, "Now")
+        SupportChatMessage("c1", "Hi! I'm Aria from AUR Tech Care. Need help with a laptop issue, booking, or warranty?", false, "Now")
     )
 
     val notifications = listOf(

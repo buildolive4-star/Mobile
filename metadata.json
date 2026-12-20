@@ -1,6 +1,6 @@
 {
-  "name": "FIXORA",
-  "description": "FIXORA Premium Laptop Repair & Tech Care — 3D laptop diagnosis, doorstep repairs, upgrades, live tracking, payments & support.",
+  "name": "AUR",
+  "description": "AUR Ultra-3D Laptop Repair & Tech Care — live 3D GLB laptop studio, interactive diagnosis, doorstep repairs, upgrades, live tracking, payments & support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

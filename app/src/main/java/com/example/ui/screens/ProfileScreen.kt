@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MistText
@@ -71,16 +73,31 @@ fun ProfileScreen(
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // User Profile Header
+        // User Profile Header (Extruded 3D Card)
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
-                    .padding(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(top = 6.dp)
+                        .shadow(16.dp, RoundedCornerShape(25.dp), ambientColor = ElectricBlue.copy(alpha = 0.44f))
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF1E3A8A), Color(0xFF4C1D95))))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
+                        .border(1.4.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(25.dp))
+                ) {
+                    GlassSheenOverlay(durationMs = 4600, alpha = 0.22f)
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                     Image(
                         painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
                         contentDescription = "User avatar",
@@ -112,6 +129,7 @@ fun ProfileScreen(
                             .clip(CircleShape)
                             .border(1.5.dp, Color(0xFFFDE047), CircleShape)
                     )
+                    }
                 }
             }
         }
@@ -224,31 +242,45 @@ fun ProfileScreen(
             }
         }
 
-        // Support CTA
+        // Support CTA (Extruded 3D Card)
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(VibrantOrange, SoftPink)))
-                    .testTag("profile_support_button")
-                    .clickable(onClick = onOpenSupport)
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(top = 5.dp)
+                        .shadow(12.dp, RoundedCornerShape(21.dp), ambientColor = VibrantOrange.copy(alpha = 0.42f))
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFB45309), Color(0xFF9D174D))))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 5.dp)
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(Brush.linearGradient(listOf(VibrantOrange, SoftPink)))
+                        .border(1.2.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(21.dp))
+                        .testTag("profile_support_button")
+                        .clickable(onClick = onOpenSupport)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(26.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("Customer Support & Warranty Help", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                            Text("Live chat, WhatsApp, Call & Complaint tracker", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                    GlassSheenOverlay(durationMs = 4900, alpha = 0.20f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text("Customer Support & Warranty Help", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                                Text("Live chat, WhatsApp, Call & Complaint tracker", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                            }
                         }
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
                     }
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
                 }
             }
         }

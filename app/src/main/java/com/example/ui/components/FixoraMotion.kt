@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +30,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -41,11 +44,14 @@ import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MidnightBlack
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PurpleAccent
+import com.example.ui.theme.SoftPink
+import com.example.ui.theme.VibrantOrange
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Airy animated pearl-white background with delicate drifting sky-blue, cyan, and lavender aura halos.
+ * Ultra-3D volumetric ambient studio background with floating glowing glass orbs,
+ * subtle perspective horizon grid lines, and drifting bokeh depth particles.
  */
 @Composable
 fun FixoraAmbientCanvas(
@@ -53,12 +59,12 @@ fun FixoraAmbientCanvas(
     glowIntensity: Float = 1f,
     showParticles: Boolean = true
 ) {
-    val infinite = rememberInfiniteTransition(label = "ambient_bg")
+    val infinite = rememberInfiniteTransition(label = "ambient_3d_bg")
     val phase by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 6.28318f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            animation = tween(durationMillis = 15000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "phase"
@@ -67,18 +73,18 @@ fun FixoraAmbientCanvas(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11000, easing = LinearEasing),
+            animation = tween(durationMillis = 10000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "particles"
     )
 
     val seeds = remember {
-        List(22) { idx ->
+        List(26) { idx ->
             Triple(
-                ((idx * 37) % 100) / 100f,
-                ((idx * 53 + 11) % 100) / 100f,
-                1.6f + (idx % 4) * 0.8f
+                ((idx * 37 + 7) % 100) / 100f,
+                ((idx * 53 + 13) % 100) / 100f,
+                2.0f + (idx % 5) * 0.9f
             )
         }
     }
@@ -88,89 +94,115 @@ fun FixoraAmbientCanvas(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFFFCFBFF), MidnightBlack, Color(0xFFEEEBFA))
+                    colors = listOf(
+                        Color(0xFFFDFDFF),
+                        MidnightBlack,
+                        Color(0xFFEBE7FB),
+                        Color(0xFFE6EEFF)
+                    )
                 )
             )
     ) {
         val w = size.width
         val h = size.height
-        val alphaScale = glowIntensity.coerceIn(0f, 1.25f)
+        val alphaScale = glowIntensity.coerceIn(0f, 1.3f)
 
-        // Soft sky-blue studio glow top-right
+        // Deep volumetric studio glow spheres
+        val orb1 = Offset(w * (0.85f + 0.06f * cos(phase)), h * (0.10f + 0.04f * sin(phase)))
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(ElectricBlue.copy(alpha = 0.14f * alphaScale), Color.Transparent),
-                center = Offset(
-                    x = w * (0.82f + 0.06f * cos(phase)),
-                    y = h * (0.12f + 0.04f * sin(phase))
-                ),
+                listOf(ElectricBlue.copy(alpha = 0.22f * alphaScale), NeonCyan.copy(alpha = 0.08f * alphaScale), Color.Transparent),
+                center = orb1,
                 radius = w * 0.85f
             ),
             radius = w * 0.85f,
-            center = Offset(
-                x = w * (0.82f + 0.06f * cos(phase)),
-                y = h * (0.12f + 0.04f * sin(phase))
-            )
+            center = orb1
         )
-
-        // Soft pastel lavender aura mid-left
+        val orb2 = Offset(w * (0.10f + 0.05f * sin(phase)), h * (0.44f + 0.05f * cos(phase)))
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(PurpleAccent.copy(alpha = 0.10f * alphaScale), Color.Transparent),
-                center = Offset(
-                    x = w * (0.12f + 0.05f * sin(phase)),
-                    y = h * (0.48f + 0.05f * cos(phase))
-                ),
+                listOf(PurpleAccent.copy(alpha = 0.16f * alphaScale), SoftPink.copy(alpha = 0.06f * alphaScale), Color.Transparent),
+                center = orb2,
                 radius = w * 0.78f
             ),
             radius = w * 0.78f,
-            center = Offset(
-                x = w * (0.12f + 0.05f * sin(phase)),
-                y = h * (0.48f + 0.05f * cos(phase))
-            )
+            center = orb2
         )
-
-        // Soft ice-cyan bottom wash
+        val orb3 = Offset(w * (0.82f + 0.05f * cos(phase * 1.3f)), h * 0.82f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(NeonCyan.copy(alpha = 0.11f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.58f, h * 0.90f),
-                radius = w * 0.70f
+                listOf(Color(0xFFF59E0B).copy(alpha = 0.10f * alphaScale), VibrantOrange.copy(alpha = 0.06f * alphaScale), Color.Transparent),
+                center = orb3,
+                radius = w * 0.65f
             ),
-            radius = w * 0.70f,
-            center = Offset(w * 0.58f, h * 0.90f)
+            radius = w * 0.65f,
+            center = orb3
         )
 
-        // Subtle architectural micro-dot grid
-        if (alphaScale > 0.2f) {
-            val step = w / 12f
-            var y = step * 0.6f
-            while (y < h) {
-                var x = step * 0.6f
-                while (x < w) {
-                    drawCircle(
-                        color = Color(0xFF8AA4CF).copy(alpha = 0.14f * alphaScale),
-                        radius = 1.4f,
-                        center = Offset(x, y)
-                    )
-                    x += step
-                }
-                y += step
-            }
+        // Subtle 3D perspective studio floor grid near bottom
+        val horizonY = h * 0.74f
+        val vanishX = w * 0.5f
+        for (i in 0..8) {
+            val t = i / 8f
+            val yLine = horizonY + (h - horizonY) * (t * t)
+            drawLine(
+                color = ElectricBlue.copy(alpha = 0.07f * alphaScale),
+                start = Offset(0f, yLine),
+                end = Offset(w, yLine),
+                strokeWidth = 1.5f
+            )
+        }
+        for (j in -5..5) {
+            drawLine(
+                color = PurpleAccent.copy(alpha = 0.06f * alphaScale),
+                start = Offset(vanishX, horizonY),
+                end = Offset(vanishX + j * w * 0.22f, h),
+                strokeWidth = 1.5f
+            )
         }
 
+        // Floating 3D glossy glass spheres with specular highlight dots
+        val sphereSpots = listOf(
+            Triple(w * 0.11f, h * (0.16f + 0.015f * sin(phase)), 22f),
+            Triple(w * 0.90f, h * (0.36f + 0.02f * cos(phase * 1.2f)), 18f),
+            Triple(w * 0.16f, h * (0.72f + 0.018f * cos(phase)), 16f)
+        )
+        sphereSpots.forEachIndexed { i, (sx, sy, r) ->
+            val tint = when (i) {
+                0 -> ElectricBlue
+                1 -> PurpleAccent
+                else -> NeonCyan
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.92f), tint.copy(alpha = 0.28f), tint.copy(alpha = 0.10f)),
+                    center = Offset(sx - r * 0.35f, sy - r * 0.35f),
+                    radius = r * 1.5f
+                ),
+                radius = r,
+                center = Offset(sx, sy)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.95f),
+                radius = r * 0.26f,
+                center = Offset(sx - r * 0.32f, sy - r * 0.32f)
+            )
+        }
+
+        // Floating depth bokeh particles
         if (showParticles && alphaScale > 0.1f) {
             seeds.forEachIndexed { i, (sx, sy, r) ->
                 val yOffset = ((sy - particleDrift + 1f) % 1f)
-                val twinkle = 0.30f + 0.50f * (0.5f + 0.5f * sin(phase * 2f + i))
-                val col = when (i % 3) {
+                val twinkle = 0.35f + 0.65f * (0.5f + 0.5f * sin(phase * 2f + i))
+                val col = when (i % 4) {
                     0 -> NeonCyan
                     1 -> ElectricBlue
-                    else -> PurpleAccent
+                    2 -> PurpleAccent
+                    else -> Color(0xFFF59E0B)
                 }
                 drawCircle(
-                    color = col.copy(alpha = twinkle * 0.24f * alphaScale),
-                    radius = r * 1.6f,
+                    color = col.copy(alpha = twinkle * 0.26f * alphaScale),
+                    radius = r * 1.8f,
                     center = Offset(sx * w, yOffset * h)
                 )
             }
@@ -179,107 +211,143 @@ fun FixoraAmbientCanvas(
 }
 
 /**
- * Frosted pearl-white ceramic glass card with delicate blue-tinted elevation and crisp hairline rim.
+ * True extruded 3D Glass Card with physical bottom bevel lip, multi-stop specular border,
+ * top glossy dome edge highlight, and interactive 3D perspective press tilt.
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
     borderColor: Color = GlassBorder,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 1.2.dp,
     highlightAccent: Color? = null,
+    bevelDepthDp: Dp = 3.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val accent = highlightAccent ?: ElectricBlue
     val surfaceBg = Brush.linearGradient(
         colors = listOf(
             Color(0xFFFFFFFF),
-            Color(0xFFF6F9FF)
+            Color(0xFFF9F9FF),
+            Color(0xFFF2F5FF)
         ),
         start = Offset(0f, 0f),
-        end = Offset(400f, 400f)
+        end = Offset(420f, 420f)
     )
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed) 0.965f else 1f,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = 460f),
+        targetValue = if (onClick != null && pressed) 0.962f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
         label = "glass_press"
     )
     val tiltX by animateFloatAsState(
-        targetValue = if (onClick != null && pressed) 3.5f else 0f,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        targetValue = if (onClick != null && pressed) 5f else 0f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
         label = "glass_tilt_x"
     )
+    val pressOffsetY by animateFloatAsState(
+        targetValue = if (onClick != null && pressed) bevelDepthDp.value * 0.8f else 0f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
+        label = "glass_drop_y"
+    )
 
-    val clickMod = if (onClick != null) {
+    val containerClickMod = if (onClick != null) {
         Modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 rotationX = tiltX
-                cameraDistance = 12f * density
+                translationY = pressOffsetY * density
+                cameraDistance = 14f * density
             }
-            .shadow(
-                elevation = if (pressed) 5.dp else 14.dp,
-                shape = shape,
-                ambientColor = Color(0xFF7B98D1).copy(alpha = 0.42f),
-                spotColor = (highlightAccent ?: ElectricBlue).copy(alpha = 0.24f)
-            )
-            .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(color = ElectricBlue.copy(alpha = 0.14f)),
+                indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.14f)),
                 onClick = onClick
             )
-    } else {
-        Modifier
-            .shadow(
-                elevation = 12.dp,
-                shape = shape,
-                ambientColor = Color(0xFF7B98D1).copy(alpha = 0.34f),
-                spotColor = (highlightAccent ?: ElectricBlue).copy(alpha = 0.18f)
-            )
-            .clip(shape)
-    }
+    } else Modifier
 
     Box(
         modifier = modifier
-            .then(clickMod)
+            .then(containerClickMod)
+            .shadow(
+                elevation = if (onClick != null && pressed) 5.dp else 16.dp,
+                shape = shape,
+                ambientColor = Color(0xFF6B8DD6).copy(alpha = 0.44f),
+                spotColor = accent.copy(alpha = 0.28f)
+            )
+            // Bottom 3D extruded bevel thickness rim
+            .drawBehind {
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            accent.copy(alpha = 0.26f),
+                            Color(0xFFCBD5E1).copy(alpha = 0.65f),
+                            PurpleAccent.copy(alpha = 0.24f)
+                        )
+                    ),
+                    topLeft = Offset(0f, bevelDepthDp.toPx()),
+                    size = Size(size.width, size.height),
+                    cornerRadius = CornerRadius(24.dp.toPx())
+                )
+            }
+            .padding(bottom = if (onClick != null && pressed) 1.dp else bevelDepthDp)
+            .clip(shape)
             .background(brush = surfaceBg, shape = shape)
             .border(
                 width = borderWidth,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.95f),
-                        (highlightAccent ?: borderColor).copy(alpha = if (highlightAccent != null) 0.52f else 0.90f),
-                        borderColor.copy(alpha = 0.72f)
+                        Color.White,
+                        accent.copy(alpha = if (highlightAccent != null) 0.56f else 0.22f),
+                        PurpleAccent.copy(alpha = 0.28f),
+                        borderColor
                     )
                 ),
                 shape = shape
             )
             .drawBehind {
-                // Glossy top-edge 3D specular bevel highlight
+                // Crisp glossy top-edge 3D bevel highlight
                 drawLine(
-                    color = Color.White.copy(alpha = 0.85f),
-                    start = Offset(20f, 1.5f),
-                    end = Offset(size.width - 20f, 1.5f),
-                    strokeWidth = 2.5f
+                    brush = Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color.White, Color.White, Color.Transparent)
+                    ),
+                    start = Offset(18f, 2f),
+                    end = Offset(size.width - 18f, 2f),
+                    strokeWidth = 3f
                 )
                 if (highlightAccent != null) {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(highlightAccent.copy(alpha = 0.12f), Color.Transparent),
-                            center = Offset(size.width * 0.88f, size.height * 0.12f),
-                            radius = size.maxDimension * 0.62f
+                            colors = listOf(highlightAccent.copy(alpha = 0.14f), Color.Transparent),
+                            center = Offset(size.width * 0.88f, size.height * 0.10f),
+                            radius = size.maxDimension * 0.64f
                         ),
-                        radius = size.maxDimension * 0.62f,
-                        center = Offset(size.width * 0.88f, size.height * 0.12f)
+                        radius = size.maxDimension * 0.64f,
+                        center = Offset(size.width * 0.88f, size.height * 0.10f)
                     )
                 }
             },
         content = content
     )
+}
+
+fun Modifier.ambient3DFloat(phaseOffset: Float = 0f, amplitudeDp: Float = 3.5f): Modifier = composed {
+    val infinite = rememberInfiniteTransition(label = "float_3d")
+    val t by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "float_phase"
+    )
+    this.graphicsLayer {
+        translationY = (sin(t + phaseOffset) * amplitudeDp) * density
+    }
 }
 
 @Composable
@@ -303,24 +371,20 @@ fun ScanningLaserOverlay(
         val y = size.height * (0.08f + 0.84f * progress)
         drawRect(
             brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    color.copy(alpha = 0.16f),
-                    Color.Transparent
-                ),
-                startY = y - 50f,
-                endY = y + 50f
+                colors = listOf(Color.Transparent, color.copy(alpha = 0.22f), Color.Transparent),
+                startY = y - 56f,
+                endY = y + 56f
             ),
-            topLeft = Offset(0f, y - 50f),
-            size = androidx.compose.ui.geometry.Size(size.width, 100f)
+            topLeft = Offset(0f, y - 56f),
+            size = Size(size.width, 112f)
         )
         drawLine(
             brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, color, Color(0xFF00D9FF), color, Color.Transparent)
+                colors = listOf(Color.Transparent, color, Color(0xFF38BDF8), Color.White, color, Color.Transparent)
             ),
             start = Offset(0f, y),
             end = Offset(size.width, y),
-            strokeWidth = 3f
+            strokeWidth = 3.5f
         )
     }
 }
@@ -348,11 +412,7 @@ fun ShimmerSkeletonBar(
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFFE7EEF8),
-                        Color(0xFFF6F9FE),
-                        Color(0xFFE7EEF8)
-                    ),
+                    colors = listOf(Color(0xFFE7EEF8), Color(0xFFF6F9FE), Color(0xFFE7EEF8)),
                     start = Offset(shift * 400f, 0f),
                     end = Offset((shift + 0.6f) * 400f, 0f)
                 )
@@ -364,19 +424,18 @@ fun Modifier.pressBounce(): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 480f),
         label = "press_bounce"
     )
     this.graphicsLayer {
         scaleX = scale
         scaleY = scale
+        rotationX = if (pressed) 4f else 0f
+        cameraDistance = 12f * density
     }
 }
 
-/**
- * Silky animated diagonal light-sheen reflection sweep across hero and floating coupon cards.
- */
 @Composable
 fun GlassSheenOverlay(
     modifier: Modifier = Modifier,
@@ -420,7 +479,7 @@ fun PulsingStatusDot(
     val infinite = rememberInfiniteTransition(label = "pulse_dot")
     val ringScale by infinite.animateFloat(
         initialValue = 1f,
-        targetValue = 2.1f,
+        targetValue = 2.2f,
         animationSpec = infiniteRepeatable(
             animation = tween(1300, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
@@ -428,7 +487,7 @@ fun PulsingStatusDot(
         label = "ring_scale"
     )
     val ringAlpha by infinite.animateFloat(
-        initialValue = 0.55f,
+        initialValue = 0.6f,
         targetValue = 0f,
         animationSpec = infiniteRepeatable(
             animation = tween(1300, easing = FastOutSlowInEasing),
@@ -440,15 +499,7 @@ fun PulsingStatusDot(
     Canvas(modifier = modifier.height(sizeDp)) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val baseR = sizeDp.toPx() / 2f
-        drawCircle(
-            color = color.copy(alpha = ringAlpha),
-            radius = baseR * ringScale,
-            center = center
-        )
-        drawCircle(
-            color = color,
-            radius = baseR * 0.72f,
-            center = center
-        )
+        drawCircle(color = color.copy(alpha = ringAlpha), radius = baseR * ringScale, center = center)
+        drawCircle(color = color, radius = baseR * 0.72f, center = center)
     }
 }

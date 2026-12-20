@@ -403,7 +403,7 @@ class FixoraViewModel : ViewModel() {
             val next = !it.primeActive
             it.copy(
                 primeActive = next,
-                snackbarMessage = if (next) "FIXORA Care+ Prime activated" else "Prime paused"
+                snackbarMessage = if (next) "AUR Care+ Prime activated" else "Prime paused"
             )
         }
     }
@@ -427,7 +427,7 @@ class FixoraViewModel : ViewModel() {
             clean.contains("screen", ignoreCase = true) || clean.contains("display", ignoreCase = true) ->
                 "Our OEM laptop display swaps take ~60 min with a 12-month warranty. Want to book a doorstep visit?"
             clean.contains("warranty", ignoreCase = true) ->
-                "Every FIXORA repair includes a digital warranty certificate visible under Profile → Warranty."
+                "Every AUR repair includes a digital warranty certificate visible under Profile → Warranty."
             clean.contains("track", ignoreCase = true) || clean.contains("booking", ignoreCase = true) ->
                 "Your active booking FXL-2026-4918 is currently at 72% completion with Rohan (~18 min left)."
             else ->

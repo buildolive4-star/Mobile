@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -84,30 +86,74 @@ fun QuickActionGrid(
                 horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 rowItems.forEach { item ->
-                    val shape = RoundedCornerShape(18.dp)
+                    val shape = RoundedCornerShape(19.dp)
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(104.dp)
-                            .shadow(
-                                elevation = 8.dp,
-                                shape = shape,
-                                ambientColor = item.startColor.copy(alpha = 0.35f),
-                                spotColor = item.endColor.copy(alpha = 0.4f)
-                            )
-                            .clip(shape)
-                            .background(Brush.linearGradient(listOf(item.startColor, item.endColor)))
-                            .border(1.dp, Color.White.copy(alpha = 0.42f), shape)
-                            .testTag("quick_action_${item.id}")
-                            .clickable { onActionClick(item) }
+                            .height(109.dp)
                     ) {
-                        GlassSheenOverlay(durationMs = 4800, alpha = 0.16f)
-                        Column(
+                        // Extruded 3D bottom bevel depth lip
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 9.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
+                                .padding(top = 5.dp)
+                                .shadow(
+                                    elevation = 12.dp,
+                                    shape = shape,
+                                    ambientColor = item.startColor.copy(alpha = 0.45f),
+                                    spotColor = item.endColor.copy(alpha = 0.50f)
+                                )
+                                .clip(shape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            lerp(item.startColor, Color.Black, 0.28f),
+                                            lerp(item.endColor, Color.Black, 0.34f)
+                                        )
+                                    )
+                                )
+                        )
+                        // Elevated 3D glossy top face
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = 5.dp)
+                                .clip(shape)
+                                .background(Brush.linearGradient(listOf(item.startColor, item.endColor)))
+                                .border(
+                                    width = 1.4.dp,
+                                    brush = Brush.verticalGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = 0.68f),
+                                            Color.White.copy(alpha = 0.22f)
+                                        )
+                                    ),
+                                    shape = shape
+                                )
+                                .testTag("quick_action_${item.id}")
+                                .clickable { onActionClick(item) }
                         ) {
+                            // Top dome specular reflection
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = 0.28f),
+                                                Color.Transparent
+                                            )
+                                        )
+                                    )
+                            )
+                            GlassSheenOverlay(durationMs = 4600, alpha = 0.20f)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 9.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
                             QuickActionIconBadge(
                                 kind = item.kind,
                                 startColor = item.startColor,
@@ -137,19 +183,29 @@ fun QuickActionGrid(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.28f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = null,
-                                        tint = PureWhiteInk,
-                                        modifier = Modifier.size(13.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f))
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color.White.copy(alpha = 0.42f),
+                                                        Color.White.copy(alpha = 0.18f)
+                                                    )
+                                                )
+                                            )
+                                            .border(0.8.dp, Color.White.copy(alpha = 0.6f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            contentDescription = null,
+                                            tint = PureWhiteInk,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -169,47 +225,69 @@ fun LaptopServiceGridCard(
     onBookClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier = modifier
-            .shadow(
-                elevation = 8.dp,
-                shape = shape,
-                ambientColor = service.accentColor.copy(alpha = 0.22f),
-                spotColor = service.secondaryColor.copy(alpha = 0.24f)
-            )
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        service.accentColor.copy(alpha = 0.08f),
-                        Color.White,
-                        Color.White
+    val shape = RoundedCornerShape(21.dp)
+    Box(modifier = modifier) {
+        // Extruded 3D bevel base shadow layer
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = 5.dp)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = shape,
+                    ambientColor = service.accentColor.copy(alpha = 0.32f),
+                    spotColor = service.secondaryColor.copy(alpha = 0.35f)
+                )
+                .clip(shape)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            lerp(service.accentColor, Color.Black, 0.12f).copy(alpha = 0.32f),
+                            lerp(service.secondaryColor, Color.Black, 0.14f).copy(alpha = 0.28f)
+                        )
                     )
                 )
-            )
-            .border(
-                width = 1.4.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        service.accentColor.copy(alpha = 0.48f),
-                        service.secondaryColor.copy(alpha = 0.30f)
+        )
+        // Main elevated 3D glossy card face
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 5.dp)
+                .clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            service.accentColor.copy(alpha = 0.11f),
+                            Color.White,
+                            Color(0xFFFCFCFF)
+                        )
                     )
-                ),
-                shape = shape
-            )
-            .testTag("service_card_${service.id}")
-            .clickable(onClick = onBookClick)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Top photorealistic 3D image banner with floating duration pill
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(98.dp)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(15.dp))
-            ) {
+                )
+                .border(
+                    width = 1.6.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White,
+                            service.accentColor.copy(alpha = 0.45f),
+                            service.secondaryColor.copy(alpha = 0.34f)
+                        )
+                    ),
+                    shape = shape
+                )
+                .testTag("service_card_${service.id}")
+                .clickable(onClick = onBookClick)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Top photorealistic 3D image stage with crisp inner specular border
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .padding(6.dp)
+                        .shadow(4.dp, RoundedCornerShape(15.dp), ambientColor = service.accentColor.copy(alpha = 0.22f))
+                        .clip(RoundedCornerShape(15.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(15.dp))
+                ) {
                 Image(
                     painter = painterResource(drawableForLaptopService(service.kind)),
                     contentDescription = service.name,
@@ -311,34 +389,46 @@ fun LaptopServiceGridCard(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .shadow(4.dp, RoundedCornerShape(11.dp), ambientColor = service.accentColor.copy(alpha = 0.35f))
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(Brush.horizontalGradient(listOf(service.accentColor, service.secondaryColor)))
-                            .clickable(onClick = onBookClick)
-                            .padding(horizontal = 9.dp, vertical = 7.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Book",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold
+                    Box(modifier = Modifier) {
+                        // 3D button bottom bevel
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .offset(y = 2.5.dp)
+                                .shadow(5.dp, RoundedCornerShape(11.dp), ambientColor = service.accentColor.copy(alpha = 0.42f))
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(lerp(service.accentColor, Color.Black, 0.30f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Brush.horizontalGradient(listOf(service.accentColor, service.secondaryColor)))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(11.dp))
+                                .clickable(onClick = onBookClick)
+                                .padding(horizontal = 9.dp, vertical = 7.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Book",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 )
-                            )
-                            Spacer(Modifier.width(2.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = PureWhiteInk,
-                                modifier = Modifier.size(12.dp)
-                            )
+                                Spacer(Modifier.width(2.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = PureWhiteInk,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -372,38 +462,69 @@ fun HomeFeatureMiniStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         tiles.forEach { t ->
+            val shape = RoundedCornerShape(17.dp)
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(82.dp)
-                    .shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = t.start.copy(alpha = 0.35f))
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.verticalGradient(listOf(t.start, t.end)))
-                    .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(16.dp))
-                    .clickable(onClick = t.onClick)
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
+                    .height(87.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(
-                        imageVector = t.icon,
-                        contentDescription = t.title,
-                        tint = PureWhiteInk,
-                        modifier = Modifier.size(22.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 4.dp)
+                        .shadow(10.dp, shape, ambientColor = t.start.copy(alpha = 0.42f))
+                        .clip(shape)
+                        .background(lerp(t.end, Color.Black, 0.30f))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 4.dp)
+                        .clip(shape)
+                        .background(Brush.verticalGradient(listOf(t.start, t.end)))
+                        .border(
+                            width = 1.2.dp,
+                            brush = Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.18f))
+                            ),
+                            shape = shape
+                        )
+                        .clickable(onClick = t.onClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .align(Alignment.TopCenter)
+                            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.25f), Color.Transparent)))
                     )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = t.title,
-                        style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = t.subtitle,
-                        style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)),
-                        maxLines = 1,
-                        textAlign = TextAlign.Center
-                    )
+                    GlassSheenOverlay(durationMs = 5200, alpha = 0.16f)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = t.icon,
+                            contentDescription = t.title,
+                            tint = PureWhiteInk,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text = t.title,
+                            style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = t.subtitle,
+                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)),
+                            maxLines = 1,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -416,21 +537,35 @@ fun OfferMiniCarouselCard(
     onApply: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .width(232.dp)
-            .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = offer.startColor.copy(alpha = 0.30f))
-            .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor)))
-            .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(20.dp))
-            .testTag("home_offer_${offer.id}")
-            .clickable(onClick = onApply)
-    ) {
-        GlassSheenOverlay(durationMs = 4200, alpha = 0.22f)
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+    val cardShape = RoundedCornerShape(21.dp)
+    Box(modifier = modifier.width(234.dp)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = 5.dp)
+                .shadow(12.dp, cardShape, ambientColor = offer.startColor.copy(alpha = 0.38f))
+                .clip(cardShape)
+                .background(lerp(offer.endColor, Color.Black, 0.28f))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 5.dp)
+                .clip(cardShape)
+                .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor)))
+                .border(
+                    1.2.dp,
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.16f))),
+                    cardShape
+                )
+                .testTag("home_offer_${offer.id}")
+                .clickable(onClick = onApply)
         ) {
+            GlassSheenOverlay(durationMs = 4200, alpha = 0.24f)
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -479,6 +614,7 @@ fun OfferMiniCarouselCard(
                 }
             }
         }
+    }
     }
 }
 

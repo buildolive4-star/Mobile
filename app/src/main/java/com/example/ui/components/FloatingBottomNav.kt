@@ -57,6 +57,7 @@ import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PureWhiteInk
+import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
 
 private data class NavTabItem(
@@ -92,18 +93,21 @@ fun FloatingBottomNav(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(70.dp)
+                .height(72.dp)
                 .shadow(
-                    elevation = 20.dp,
+                    elevation = 24.dp,
                     shape = barShape,
-                    ambientColor = Color(0xFF7FA6EC).copy(alpha = 0.45f),
-                    spotColor = ElectricBlue.copy(alpha = 0.25f)
+                    ambientColor = Color(0xFF5D85D8).copy(alpha = 0.48f),
+                    spotColor = PurpleAccent.copy(alpha = 0.28f)
                 )
+                .clip(barShape)
+                .background(Color(0xFFD9E2F5))
+                .padding(bottom = 3.dp)
                 .clip(barShape)
                 .background(Color(0xFAFFFFFF))
                 .border(
-                    width = 1.dp,
-                    color = GlassBorder,
+                    width = 1.3.dp,
+                    brush = Brush.verticalGradient(listOf(Color.White, GlassBorder)),
                     shape = barShape
                 )
                 .padding(horizontal = 8.dp),
@@ -117,9 +121,14 @@ fun FloatingBottomNav(
                     label = "nav_tint_${item.tab}"
                 )
                 val lift by animateFloatAsState(
-                    targetValue = if (isSelected) -2f else 0f,
-                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+                    targetValue = if (isSelected) -4f else 0f,
+                    animationSpec = spring(dampingRatio = 0.56f, stiffness = 400f),
                     label = "nav_lift_${item.tab}"
+                )
+                val scale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.04f else 1f,
+                    animationSpec = spring(dampingRatio = 0.56f, stiffness = 400f),
+                    label = "nav_scale_${item.tab}"
                 )
                 val interaction = remember { MutableInteractionSource() }
 
@@ -127,19 +136,25 @@ fun FloatingBottomNav(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            if (isSelected) {
-                                Brush.verticalGradient(
-                                    listOf(ElectricBlue.copy(alpha = 0.16f), NeonCyan.copy(alpha = 0.12f))
-                                )
-                            } else {
-                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
-                        )
+                        .graphicsLayer {
+                            translationY = lift
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .then(
-                            if (isSelected) Modifier.border(1.dp, ElectricBlue.copy(alpha = 0.24f), RoundedCornerShape(22.dp))
-                            else Modifier
+                            if (isSelected) {
+                                Modifier
+                                    .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = ElectricBlue.copy(alpha = 0.30f))
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(ElectricBlue.copy(alpha = 0.18f), NeonCyan.copy(alpha = 0.14f))
+                                        )
+                                    )
+                                    .border(1.2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
+                            } else {
+                                Modifier.clip(RoundedCornerShape(20.dp))
+                            }
                         )
                         .testTag("nav_tab_${item.tab.name.lowercase()}")
                         .clickable(

@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,12 +61,17 @@ fun BrandTile3D(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(if (compact) 40.dp else 48.dp)
-                        .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = brand.accentStart.copy(alpha = 0.35f), spotColor = brand.accentEnd.copy(alpha = 0.35f))
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd))),
+                        .size(if (compact) 44.dp else 52.dp)
+                        .shadow(10.dp, RoundedCornerShape(15.dp), ambientColor = brand.accentStart.copy(alpha = 0.45f), spotColor = brand.accentEnd.copy(alpha = 0.45f))
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(brand.accentStart.copy(alpha = 0.65f))
+                        .padding(bottom = 3.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd)))
+                        .border(1.2.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f), RoundedCornerShape(15.dp)),
                     contentAlignment = Alignment.Center
                 ) {
+                    GlassSheenOverlay(durationMs = 4600, alpha = 0.22f)
                     Text(
                         text = brand.monogram,
                         style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(

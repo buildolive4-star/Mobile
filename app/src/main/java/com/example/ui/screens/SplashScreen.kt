@@ -137,19 +137,19 @@ fun SplashScreen(onFinished: () -> Unit) {
             Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "FIXORA",
+                text = "AUR",
                 style = MaterialTheme.typography.displayLarge.copy(
                     color = PremiumWhite,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.2.sp
+                    letterSpacing = 5.sp
                 )
             )
             Text(
-                text = "Premium 3D Laptop Repair & Tech Care",
+                text = "Ultra-3D Laptop Repair & Tech Care",
                 style = MaterialTheme.typography.titleSmall.copy(
                     color = PurpleAccent,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.4.sp
+                    letterSpacing = 0.5.sp
                 )
             )
 
@@ -205,18 +205,43 @@ fun SplashScreen(onFinished: () -> Unit) {
                     }
                 }
 
+                // Tilted 3D gyroscopic orbital ring
+                Canvas(
+                    modifier = Modifier
+                        .size(300.dp)
+                        .graphicsLayer {
+                            rotationX = 68f
+                            rotationZ = ringSpin * 0.4f
+                            cameraDistance = 12f * density
+                        }
+                ) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val rad = size.minDimension * 0.48f
+                    drawCircle(
+                        brush = Brush.sweepGradient(listOf(Color(0xFFFDE047), ElectricBlue, PurpleAccent, NeonCyan, Color(0xFFFDE047))),
+                        radius = rad,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 8f)
+                    )
+                }
+
                 // Live GLB 3D Gaming Laptop Model!
                 Surface(
-                    color = Color.White.copy(alpha = 0.65f),
+                    color = Color.White.copy(alpha = 0.70f),
                     shape = RoundedCornerShape(30.dp),
-                    border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.9f)),
-                    shadowElevation = 14.dp,
+                    border = BorderStroke(1.5.dp, Color.White),
+                    shadowElevation = 20.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(250.dp)
+                        .height(256.dp)
+                        .graphicsLayer {
+                            rotationX = 2f
+                            cameraDistance = 16f * density
+                        }
                 ) {
                     GamingLaptopGlbViewer(
-                        height = 250.dp,
+                        height = 256.dp,
                         autoRotate = true,
                         interactive = true,
                         cameraOrbit = "-28deg 72deg 108%",
@@ -266,22 +291,25 @@ fun SplashScreen(onFinished: () -> Unit) {
 
             Spacer(Modifier.height(18.dp))
 
-            // Instant Enter App 3D CTA Button
+            // Instant Enter AUR 3D Extruded CTA Button
             Box(
                 modifier = Modifier
-                    .height(50.dp)
-                    .shadow(12.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.45f), spotColor = PurpleAccent.copy(alpha = 0.45f))
+                    .height(52.dp)
+                    .shadow(16.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.5f), spotColor = PurpleAccent.copy(alpha = 0.5f))
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFF1E3A8A))
+                    .padding(bottom = 4.dp)
                     .clip(RoundedCornerShape(50))
                     .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent, NeonCyan)))
-                    .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .border(1.2.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(50))
                     .testTag("splash_enter_app_button")
                     .clickable(onClick = onFinished)
-                    .padding(horizontal = 28.dp),
+                    .padding(horizontal = 30.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Enter Studio",
+                        text = "Enter AUR 3D",
                         style = MaterialTheme.typography.labelLarge.copy(
                             color = PureWhiteInk,
                             fontWeight = FontWeight.Bold

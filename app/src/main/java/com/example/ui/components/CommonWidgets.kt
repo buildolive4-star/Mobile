@@ -83,22 +83,27 @@ fun FixoraPrimaryButton(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                rotationX = if (pressed && enabled) 4f else 0f
-                cameraDistance = 12f * density
+                rotationX = if (pressed && enabled) 5f else 0f
+                translationY = if (pressed && enabled) 2.5f * density else 0f
+                cameraDistance = 14f * density
                 alpha = if (enabled) 1f else 0.45f
             }
             .shadow(
-                elevation = if (enabled) 14.dp else 0.dp,
+                elevation = if (enabled && !pressed) 16.dp else 4.dp,
                 shape = shape,
-                ambientColor = ElectricBlue.copy(alpha = 0.45f),
-                spotColor = PurpleAccent.copy(alpha = 0.45f)
+                ambientColor = ElectricBlue.copy(alpha = 0.48f),
+                spotColor = PurpleAccent.copy(alpha = 0.48f)
             )
+            .clip(shape)
+            .background(Color(0xFF1E3A8A))
+            .padding(bottom = if (pressed && enabled) 1.dp else 4.dp)
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(ElectricBlue, PurpleAccent)
+                    colors = listOf(ElectricBlue, PurpleAccent, NeonCyan)
                 )
             )
+            .border(1.dp, Color.White.copy(alpha = 0.48f), shape)
             .testTag(testTag)
             .clickable(
                 enabled = enabled,
@@ -109,6 +114,9 @@ fun FixoraPrimaryButton(
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center
     ) {
+        if (enabled) {
+            GlassSheenOverlay(durationMs = 4200, alpha = 0.22f)
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -399,11 +407,11 @@ fun FixoraLogoWordmark(
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = "FIXORA",
+            text = "AUR",
             style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
                 color = PremiumWhite,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp
+                letterSpacing = 2.0.sp
             )
         )
     }

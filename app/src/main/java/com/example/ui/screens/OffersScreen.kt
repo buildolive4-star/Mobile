@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +34,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.model.OfferItem
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GlassCard
@@ -71,27 +78,53 @@ fun OffersScreen(
             )
         }
 
-        // Loyalty Points Hero
+        // Loyalty Points Hero (Extruded 3D Vault)
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(PurpleAccent, ElectricBlue, SoftPink)))
-            ) {
-                GlassSheenOverlay(durationMs = 4400, alpha = 0.22f)
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("FIXORA LOYALTY VAULT", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold))
-                            Text("${state.loyaltyPoints} Pts", style = MaterialTheme.typography.displaySmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(top = 6.dp)
+                        .shadow(16.dp, RoundedCornerShape(25.dp), ambientColor = PurpleAccent.copy(alpha = 0.44f))
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF4C1D95), Color(0xFF1E3A8A))))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(Brush.linearGradient(listOf(PurpleAccent, ElectricBlue, SoftPink)))
+                        .border(1.4.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(25.dp))
+                ) {
+                    GlassSheenOverlay(durationMs = 4400, alpha = 0.24f)
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("AUR LOYALTY VAULT", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.90f), fontWeight = FontWeight.Bold))
+                                Text("${state.loyaltyPoints} Pts", style = MaterialTheme.typography.displaySmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .shadow(10.dp, CircleShape, ambientColor = Color(0xFFFDE047).copy(alpha = 0.5f))
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF0A0A0C))
+                                    .border(2.dp, Color(0xFFFDE047), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_aur_logo),
+                                    contentDescription = "AUR gold crown emblem",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
-                        Icon(Icons.Rounded.Stars, contentDescription = null, tint = Color(0xFFFDE047), modifier = Modifier.size(38.dp))
-                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
                             color = Color.White.copy(alpha = 0.22f),
@@ -119,6 +152,7 @@ fun OffersScreen(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
                             )
                         }
+                        }
                     }
                 }
             }
@@ -136,7 +170,7 @@ fun OffersScreen(
                     Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("FIXORA Care+ Prime", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Text("AUR Care+ Prime", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                         Text("Free doorstep visits, 20% off spare parts & priority tech", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                     }
                     Switch(
@@ -187,15 +221,26 @@ fun OffersScreen(
         }
 
         items(state.offers, key = { it.id }) { offer ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor)))
-                    .clickable { onApplyOffer(offer) }
-            ) {
-                GlassSheenOverlay(durationMs = 4600, alpha = 0.18f)
-                Row(
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(top = 5.dp)
+                        .shadow(12.dp, RoundedCornerShape(23.dp), ambientColor = offer.startColor.copy(alpha = 0.36f))
+                        .clip(RoundedCornerShape(23.dp))
+                        .background(lerp(offer.endColor, Color.Black, 0.28f))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 5.dp)
+                        .clip(RoundedCornerShape(23.dp))
+                        .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor)))
+                        .border(1.2.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(23.dp))
+                        .clickable { onApplyOffer(offer) }
+                ) {
+                    GlassSheenOverlay(durationMs = 4600, alpha = 0.20f)
+                    Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
@@ -228,6 +273,7 @@ fun OffersScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

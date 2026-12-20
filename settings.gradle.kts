@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "FIXORA"
+rootProject.name = "AUR"
 
 include(":app")

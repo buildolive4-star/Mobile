@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,6 +73,7 @@ import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.components.PulsingStatusDot
+import com.example.ui.components.ambient3DFloat
 import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
@@ -153,11 +155,11 @@ fun HomeScreen(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "FIXORA",
+                            text = "AUR",
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 color = PremiumWhite,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.6.sp
+                                letterSpacing = 2.6.sp
                             )
                         )
                         Row(
@@ -282,20 +284,25 @@ fun HomeScreen(
             )
         }
 
-        // 3. Royal-Blue 3D Commercial Hero Banner (Golden Yellow Book Repair CTA)
+        // 3. Royal-Blue 3D Extruded Commercial Hero Banner (Golden Yellow Book Repair CTA)
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(216.dp)
+                    .height(220.dp)
+                    .ambient3DFloat(phaseOffset = 0f, amplitudeDp = 2.5f)
                     .shadow(
-                        elevation = 16.dp,
-                        shape = RoundedCornerShape(24.dp),
-                        ambientColor = ElectricBlue.copy(alpha = 0.35f),
-                        spotColor = NeonCyan.copy(alpha = 0.30f)
+                        elevation = 22.dp,
+                        shape = RoundedCornerShape(26.dp),
+                        ambientColor = ElectricBlue.copy(alpha = 0.45f),
+                        spotColor = NeonCyan.copy(alpha = 0.40f)
                     )
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color(0xFF0A1D56))
+                    .padding(bottom = 4.dp)
+                    .clip(RoundedCornerShape(26.dp))
                     .background(Brush.linearGradient(listOf(Color(0xFF0A1D56), ElectricBlue, NeonCyan)))
+                    .border(1.3.dp, Color.White.copy(alpha = 0.48f), RoundedCornerShape(26.dp))
             ) {
                 Image(
                     painter = painterResource(R.drawable.img_hero_glow_laptop_1797753896132),
@@ -476,14 +483,25 @@ fun HomeScreen(
             }
         }
 
-        // 4b. Live Interactive 3D Gaming Laptop GLB Showcase Card
+        // 4b. Live Interactive 3D Gaming Laptop GLB Showcase Card with Angle Controls
         item {
+            val homeOrbits = remember {
+                listOf(
+                    "Hero" to "-30deg 72deg 108%",
+                    "Front" to "0deg 76deg 102%",
+                    "Side" to "90deg 74deg 108%",
+                    "Back" to "180deg 70deg 106%"
+                )
+            }
+            var homeOrbitIdx by remember { mutableIntStateOf(0) }
+
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_3d_glb_showcase"),
-                shape = RoundedCornerShape(24.dp),
-                highlightAccent = PurpleAccent
+                shape = RoundedCornerShape(26.dp),
+                highlightAccent = PurpleAccent,
+                bevelDepthDp = 4.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                     Row(
@@ -494,37 +512,39 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent))),
+                                    .size(36.dp)
+                                    .shadow(6.dp, RoundedCornerShape(12.dp), ambientColor = PurpleAccent.copy(alpha = 0.45f))
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.ViewInAr,
                                     contentDescription = null,
                                     tint = PureWhiteInk,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Spacer(Modifier.width(9.dp))
                             Column {
                                 Text(
-                                    text = "Live 3D Laptop Studio",
+                                    text = "AUR 3D Laptop Studio",
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         color = PremiumWhite,
                                         fontWeight = FontWeight.Bold
                                     )
                                 )
                                 Text(
-                                    text = "Drag to rotate • Inspect every angle",
+                                    text = "360° Live GLB • Drag or tap angle",
                                     style = MaterialTheme.typography.labelSmall.copy(color = MistText)
                                 )
                             }
                         }
                         Surface(
-                            color = PurpleAccent.copy(alpha = 0.12f),
+                            color = PurpleAccent.copy(alpha = 0.14f),
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.30f)),
+                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.35f)),
                             modifier = Modifier.clickable(onClick = onOpenDiagnosis)
                         ) {
                             Text(
@@ -538,27 +558,61 @@ fun HomeScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(210.dp)
+                            .height(220.dp)
                             .clip(RoundedCornerShape(18.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(18.dp))
                             .background(
                                 Brush.radialGradient(
-                                    listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
+                                    listOf(Color(0xFFDCEBFF), Color(0xFFF1E8FF), Color(0xFFFAF9FE))
                                 )
                             )
                     ) {
                         GamingLaptopGlbViewer(
-                            height = 210.dp,
-                            autoRotate = true,
+                            height = 220.dp,
+                            autoRotate = homeOrbitIdx == 0,
                             interactive = true,
-                            cameraOrbit = "-30deg 72deg 108%",
-                            rotationSpeed = "20deg",
+                            cameraOrbit = homeOrbits[homeOrbitIdx].second,
+                            rotationSpeed = "22deg",
                             accentColor = PurpleAccent
                         )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        homeOrbits.forEachIndexed { idx, (label, _) ->
+                            val isSel = idx == homeOrbitIdx
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(34.dp)
+                                    .shadow(if (isSel) 6.dp else 1.dp, RoundedCornerShape(11.dp), ambientColor = PurpleAccent.copy(alpha = 0.35f))
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(
+                                        if (isSel) Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent))
+                                        else Brush.horizontalGradient(listOf(Color(0xFFF3F2FC), Color(0xFFF3F2FC)))
+                                    )
+                                    .border(1.dp, if (isSel) Color.White.copy(alpha = 0.45f) else GlassBorder, RoundedCornerShape(11.dp))
+                                    .clickable { homeOrbitIdx = idx },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = if (isSel) PureWhiteInk else PremiumWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -660,7 +714,7 @@ fun HomeScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
-                    eyebrow = "The FIXORA Promise",
+                    eyebrow = "The AUR Promise",
                     title = "Why 40,000+ Trust Us"
                 )
                 TrustGrid()
