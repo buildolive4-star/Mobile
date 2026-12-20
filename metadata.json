@@ -1,0 +1,6 @@
+{
+  "name": "FIXORA",
+  "description": "Your Device. Our Expertise. Futuristic 3D mobile repair, interactive diagnosis, doorstep booking, and live tracking prototype.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
