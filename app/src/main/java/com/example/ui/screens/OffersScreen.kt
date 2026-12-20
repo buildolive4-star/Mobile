@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,10 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -47,7 +43,7 @@ import com.example.R
 import com.example.model.OfferItem
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GlassCard
-import com.example.ui.components.GlassSheenOverlay
+import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MistText
@@ -68,90 +64,76 @@ fun OffersScreen(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             FixoraSectionHeader(
                 eyebrow = "Deals & Care+",
-                title = "Offers & Membership"
+                title = "Offers & Rewards"
             )
         }
 
-        // Loyalty Points Hero (Extruded 3D Vault)
+        // Clean AUR Loyalty Vault card
         item {
-            Box(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = ElectricBlue,
+                shadowElevation = 3.dp
+            ) {
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
-                        .padding(top = 6.dp)
-                        .shadow(16.dp, RoundedCornerShape(25.dp), ambientColor = PurpleAccent.copy(alpha = 0.44f))
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF4C1D95), Color(0xFF1E3A8A))))
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(Brush.linearGradient(listOf(PurpleAccent, ElectricBlue, SoftPink)))
-                        .border(1.4.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(25.dp))
+                        .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
+                        .padding(16.dp)
                 ) {
-                    GlassSheenOverlay(durationMs = 4400, alpha = 0.24f)
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("AUR LOYALTY VAULT", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.90f), fontWeight = FontWeight.Bold))
+                                Text("AUR LOYALTY VAULT", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold))
                                 Text("${state.loyaltyPoints} Pts", style = MaterialTheme.typography.displaySmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                             }
-                            Box(
+                            Image(
+                                painter = painterResource(R.drawable.ic_aur_logo),
+                                contentDescription = "AUR crown logo",
+                                contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(54.dp)
-                                    .shadow(10.dp, CircleShape, ambientColor = Color(0xFFFDE047).copy(alpha = 0.5f))
+                                    .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF0A0A0C))
-                                    .border(2.dp, Color(0xFFFDE047), CircleShape),
-                                contentAlignment = Alignment.Center
+                                    .border(1.5.dp, Color(0xFFFDE047), CircleShape)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                color = Color.White.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tactileClickable(scaleDown = 0.95f, onClick = { onRedeemPoints(300, "₹300 Cleaning Voucher") })
                             ) {
-                                Image(
-                                    painter = painterResource(R.drawable.ic_aur_logo),
-                                    contentDescription = "AUR gold crown emblem",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                Text(
+                                    "300 pts • Free Clean",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
                                 )
                             }
-                        }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            color = Color.White.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onRedeemPoints(300, "₹300 Cleaning Voucher") }
-                        ) {
-                            Text(
-                                "300 pts • Free Clean",
-                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
-                            )
-                        }
-                        Surface(
-                            color = Color.White.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onRedeemPoints(600, "₹500 Repair Voucher") }
-                        ) {
-                            Text(
-                                "600 pts • ₹500 Off",
-                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
-                            )
-                        }
+                            Surface(
+                                color = Color.White.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tactileClickable(scaleDown = 0.95f, onClick = { onRedeemPoints(600, "₹500 Repair Voucher") })
+                            ) {
+                                Text(
+                                    "600 pts • ₹500 Off",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -160,18 +142,26 @@ fun OffersScreen(
 
         // Prime Membership Toggle
         item {
-            GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = EmeraldSuccess) {
+            GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(28.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(EmeraldSuccess.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(22.dp))
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("AUR Care+ Prime", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                        Text("Free doorstep visits, 20% off spare parts & priority tech", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                        Text("AUR Care+ Prime", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                        Text("Free visits & 20% off spare parts", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                     }
                     Switch(
                         checked = state.primeActive,
@@ -186,64 +176,48 @@ fun OffersScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassCard(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = onCopyReferral),
-                    shape = RoundedCornerShape(18.dp),
-                    highlightAccent = VibrantOrange
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    onClick = onCopyReferral
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = VibrantOrange)
-                        Text("Refer & Earn ₹400", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                        Text("Share code FIXAARAV", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = VibrantOrange, modifier = Modifier.size(20.dp))
+                        Text("Refer & Earn ₹400", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                        Text("Code: FIXAARAV", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                     }
                 }
                 GlassCard(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable {
-                            state.offers.find { it.code == "STUDENT25" }?.let(onApplyOffer)
-                        },
-                    shape = RoundedCornerShape(18.dp),
-                    highlightAccent = SoftPink
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    onClick = { state.offers.find { it.code == "STUDENT25" }?.let(onApplyOffer) }
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.School, contentDescription = null, tint = SoftPink)
-                        Text("Student 25% Off", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                        Text("Tap to apply STUDENT25", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                        Icon(Icons.Rounded.School, contentDescription = null, tint = SoftPink, modifier = Modifier.size(20.dp))
+                        Text("Student 25% Off", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                        Text("Tap for STUDENT25", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                     }
                 }
             }
         }
 
         item {
-            Text("3D Coupons & AMC Plans", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+            Text("Coupons & AMC Plans", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
         }
 
         items(state.offers, key = { it.id }) { offer ->
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(top = 5.dp)
-                        .shadow(12.dp, RoundedCornerShape(23.dp), ambientColor = offer.startColor.copy(alpha = 0.36f))
-                        .clip(RoundedCornerShape(23.dp))
-                        .background(lerp(offer.endColor, Color.Black, 0.28f))
-                )
-                Box(
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tactileClickable(scaleDown = 0.97f, strongHaptic = true, onClick = { onApplyOffer(offer) }),
+                shape = RoundedCornerShape(18.dp),
+                color = offer.startColor,
+                shadowElevation = 2.dp
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp)
-                        .clip(RoundedCornerShape(23.dp))
                         .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor)))
-                        .border(1.2.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(23.dp))
-                        .clickable { onApplyOffer(offer) }
-                ) {
-                    GlassSheenOverlay(durationMs = 4600, alpha = 0.20f)
-                    Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -256,16 +230,16 @@ fun OffersScreen(
                             Text(
                                 "${offer.badge} • ${offer.category}",
                                 style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
-                        Text(offer.title, style = MaterialTheme.typography.titleLarge.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                        Text(offer.subtitle, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.9f)))
+                        Text(offer.title, style = MaterialTheme.typography.titleMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                        Text(offer.subtitle, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.92f)))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Surface(color = PureWhiteInk, shape = RoundedCornerShape(14.dp)) {
+                    Surface(color = PureWhiteInk, shape = RoundedCornerShape(12.dp)) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(offer.code, style = MaterialTheme.typography.labelSmall.copy(color = offer.startColor, fontWeight = FontWeight.Bold))
@@ -273,7 +247,6 @@ fun OffersScreen(
                         }
                     }
                 }
-            }
             }
         }
     }

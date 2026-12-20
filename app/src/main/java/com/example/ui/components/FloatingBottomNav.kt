@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,8 +51,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -63,10 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.FixoraTab
 import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.GlassBorder
-import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PureWhiteInk
-import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
 
 private data class NavTabItem(
@@ -84,8 +81,9 @@ private val navItems = listOf(
 )
 
 /**
- * Luxury 5-tab floating 3D frosted glass navigation dock with a smooth sliding gradient indicator
- * pill, spring-bounce icon elevation, active dot indicator, and tactile haptic feedback on every tap.
+ * Clean, calm, Apple-inspired 5-tab floating frosted dock.
+ * Smooth spring-sliding subtle blue pill indicator, sharp filled/outlined icon contrast,
+ * crisp micro-labels, minimal badges, and real haptic tap feedback.
  */
 @Composable
 fun FloatingBottomNav(
@@ -95,7 +93,6 @@ fun FloatingBottomNav(
     hasActiveBooking: Boolean = false,
     offersCount: Int = 5
 ) {
-    val barShape = RoundedCornerShape(30.dp)
     val selectedIndex = navItems.indexOfFirst { it.tab == selectedTab }.coerceAtLeast(0)
     val haptic = LocalHapticFeedback.current
 
@@ -103,73 +100,41 @@ fun FloatingBottomNav(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Outer extruded 3D glass capsule dock
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = barShape,
-                    ambientColor = Color(0xFF4C6FC4).copy(alpha = 0.42f),
-                    spotColor = PurpleAccent.copy(alpha = 0.30f)
-                )
-                .clip(barShape)
-                .background(Color(0xFFD5DEF3))
-                .padding(bottom = 3.dp)
-                .clip(barShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFFFFFFFF), Color(0xF5F7F9FF))
-                    )
-                )
-                .border(
-                    width = 1.4.dp,
-                    brush = Brush.verticalGradient(listOf(Color.White, GlassBorder)),
-                    shape = barShape
-                )
-                .padding(horizontal = 6.dp, vertical = 5.dp)
+                .height(64.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = Color(0xFCFFFFFF),
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, Color(0xFFE6E9F2))
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
+            ) {
                 val tabWidth = maxWidth / navItems.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = tabWidth * selectedIndex,
-                    animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 460f),
                     label = "nav_slide_x"
                 )
 
-                // Smoothly sliding glowing 3D gradient active pill behind selected tab
+                // Calm sliding active pill
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
-                        .padding(horizontal = 2.dp)
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = RoundedCornerShape(22.dp),
-                            ambientColor = ElectricBlue.copy(alpha = 0.42f),
-                            spotColor = PurpleAccent.copy(alpha = 0.32f)
-                        )
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(ElectricBlue, PurpleAccent, NeonCyan)
-                            )
-                        )
-                        .border(
-                            width = 1.1.dp,
-                            brush = Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.16f))
-                            ),
-                            shape = RoundedCornerShape(22.dp)
-                        )
+                        .padding(horizontal = 3.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(ElectricBlue.copy(alpha = 0.11f))
                 )
 
-                // 5 tactile interactive tabs
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
@@ -179,23 +144,14 @@ fun FloatingBottomNav(
                         val interaction = remember { MutableInteractionSource() }
                         val pressed by interaction.collectIsPressedAsState()
 
-                        val iconTint by animateColorAsState(
-                            targetValue = if (isSelected) PureWhiteInk else SlateMuted,
-                            animationSpec = tween(180),
+                        val tint by animateColorAsState(
+                            targetValue = if (isSelected) ElectricBlue else SlateMuted,
+                            animationSpec = tween(160),
                             label = "nav_tint_${item.tab}"
                         )
-                        val textColor by animateColorAsState(
-                            targetValue = if (isSelected) PureWhiteInk else SlateMuted,
-                            animationSpec = tween(180),
-                            label = "nav_text_${item.tab}"
-                        )
                         val scale by animateFloatAsState(
-                            targetValue = when {
-                                pressed -> 0.88f
-                                isSelected -> 1.05f
-                                else -> 1f
-                            },
-                            animationSpec = spring(dampingRatio = 0.54f, stiffness = 500f),
+                            targetValue = if (pressed) 0.90f else 1f,
+                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 540f),
                             label = "nav_scale_${item.tab}"
                         )
 
@@ -207,16 +163,13 @@ fun FloatingBottomNav(
                                     scaleX = scale
                                     scaleY = scale
                                 }
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(20.dp))
                                 .testTag("nav_tab_${item.tab.name.lowercase()}")
                                 .clickable(
                                     interactionSource = interaction,
                                     indication = null,
                                     onClick = {
-                                        haptic.performHapticFeedback(
-                                            if (isSelected) HapticFeedbackType.TextHandleMove
-                                            else HapticFeedbackType.LongPress
-                                        )
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onSelectTab(item.tab)
                                     }
                                 ),
@@ -230,17 +183,17 @@ fun FloatingBottomNav(
                                     Icon(
                                         imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                                         contentDescription = item.tab.label,
-                                        tint = iconTint,
-                                        modifier = Modifier.size(if (isSelected) 22.dp else 21.dp)
+                                        tint = tint,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                     if (item.tab == FixoraTab.BOOKINGS && hasActiveBooking) {
                                         Box(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 3.dp, y = (-2).dp)
-                                                .size(8.dp)
+                                                .size(7.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) Color(0xFFFDE047) else ElectricBlue)
+                                                .background(ElectricBlue)
                                                 .border(1.dp, Color.White, CircleShape)
                                         )
                                     }
@@ -248,11 +201,11 @@ fun FloatingBottomNav(
                                         Box(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
-                                                .offset(x = 9.dp, y = (-5).dp)
-                                                .size(17.dp)
+                                                .offset(x = 8.dp, y = (-4).dp)
+                                                .size(16.dp)
                                                 .clip(CircleShape)
                                                 .background(CoralAlert)
-                                                .border(1.2.dp, Color.White, CircleShape),
+                                                .border(1.dp, Color.White, CircleShape),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
@@ -270,8 +223,8 @@ fun FloatingBottomNav(
                                 Text(
                                     text = item.tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = textColor,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = tint,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 10.sp,
                                         letterSpacing = 0.sp
                                     ),

@@ -95,70 +95,44 @@ fun SupportScreen(
         ) {
             // Instant Support Actions
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .padding(top = 4.dp)
-                                .shadow(10.dp, RoundedCornerShape(19.dp), ambientColor = EmeraldSuccess.copy(alpha = 0.40f))
-                                .clip(RoundedCornerShape(19.dp))
-                                .background(Color(0xFF047857))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 4.dp)
-                                .clip(RoundedCornerShape(19.dp))
-                                .background(Brush.linearGradient(listOf(EmeraldSuccess, Color(0xFF10B981))))
-                                .border(1.1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(19.dp))
-                                .testTag("support_whatsapp_button")
-                                .clickable {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/919820112233?text=Hi%20AUR%20Support"))
-                                    runCatching { context.startActivity(intent) }
-                                }
-                                .padding(12.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Column {
-                                    Text("WhatsApp", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                                    Text("Instant reply", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)))
-                                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("support_whatsapp_button")
+                            .clickable {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/919820112233?text=Hi%20AUR%20Support"))
+                                runCatching { context.startActivity(intent) }
+                            },
+                        shape = RoundedCornerShape(16.dp),
+                        color = EmeraldSuccess
+                    ) {
+                        Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text("WhatsApp", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
+                                Text("Instant reply", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
                             }
                         }
                     }
-                    Box(modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .padding(top = 4.dp)
-                                .shadow(10.dp, RoundedCornerShape(19.dp), ambientColor = ElectricBlue.copy(alpha = 0.40f))
-                                .clip(RoundedCornerShape(19.dp))
-                                .background(Color(0xFF1E3A8A))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 4.dp)
-                                .clip(RoundedCornerShape(19.dp))
-                                .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
-                                .border(1.1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(19.dp))
-                                .testTag("support_call_button")
-                                .clickable {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+919820112233"))
-                                    runCatching { context.startActivity(intent) }
-                                }
-                                .padding(12.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Call, contentDescription = "Call support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Column {
-                                    Text("Call Expert", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                                    Text("24×7 Toll-free", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)))
-                                }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("support_call_button")
+                            .clickable {
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+919820112233"))
+                                runCatching { context.startActivity(intent) }
+                            },
+                        shape = RoundedCornerShape(16.dp),
+                        color = ElectricBlue
+                    ) {
+                        Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Call, contentDescription = "Call support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text("Call Expert", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
+                                Text("24×7 Toll-free", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
                             }
                         }
                     }

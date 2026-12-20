@@ -73,49 +73,39 @@ fun ProfileScreen(
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // User Profile Header (Extruded 3D Card)
+        // Clean User Profile Header
         item {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = ElectricBlue,
+                shadowElevation = 3.dp
+            ) {
+                Row(
                     modifier = Modifier
-                        .matchParentSize()
-                        .padding(top = 6.dp)
-                        .shadow(16.dp, RoundedCornerShape(25.dp), ambientColor = ElectricBlue.copy(alpha = 0.44f))
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF1E3A8A), Color(0xFF4C1D95))))
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                        .clip(RoundedCornerShape(25.dp))
                         .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
-                        .border(1.4.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(25.dp))
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    GlassSheenOverlay(durationMs = 4600, alpha = 0.22f)
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
                     Image(
                         painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
                         contentDescription = "User avatar",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(66.dp)
+                            .size(62.dp)
                             .clip(CircleShape)
-                            .border(2.5.dp, Color.White, CircleShape)
+                            .border(2.dp, Color.White, CircleShape)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(state.userName, style = MaterialTheme.typography.titleLarge.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                        Text(state.userEmail, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.85f)))
-                        Text(state.userPhone, style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)))
+                        Text(state.userEmail, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                        Text(state.userPhone, style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
                         Spacer(Modifier.height(4.dp))
                         Surface(color = Color.White.copy(alpha = 0.22f), shape = RoundedCornerShape(50)) {
                             Text(
                                 "${state.loyaltyPoints} pts • ${if (state.primeActive) "Care+ Prime" else "Standard"}",
-                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                             )
                         }
@@ -125,11 +115,10 @@ fun ProfileScreen(
                         contentDescription = "App logo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(42.dp)
                             .clip(CircleShape)
                             .border(1.5.dp, Color(0xFFFDE047), CircleShape)
                     )
-                    }
                 }
             }
         }
@@ -242,45 +231,33 @@ fun ProfileScreen(
             }
         }
 
-        // Support CTA (Extruded 3D Card)
+        // Clean Support CTA
         item {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(top = 5.dp)
-                        .shadow(12.dp, RoundedCornerShape(21.dp), ambientColor = VibrantOrange.copy(alpha = 0.42f))
-                        .clip(RoundedCornerShape(21.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFB45309), Color(0xFF9D174D))))
-                )
-                Box(
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_support_button")
+                    .clickable(onClick = onOpenSupport),
+                shape = RoundedCornerShape(18.dp),
+                color = VibrantOrange
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp)
-                        .clip(RoundedCornerShape(21.dp))
                         .background(Brush.linearGradient(listOf(VibrantOrange, SoftPink)))
-                        .border(1.2.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(21.dp))
-                        .testTag("profile_support_button")
-                        .clickable(onClick = onOpenSupport)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    GlassSheenOverlay(durationMs = 4900, alpha = 0.20f)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text("Customer Support & Warranty Help", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
-                                Text("Live chat, WhatsApp, Call & Complaint tracker", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
-                            }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Customer Support & Warranty", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
+                            Text("Live chat, WhatsApp, Call & tickets", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
                         }
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
                     }
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
                 }
             }
         }

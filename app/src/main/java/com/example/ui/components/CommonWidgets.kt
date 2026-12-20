@@ -80,49 +80,34 @@ fun FixoraPrimaryButton(
     )
     val shape = RoundedCornerShape(18.dp)
 
-    Box(
+    Surface(
         modifier = modifier
-            .height(54.dp)
+            .height(52.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                rotationX = if (pressed && enabled) 5f else 0f
-                translationY = if (pressed && enabled) 2.5f * density else 0f
-                cameraDistance = 14f * density
                 alpha = if (enabled) 1f else 0.45f
             }
-            .shadow(
-                elevation = if (enabled && !pressed) 16.dp else 4.dp,
-                shape = shape,
-                ambientColor = ElectricBlue.copy(alpha = 0.48f),
-                spotColor = PurpleAccent.copy(alpha = 0.48f)
-            )
-            .clip(shape)
-            .background(Color(0xFF1E3A8A))
-            .padding(bottom = if (pressed && enabled) 1.dp else 4.dp)
-            .clip(shape)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(ElectricBlue, PurpleAccent, NeonCyan)
-                )
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.48f), shape)
             .testTag(testTag)
             .clickable(
                 enabled = enabled,
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(color = PureWhiteInk),
+                indication = androidx.compose.material3.ripple(color = PureWhiteInk.copy(alpha = 0.25f)),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()
                 }
-            )
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.Center
+            ),
+        shape = RoundedCornerShape(16.dp),
+        color = ElectricBlue,
+        shadowElevation = if (enabled && !pressed) 4.dp else 1.dp
     ) {
-        if (enabled) {
-            GlassSheenOverlay(durationMs = 4200, alpha = 0.22f)
-        }
+        Box(
+            modifier = Modifier
+                .background(Brush.horizontalGradient(listOf(ElectricBlue, Color(0xFF3B82F6))))
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.Center
+        ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -154,6 +139,7 @@ fun FixoraPrimaryButton(
                     modifier = Modifier.size(18.dp)
                 )
             }
+        }
         }
     }
 }

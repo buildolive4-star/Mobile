@@ -3,8 +3,6 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,8 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,13 +50,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.components.GlassSheenOverlay
+import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
-import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
@@ -97,10 +90,10 @@ fun ServicesScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Vibrant Header matching Services mockup
+        // Clean header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -109,94 +102,73 @@ fun ServicesScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "SERVICE MARKETPLACE",
+                        text = "SERVICES",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = ElectricBlue,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp
+                            fontWeight = FontWeight.SemiBold
                         )
                     )
                     Text(
-                        text = "All 12 Laptop Repairs",
-                        style = MaterialTheme.typography.headlineLarge.copy(
+                        text = "All 12 Repairs",
+                        style = MaterialTheme.typography.headlineMedium.copy(
                             color = PremiumWhite,
                             fontWeight = FontWeight.Bold
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "Repair • Upgrade • Optimize",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MistText)
-                    )
                 }
-                Box {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .padding(top = 4.dp)
-                            .shadow(10.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.45f))
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF0A4EB8))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .padding(bottom = 4.dp)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Brush.horizontalGradient(listOf(ElectricBlue, Color(0xFF0EA5E9))))
-                            .border(1.2.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(50))
-                            .testTag("services_header_diagnose_button")
-                            .clickable(onClick = onOpenDiagnosis)
-                            .padding(horizontal = 15.dp),
-                        contentAlignment = Alignment.Center
+                Surface(
+                    color = ElectricBlue,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier
+                        .testTag("services_header_diagnose_button")
+                        .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onOpenDiagnosis)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "Diagnose",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold
-                                )
+                        Text(
+                            "Diagnose",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
-                        }
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
                     }
                 }
             }
         }
 
-        // 2. Pill Search Bar
+        // Clean search bar
         item {
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(6.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.14f))
                     .testTag("services_search_input"),
                 placeholder = {
-                    Text(
-                        "Search display, battery, hinge, SSD...",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = SlateMuted)
-                    )
+                    Text("Search display, battery, hinge, SSD...", style = MaterialTheme.typography.bodyMedium.copy(color = SlateMuted))
                 },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = ElectricBlue) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = MistText) },
                 singleLine = true,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
                     focusedBorderColor = ElectricBlue,
-                    unfocusedBorderColor = GlassBorder,
+                    unfocusedBorderColor = Color(0xFFE6E9F2),
                     focusedTextColor = PremiumWhite,
                     unfocusedTextColor = PremiumWhite
                 )
             )
         }
 
-        // 3. Icon-Enhanced Category Chips
+        // Crisp flat filter chips
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories) { cat ->
@@ -212,152 +184,101 @@ fun ServicesScreen(
                         "Software" -> Icons.Rounded.Computer
                         else -> Icons.Rounded.Tune
                     }
-                    Box {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .padding(top = 3.dp)
-                                .shadow(if (selected) 8.dp else 4.dp, RoundedCornerShape(50), ambientColor = if (selected) ElectricBlue.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.08f))
-                                .clip(RoundedCornerShape(50))
-                                .background(if (selected) Color(0xFF0F56CC) else Color(0xFFDCE3F2))
-                        )
-                        Surface(
-                            color = if (selected) ElectricBlue else Color.White,
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.1.dp, if (selected) Color.White.copy(alpha = 0.65f) else Color.White),
-                            modifier = Modifier
-                                .padding(bottom = 3.dp)
-                                .height(40.dp)
-                                .testTag("service_filter_$cat")
-                                .clickable { onSelectCategory(cat) }
+                    Surface(
+                        color = if (selected) ElectricBlue else Color.White,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, if (selected) ElectricBlue else Color(0xFFE6E9F2)),
+                        modifier = Modifier
+                            .testTag("service_filter_$cat")
+                            .tactileClickable(scaleDown = 0.94f, onClick = { onSelectCategory(cat) })
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (selected) PureWhiteInk else ElectricBlue,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = cat,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = if (selected) PureWhiteInk else PremiumWhite,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Photorealistic 3D Fault Scanner Banner
-        item {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(top = 6.dp)
-                        .shadow(16.dp, RoundedCornerShape(23.dp), ambientColor = PurpleAccent.copy(alpha = 0.42f))
-                        .clip(RoundedCornerShape(23.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF4C1D95), Color(0xFF1E3A8A))))
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                        .height(106.dp)
-                        .clip(RoundedCornerShape(23.dp))
-                        .background(Brush.horizontalGradient(listOf(PurpleAccent, ElectricBlue, NeonCyan)))
-                        .border(1.4.dp, Color.White.copy(alpha = 0.72f), RoundedCornerShape(23.dp))
-                        .testTag("services_diagnosis_prompt")
-                        .clickable(onClick = onOpenDiagnosis)
-                ) {
-                Image(
-                    painter = painterResource(R.drawable.img_scan_banner_1797753925665),
-                    contentDescription = "Interactive 3D laptop fault scanner banner",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                0.0f to Color.Transparent,
-                                0.35f to Color(0xCCEDE9FE),
-                                1.0f to Color(0xE6F5F3FF)
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (selected) PureWhiteInk else MistText,
+                                modifier = Modifier.size(15.dp)
                             )
-                        )
-                )
-                GlassSheenOverlay(durationMs = 4600, alpha = 0.16f)
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 114.dp, end = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Not sure what's wrong?",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                color = PremiumWhite,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Open our interactive 3D Laptop Fault Scanner",
-                            style = MaterialTheme.typography.labelSmall.copy(color = MistText),
-                            maxLines = 2
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Box {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .padding(top = 3.dp)
-                                .shadow(8.dp, RoundedCornerShape(50), ambientColor = PurpleAccent)
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0xFF4C1D95))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .padding(bottom = 3.dp)
-                                .height(40.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Brush.horizontalGradient(listOf(PurpleAccent, Color(0xFF9333EA))))
-                                .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(50))
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "Scan",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = PureWhiteInk,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = cat,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = if (selected) PureWhiteInk else PremiumWhite,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                 )
-                                Spacer(Modifier.width(3.dp))
-                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(14.dp))
-                            }
+                            )
                         }
                     }
                 }
             }
+        }
+
+        // Clean 3D Fault Scanner card
+        item {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .testTag("services_diagnosis_prompt")
+                    .tactileClickable(scaleDown = 0.97f, strongHaptic = true, onClick = onOpenDiagnosis),
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFF3F0FF),
+                border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.18f))
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(R.drawable.img_scan_banner_1797753925665),
+                        contentDescription = "Interactive 3D laptop fault scanner banner",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.32f to Color(0xE0F3F0FF),
+                                    1.0f to Color(0xF5F3F0FF)
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 104.dp, end = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Not sure what's wrong?",
+                                style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Run our 3D Fault Scanner",
+                                style = MaterialTheme.typography.labelSmall.copy(color = MistText),
+                                maxLines = 1
+                            )
+                        }
+                        Surface(color = PurpleAccent, shape = RoundedCornerShape(50)) {
+                            Text(
+                                "Scan →",
+                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        // 5. Photorealistic 2-Column Service Grid (all 12)
+        // Clean 2-column Service Grid
         items(rows) { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -378,15 +299,15 @@ fun ServicesScreen(
             item {
                 Surface(
                     color = Color.White,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, GlassBorder),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE6E9F2)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("No matching laptop services", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Text("No matching services", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
                         Spacer(Modifier.height(4.dp))
                         Text("Try clearing search or picking 'All'", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
                     }
