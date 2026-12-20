@@ -1,27 +1,32 @@
 package com.example
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,19 +43,21 @@ import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
-import com.example.ui.screens.BrandModelsScreen
 import com.example.ui.screens.DiagnosisScreen
 import com.example.ui.screens.HomeScreen
-import com.example.ui.screens.ModelDetailScreen
+import com.example.ui.screens.LaptopBrandsScreen
+import com.example.ui.screens.LaptopModelDetailScreen
+import com.example.ui.screens.LaptopModelsScreen
+import com.example.ui.screens.LiveTrackingScreen
 import com.example.ui.screens.OffersScreen
-import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.PaymentScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ServicesScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.SupportScreen
 import com.example.ui.screens.TechnicianProfileScreen
-import com.example.ui.theme.ElevatedGlass
+import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.FixoraTheme
-import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
 import com.example.viewmodel.FixoraViewModel
 
@@ -58,257 +65,235 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         )
         setContent {
             FixoraTheme {
-                FixoraAppRoot()
+                FixoraApp()
             }
         }
     }
 }
 
 @Composable
-fun FixoraAppRoot(viewModel: FixoraViewModel = viewModel()) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+fun FixoraApp(vm: FixoraViewModel = viewModel()) {
+    val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.toastMessage) {
-        val msg = uiState.toastMessage
+    LaunchedEffect(state.snackbarMessage) {
+        val msg = state.snackbarMessage
         if (msg != null) {
-            snackbarHostState.showSnackbar(
-                message = msg,
-                duration = SnackbarDuration.Short
-            )
-            viewModel.clearToast()
+            snackbarHostState.showSnackbar(msg)
+            vm.consumeSnackbar()
         }
     }
 
+    val destination = state.currentDestination
+    val isSplash = destination is FixoraDestination.Splash
+    val showBottomBar = destination is FixoraDestination.MainShell
+
     Box(modifier = Modifier.fillMaxSize()) {
-        val destination = uiState.currentDestination
+        // Airy light-lavender animated studio ambient canvas
+        FixoraAmbientCanvas(
+            glowIntensity = if (isSplash) 1.15f else 0.78f,
+            showParticles = isSplash
+        )
 
-        // Persistent ambient midnight-cyan backdrop for all screens after Splash
-        if (destination !is FixoraDestination.Splash && destination !is FixoraDestination.Onboarding) {
-            FixoraAmbientCanvas(
-                glowIntensity = if (uiState.ambientGlowEnabled) 1f else 0.2f,
-                showParticles = uiState.ambientGlowEnabled
-            )
-        }
-
-        AnimatedContent(
-            targetState = destination,
-            transitionSpec = {
-                (fadeIn() + scaleIn(initialScale = 0.97f)) togetherWith fadeOut()
-            },
-            label = "root_nav"
-        ) { dest ->
-            when (dest) {
-                FixoraDestination.Splash -> {
-                    SplashScreen(onFinished = viewModel::finishSplash)
-                }
-
-                FixoraDestination.Onboarding -> {
-                    OnboardingScreen(onFinish = viewModel::completeOnboarding)
-                }
-
-                is FixoraDestination.MainShell -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .windowInsetsPadding(WindowInsets.safeDrawing)
-                        ) {
-                            when (uiState.selectedTab) {
-                                FixoraTab.HOME -> HomeScreen(
-                                    uiState = uiState,
-                                    services = viewModel.services,
-                                    brands = viewModel.brands,
-                                    models = viewModel.models,
-                                    technicians = viewModel.technicians,
-                                    onSelectLocation = viewModel::updateLocation,
-                                    onSearchChange = viewModel::updateSearchQuery,
-                                    onMarkNotificationsRead = viewModel::markNotificationsRead,
-                                    onBookRepair = { serviceId ->
-                                        viewModel.navigateTo(FixoraDestination.BookingFlow(preselectedServiceId = serviceId))
-                                    },
-                                    onExploreServices = { viewModel.selectTab(FixoraTab.SERVICES) },
-                                    onSelectBrand = { brandId ->
-                                        viewModel.navigateTo(FixoraDestination.BrandModels(brandId))
-                                    },
-                                    onSelectModel = { modelId ->
-                                        viewModel.navigateTo(FixoraDestination.ModelDetail(modelId))
-                                    },
-                                    onOpenDiagnosis = {
-                                        viewModel.navigateTo(FixoraDestination.Diagnosis())
-                                    },
-                                    onOpenBookingsTab = { viewModel.selectTab(FixoraTab.BOOKINGS) },
-                                    onOpenTechnician = { techId ->
-                                        viewModel.navigateTo(FixoraDestination.TechnicianDetail(techId))
-                                    },
-                                    onOpenProfileTab = { viewModel.selectTab(FixoraTab.PROFILE) }
-                                )
-
-                                FixoraTab.SERVICES -> ServicesScreen(
-                                    services = viewModel.services,
-                                    selectedFilter = uiState.selectedServiceFilter,
-                                    onSelectFilter = viewModel::updateServiceFilter,
-                                    onExploreService = { serviceId ->
-                                        viewModel.navigateTo(FixoraDestination.BookingFlow(preselectedServiceId = serviceId))
-                                    },
-                                    onOpenDiagnosis = {
-                                        viewModel.navigateTo(FixoraDestination.Diagnosis())
-                                    }
-                                )
-
-                                FixoraTab.BOOKINGS -> BookingsScreen(
-                                    bookings = uiState.bookings,
-                                    technicians = viewModel.technicians,
-                                    onOpenTechnician = { techId ->
-                                        viewModel.navigateTo(FixoraDestination.TechnicianDetail(techId))
-                                    },
-                                    onBookNewRepair = {
-                                        viewModel.navigateTo(FixoraDestination.BookingFlow())
-                                    }
-                                )
-
-                                FixoraTab.OFFERS -> OffersScreen(
-                                    coupons = viewModel.coupons,
-                                    loyaltyPoints = uiState.loyaltyPoints,
-                                    isPrimeMember = uiState.isPrimeMember,
-                                    appliedCouponCode = uiState.bookingDraft.appliedCouponCode,
-                                    onApplyCoupon = viewModel::applyCoupon,
-                                    onRedeemPoints = viewModel::redeemPointsForCoupon,
-                                    onTogglePrime = viewModel::togglePrimeMembership,
-                                    onCopyReferral = {
-                                        viewModel.showToast("Referral code FIX-AARAV25 copied!")
-                                    }
-                                )
-
-                                FixoraTab.PROFILE -> ProfileScreen(
-                                    uiState = uiState,
-                                    savedDevices = viewModel.savedDevices,
-                                    savedAddresses = viewModel.savedAddresses,
-                                    paymentMethods = viewModel.paymentMethods,
-                                    warranties = viewModel.warranties,
-                                    onInspectDevice = { modelId ->
-                                        viewModel.navigateTo(FixoraDestination.ModelDetail(modelId))
-                                    },
-                                    onOpenBookings = { viewModel.selectTab(FixoraTab.BOOKINGS) },
-                                    onOpenOffers = { viewModel.selectTab(FixoraTab.OFFERS) },
-                                    onToggleDoorstepAlerts = viewModel::toggleDoorstepAlerts,
-                                    onToggleHaptics = viewModel::toggleHaptics,
-                                    onToggleAmbientGlow = viewModel::toggleAmbientGlow,
-                                    onSupportTap = {
-                                        viewModel.showToast("24/7 Concierge desk pinged — avg reply 2 min.")
-                                    }
-                                )
-                            }
-                        }
-
-                        // Floating Futuristic Bottom Navigation Bar
-                        FloatingBottomNav(
-                            selectedTab = uiState.selectedTab,
-                            onSelectTab = viewModel::selectTab,
-                            hasActiveBooking = uiState.activeBooking != null,
-                            modifier = Modifier.align(Alignment.BottomCenter)
-                        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+        ) {
+            AnimatedContent(
+                targetState = destination,
+                transitionSpec = {
+                    val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
+                    if (isTabSwitch) {
+                        fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                    } else {
+                        (slideInHorizontally(tween(280)) { it / 6 } + fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(tween(220)) { -it / 8 } + fadeOut(tween(180)))
                     }
-                }
+                },
+                label = "fixora_nav"
+            ) { dest ->
+                when (dest) {
+                    FixoraDestination.Splash -> {
+                        SplashScreen(onFinished = vm::finishSplash)
+                    }
 
-                is FixoraDestination.BrandModels -> {
-                    BrandModelsScreen(
-                        initialBrandId = dest.brandId,
-                        brands = viewModel.brands,
-                        models = viewModel.models,
-                        onBack = viewModel::popBack,
-                        onSelectModel = { modelId ->
-                            viewModel.navigateTo(FixoraDestination.ModelDetail(modelId))
-                        }
-                    )
-                }
+                    is FixoraDestination.MainShell -> {
+                        when (dest.tab) {
+                            FixoraTab.HOME -> HomeScreen(
+                                state = state,
+                                onSelectLocation = vm::setLocation,
+                                onMarkNotificationsRead = vm::markAllNotificationsRead,
+                                onSearchChange = vm::setSearchQuery,
+                                onOpenServices = { vm.selectTab(FixoraTab.SERVICES) },
+                                onOpenBrands = { vm.navigateTo(FixoraDestination.LaptopBrands) },
+                                onOpenBrandModels = vm::openBrandModels,
+                                onOpenDiagnosis = { vm.openDiagnosis() },
+                                onOpenBooking = { srvId -> vm.openBooking(serviceId = srvId) },
+                                onOpenTechnicians = { vm.openTechnicians() },
+                                onOpenSupport = vm::openSupport,
+                                onOpenProfile = { vm.selectTab(FixoraTab.PROFILE) },
+                                onApplyOffer = { off -> vm.applyCoupon(off.code) },
+                                onOpenActiveTracking = vm::openLiveTracking
+                            )
 
-                is FixoraDestination.ModelDetail -> {
-                    val model = viewModel.models.find { it.id == dest.modelId } ?: viewModel.models.first()
-                    ModelDetailScreen(
-                        model = model,
-                        onBack = viewModel::popBack,
-                        onDiagnose = {
-                            viewModel.navigateTo(FixoraDestination.Diagnosis(model.id))
-                        },
-                        onBookRepair = {
-                            viewModel.navigateTo(FixoraDestination.BookingFlow(preselectedModelId = model.id))
-                        }
-                    )
-                }
+                            FixoraTab.SERVICES -> ServicesScreen(
+                                state = state,
+                                onSearchChange = vm::setSearchQuery,
+                                onSelectCategory = vm::setServiceCategory,
+                                onOpenDiagnosis = { vm.openDiagnosis() },
+                                onBookService = { srvId -> vm.openBooking(serviceId = srvId) }
+                            )
 
-                is FixoraDestination.Diagnosis -> {
-                    val model = viewModel.models.find { it.id == dest.modelId } ?: viewModel.models.first()
-                    DiagnosisScreen(
-                        model = model,
-                        parts = viewModel.diagnosisParts,
-                        selectedArea = uiState.selectedDiagnosisArea,
-                        onSelectArea = viewModel::selectDiagnosisArea,
-                        onBack = viewModel::popBack,
-                        onProceedToBooking = { serviceId, note ->
-                            viewModel.navigateTo(
-                                FixoraDestination.BookingFlow(
-                                    preselectedServiceId = serviceId,
-                                    preselectedModelId = model.id,
-                                    initialNote = note
-                                )
+                            FixoraTab.BOOKINGS -> BookingsScreen(
+                                state = state,
+                                onSelectFilter = vm::setBookingFilter,
+                                onTrackRepair = vm::openLiveTracking,
+                                onCancelBooking = vm::cancelBooking,
+                                onBookNew = { vm.openBooking() }
+                            )
+
+                            FixoraTab.OFFERS -> OffersScreen(
+                                state = state,
+                                onApplyOffer = { off ->
+                                    vm.applyCoupon(off.code)
+                                    vm.openBooking()
+                                },
+                                onRedeemPoints = vm::redeemPoints,
+                                onTogglePrime = vm::togglePrime,
+                                onCopyReferral = { vm.showMessage("Referral code FIXAARAV copied!") }
+                            )
+
+                            FixoraTab.PROFILE -> ProfileScreen(
+                                state = state,
+                                onOpenSavedLaptop = vm::openModelDetail,
+                                onOpenSupport = vm::openSupport,
+                                onOpenBookings = { vm.selectTab(FixoraTab.BOOKINGS) },
+                                onOpenTechnicians = { vm.openTechnicians() },
+                                onTogglePush = vm::togglePushNotifications,
+                                onToggleEta = vm::toggleLiveEtaAlerts,
+                                onToggleWarrantySync = vm::toggleAutoWarrantySync
                             )
                         }
-                    )
-                }
+                    }
 
-                is FixoraDestination.BookingFlow -> {
-                    val estimate = viewModel.computeBookingEstimate(uiState.bookingDraft)
-                    BookingFlowScreen(
-                        draft = uiState.bookingDraft,
-                        confirmedBookingId = uiState.bookingConfirmedId,
-                        services = viewModel.services,
-                        brands = viewModel.brands,
-                        models = viewModel.models,
-                        estimate = estimate,
-                        onBack = viewModel::popBack,
-                        onStepChange = viewModel::setBookingStep,
-                        onUpdateDraft = viewModel::updateBookingDraft,
-                        onToggleIssueTag = viewModel::toggleIssueTag,
-                        onAddPhotos = viewModel::addBookingPhotos,
-                        onRemovePhoto = viewModel::removeBookingPhoto,
-                        onApplyCoupon = viewModel::applyCoupon,
-                        onConfirmBooking = viewModel::confirmBooking,
-                        onTrackOrder = viewModel::openBookingInTracker
+                    FixoraDestination.LaptopBrands -> LaptopBrandsScreen(
+                        state = state,
+                        onBack = vm::navigateBack,
+                        onSelectBrand = vm::openBrandModels
                     )
-                }
 
-                is FixoraDestination.TechnicianDetail -> {
-                    TechnicianProfileScreen(
-                        initialTechId = dest.technicianId,
-                        technicians = viewModel.technicians,
-                        onBack = viewModel::popBack,
-                        onShowMessage = viewModel::showToast
+                    is FixoraDestination.LaptopModels -> LaptopModelsScreen(
+                        state = state,
+                        initialBrandId = dest.brandId,
+                        onBack = vm::navigateBack,
+                        onSwitchBrand = vm::openBrandModels,
+                        onSelectModel = vm::openModelDetail
+                    )
+
+                    is FixoraDestination.LaptopModelDetail -> LaptopModelDetailScreen(
+                        state = state,
+                        modelId = dest.modelId,
+                        onBack = vm::navigateBack,
+                        onSelectFinish = vm::selectModelFinish,
+                        onDiagnose = { vm.openDiagnosis(dest.modelId) },
+                        onBookRepair = { vm.openBooking(modelId = dest.modelId) }
+                    )
+
+                    is FixoraDestination.Diagnosis -> DiagnosisScreen(
+                        state = state,
+                        onBack = vm::navigateBack,
+                        onSelectProblem = vm::selectProblem,
+                        onBookFix = { srvId, note ->
+                            vm.openBooking(serviceId = srvId, modelId = dest.modelId, note = note)
+                        }
+                    )
+
+                    is FixoraDestination.Booking -> BookingFlowScreen(
+                        state = state,
+                        estimate = vm.computeEstimate(),
+                        onBack = vm::navigateBack,
+                        onSelectService = vm::updateDraftService,
+                        onSelectModel = vm::updateDraftModel,
+                        onDescriptionChange = vm::updateDraftDescription,
+                        onPhotosPicked = vm::addDraftPhotos,
+                        onRemovePhoto = vm::removeDraftPhoto,
+                        onSelectFulfillment = vm::updateDraftFulfillment,
+                        onSelectAddress = vm::updateDraftAddress,
+                        onSelectDate = vm::updateDraftDate,
+                        onSelectSlot = vm::updateDraftSlot,
+                        onProceedToPayment = vm::proceedToPayment
+                    )
+
+                    FixoraDestination.Payment -> PaymentScreen(
+                        state = state,
+                        estimate = vm.computeEstimate(),
+                        onBack = vm::navigateBack,
+                        onSelectPayment = vm::selectPaymentMethod,
+                        onApplyCoupon = vm::applyCoupon,
+                        onConfirmPayment = vm::confirmPayment,
+                        onTrackOrder = vm::finishPaymentAndTrack
+                    )
+
+                    is FixoraDestination.Technicians -> TechnicianProfileScreen(
+                        state = state,
+                        selectedTechId = dest.selectedTechId,
+                        onBack = vm::navigateBack,
+                        onBookWithTech = { vm.openBooking() }
+                    )
+
+                    is FixoraDestination.LiveTracking -> LiveTrackingScreen(
+                        state = state,
+                        bookingId = dest.bookingId,
+                        onBack = vm::navigateBack,
+                        onOpenSupport = vm::openSupport
+                    )
+
+                    FixoraDestination.Support -> SupportScreen(
+                        state = state,
+                        onBack = vm::navigateBack,
+                        onSendChat = vm::sendChatMessage,
+                        onSubmitComplaint = vm::submitComplaint
                     )
                 }
             }
         }
 
-        // Sleek floating snackbar toast positioned cleanly above bottom nav
+        // Persistent floating bottom nav across main tabs
+        if (showBottomBar) {
+            FloatingBottomNav(
+                selectedTab = state.currentTab,
+                onSelectTab = vm::selectTab,
+                hasActiveBooking = state.hasActiveBooking,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+
+        // Elevated frosted toast feedback
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = 86.dp, start = 16.dp, end = 16.dp)
+                .padding(bottom = if (showBottomBar) 92.dp else 20.dp, start = 20.dp, end = 20.dp)
         ) { data ->
-            Snackbar(
-                snackbarData = data,
-                containerColor = ElevatedGlass,
-                contentColor = PremiumWhite,
-                actionColor = NeonCyan,
-                shape = RoundedCornerShape(16.dp)
-            )
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(16.dp),
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.35f))
+            ) {
+                Text(
+                    text = data.visuals.message,
+                    style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
         }
     }
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.model.FixoraTab
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
@@ -165,7 +166,8 @@ fun FloatingBottomNav(
                             text = item.tab.label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = if (isSelected) ElectricBlue else SlateMuted,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                letterSpacing = 0.sp
                             ),
                             maxLines = 1
                         )

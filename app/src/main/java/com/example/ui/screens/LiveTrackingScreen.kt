@@ -1,0 +1,302 @@
+package com.example.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.ui.components.FixoraTopBar
+import com.example.ui.components.GlassCard
+import com.example.ui.components.LaptopServiceArtwork3D
+import com.example.ui.components.PulsingStatusDot
+import com.example.ui.components.RatingPill
+import com.example.ui.components.quickAccentForService
+import com.example.ui.theme.ElectricBlue
+import com.example.ui.theme.EmeraldSuccess
+import com.example.ui.theme.MistText
+import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.PremiumWhite
+import com.example.ui.theme.PureWhiteInk
+import com.example.ui.theme.PurpleAccent
+import com.example.ui.theme.SlateMuted
+import com.example.viewmodel.FixoraUiState
+
+@Composable
+fun LiveTrackingScreen(
+    state: FixoraUiState,
+    bookingId: String,
+    onBack: () -> Unit,
+    onOpenSupport: () -> Unit
+) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val booking = remember(state.bookings, bookingId) {
+        state.bookings.find { it.bookingId == bookingId } ?: state.bookings.first()
+    }
+    val tech = remember(state.technicians, booking.technicianId) {
+        state.technicians.find { it.id == booking.technicianId } ?: state.technicians.first()
+    }
+    val (pColor, sColor) = quickAccentForService(booking.serviceKind)
+    val animProgress by animateFloatAsState(
+        targetValue = booking.progress.coerceIn(0.05f, 1f),
+        animationSpec = tween(900),
+        label = "track_progress"
+    )
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        FixoraTopBar(
+            title = "Live Repair Tracking",
+            subtitle = "ID: ${booking.bookingId}",
+            onBack = onBack
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Hero ETA Status Card
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent, NeonCyan)))
+                        .padding(16.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            LaptopServiceArtwork3D(
+                                kind = booking.serviceKind,
+                                primaryColor = Color.White,
+                                secondaryColor = Color(0xFFBAE6FD),
+                                size = 54.dp
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    PulsingStatusDot(color = Color(0xFF4ADE80), sizeDp = 8.dp)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        booking.statusLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.92f), fontWeight = FontWeight.SemiBold)
+                                    )
+                                }
+                                Text(booking.laptopName, style = MaterialTheme.typography.titleLarge.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                                Text(booking.serviceName, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.85f)))
+                            }
+                            Surface(color = Color.White.copy(alpha = 0.22f), shape = RoundedCornerShape(14.dp)) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("ETA", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f)))
+                                    Text(booking.etaText, style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                                }
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.25f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animProgress)
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.White)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Assigned Technician Card
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = tech.accentStart) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
+                            contentDescription = tech.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(tech.name, style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            Text(tech.title, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                            Spacer(Modifier.height(3.dp))
+                            RatingPill(rating = tech.rating)
+                        }
+                        Surface(
+                            color = ElectricBlue,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("tracking_call_tech_button")
+                                .clickable {
+                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
+                                    runCatching { context.startActivity(intent) }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Rounded.Call, contentDescription = "Call technician", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Animated Vertical Timeline
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), highlightAccent = pColor) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("Live Repair Timeline", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        booking.milestones.forEachIndexed { idx, ms ->
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                when {
+                                                    ms.isDone -> EmeraldSuccess
+                                                    ms.isCurrent -> ElectricBlue
+                                                    else -> Color(0xFFE2DDF5)
+                                                }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (ms.isDone) {
+                                            Icon(Icons.Rounded.Check, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
+                                        } else if (ms.isCurrent) {
+                                            PulsingStatusDot(color = PureWhiteInk, sizeDp = 8.dp)
+                                        }
+                                    }
+                                    if (idx < booking.milestones.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(2.dp)
+                                                .height(34.dp)
+                                                .background(if (ms.isDone) EmeraldSuccess.copy(alpha = 0.6f) else Color(0xFFE2DDF5))
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(
+                                            ms.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                color = if (ms.isCurrent) ElectricBlue else PremiumWhite,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                        Text(ms.timeText, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                                    }
+                                    Text(ms.subtitle, style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Payment & Support Footer Card
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), highlightAccent = sColor) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = ElectricBlue)
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text("₹${booking.price} • ${booking.paymentLabel}", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                Text("Scheduled: ${booking.scheduledLabel}", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                            }
+                        }
+                        Surface(
+                            color = PurpleAccent.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.3f)),
+                            modifier = Modifier.clickable(onClick = onOpenSupport)
+                        ) {
+                            Text(
+                                "Need Help?",
+                                style = MaterialTheme.typography.labelSmall.copy(color = PurpleAccent, fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

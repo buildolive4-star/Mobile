@@ -1,461 +1,216 @@
 package com.example.model
 
 import androidx.compose.ui.graphics.Color
-import com.example.ui.theme.AmberHighlight
-import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PurpleAccent
+import com.example.ui.theme.SoftPink
+import com.example.ui.theme.VibrantOrange
 
 object FixoraSeedData {
 
-    val availableLocations = listOf(
-        "Downtown Tech Hub, SF",
-        "SoMa Loft District, SF",
-        "Palo Alto University Ave",
-        "Mountain View Castro St",
-        "San Jose Santana Row"
+    val locations = listOf(
+        "Indiranagar, Bengaluru",
+        "Koramangala 4th Block",
+        "HSR Layout Sector 2",
+        "Connaught Place, Delhi",
+        "Bandra West, Mumbai"
+    )
+
+    val quickActions = listOf(
+        QuickActionItem("qa_1", QuickActionKind.LAPTOP_REPAIR, "Laptop Repair", "Hardware fix", ElectricBlue, NeonCyan, "srv_screen"),
+        QuickActionItem("qa_2", QuickActionKind.COMPUTER_REPAIR, "Computer Repair", "Desktop & AIO", PurpleAccent, ElectricBlue, "srv_mobo"),
+        QuickActionItem("qa_3", QuickActionKind.SOFTWARE_INSTALL, "Software Install", "OS & Drivers", NeonCyan, EmeraldSuccess, "srv_win"),
+        QuickActionItem("qa_4", QuickActionKind.DATA_RECOVERY, "Data Recovery", "SSD & HDD", VibrantOrange, SoftPink, "srv_ssd"),
+        QuickActionItem("qa_5", QuickActionKind.VIRUS_REMOVAL, "Virus Removal", "Deep clean", SoftPink, PurpleAccent, "srv_win"),
+        QuickActionItem("qa_6", QuickActionKind.PERFORMANCE_BOOST, "Speed Boost", "RAM & Tune", EmeraldSuccess, NeonCyan, "srv_ram")
     )
 
     val services = listOf(
-        ServiceCategory(
-            id = "srv_display",
-            kind = ServiceKind.DISPLAY,
-            name = "Display Repair",
-            shortTag = "OLED / LTPO",
-            description = "OEM-grade glass & ProMotion OLED calibration with True Tone restore.",
-            startingPrice = 129,
-            turnaroundMinutes = "45 min",
-            warrantyMonths = 12,
-            accentHex = NeonCyan,
-            secondaryHex = ElectricBlue,
-            highlights = listOf("Zero dead-pixel guarantee", "Oleophobic coat", "True Tone coded")
-        ),
-        ServiceCategory(
-            id = "srv_battery",
-            kind = ServiceKind.BATTERY,
-            name = "Battery Replacement",
-            shortTag = "100% HEALTH",
-            description = "High-density zero-cycle lithium cell with thermal seal replacement.",
-            startingPrice = 69,
-            turnaroundMinutes = "30 min",
-            warrantyMonths = 12,
-            accentHex = EmeraldSuccess,
-            secondaryHex = NeonCyan,
-            highlights = listOf("0-cycle verified cell", "Peak voltage test", "Water-resistant seal")
-        ),
-        ServiceCategory(
-            id = "srv_charging",
-            kind = ServiceKind.CHARGING,
-            name = "Charging Repair",
-            shortTag = "USB-C / MAG",
-            description = "Precision port flex swap, fast-charge IC tune-up & lint ultrasonic clean.",
-            startingPrice = 59,
-            turnaroundMinutes = "35 min",
-            warrantyMonths = 6,
-            accentHex = ElectricBlue,
-            secondaryHex = PurpleAccent,
-            highlights = listOf("PD fast-charge verified", "MagSafe coil check", "Micro-solder pins")
-        ),
-        ServiceCategory(
-            id = "srv_camera",
-            kind = ServiceKind.CAMERA,
-            name = "Camera Repair",
-            shortTag = "OPTICS LAB",
-            description = "Sapphire lens restoration, OIS stabilizer fix & sensor dust purge.",
-            startingPrice = 99,
-            turnaroundMinutes = "50 min",
-            warrantyMonths = 12,
-            accentHex = PurpleAccent,
-            secondaryHex = NeonCyan,
-            highlights = listOf("Laser focus calibration", "Sapphire glass shield", "Raw color check")
-        ),
-        ServiceCategory(
-            id = "srv_speaker",
-            kind = ServiceKind.SPEAKER,
-            name = "Speaker Repair",
-            shortTag = "SPATIAL AUDIO",
-            description = "Dual-channel acoustic mesh overhaul, earpiece clarity & mic array fix.",
-            startingPrice = 49,
-            turnaroundMinutes = "30 min",
-            warrantyMonths = 6,
-            accentHex = NeonCyan,
-            secondaryHex = PurpleAccent,
-            highlights = listOf("Acoustic sweep tested", "Bass resonance restored", "Mic noise filter")
-        ),
-        ServiceCategory(
-            id = "srv_water",
-            kind = ServiceKind.WATER_DAMAGE,
-            name = "Water Damage",
-            shortTag = "ULTRASONIC",
-            description = "Rapid isopropyl ultrasonic bath, corrosion purge & multi-rail diagnostics.",
-            startingPrice = 89,
-            turnaroundMinutes = "90 min",
-            warrantyMonths = 6,
-            accentHex = ElectricBlue,
-            secondaryHex = NeonCyan,
-            highlights = listOf("Board dehydration", "Corrosion neutralize", "Short-circuit probe")
-        ),
-        ServiceCategory(
-            id = "srv_motherboard",
-            kind = ServiceKind.MOTHERBOARD,
-            name = "Motherboard Repair",
-            shortTag = "MICRO-SOLDER",
-            description = "BGA chip reballing, power IC replacement & thermal camera fault tracing.",
-            startingPrice = 149,
-            turnaroundMinutes = "2 hrs",
-            warrantyMonths = 12,
-            accentHex = AmberHighlight,
-            secondaryHex = ElectricBlue,
-            highlights = listOf("Thermal IR scan", "Data preservation", "Cleanroom bench")
-        ),
-        ServiceCategory(
-            id = "srv_software",
-            kind = ServiceKind.SOFTWARE,
-            name = "Software Repair",
-            shortTag = "OS / FIRMWARE",
-            description = "Boot-loop recovery, firmware flash, security tuning & zero-loss backup.",
-            startingPrice = 39,
-            turnaroundMinutes = "25 min",
-            warrantyMonths = 3,
-            accentHex = PurpleAccent,
-            secondaryHex = EmeraldSuccess,
-            highlights = listOf("Zero data loss focus", "Boot loop rescue", "Thermal optimization")
-        )
+        LaptopService("srv_screen", LaptopServiceKind.SCREEN, "Screen Replacement", "Display", "FHD / 2K / Retina IPS & OLED panel swap with color calibration.", 3499, 4499, "60 min", "12 Mo", ElectricBlue, NeonCyan, isPopular = true, isRecommended = true),
+        LaptopService("srv_keyboard", LaptopServiceKind.KEYBOARD, "Keyboard Replacement", "Input", "Backlit chiclet keyboard swap with crisp key travel test.", 1499, 1999, "45 min", "6 Mo", PurpleAccent, SoftPink, isPopular = true),
+        LaptopService("srv_battery", LaptopServiceKind.BATTERY, "Battery Replacement", "Power", "Zero-cycle high-capacity battery with thermal health verify.", 1999, 2699, "35 min", "12 Mo", EmeraldSuccess, NeonCyan, isPopular = true, isRecommended = true),
+        LaptopService("srv_mobo", LaptopServiceKind.MOTHERBOARD, "Motherboard Repair", "Board Lab", "Chip-level BGA micro-soldering, power rail & dead-board fix.", 2999, 4200, "2 hrs", "6 Mo", VibrantOrange, PurpleAccent, isPopular = true),
+        LaptopService("srv_port", LaptopServiceKind.CHARGING_PORT, "Charging Port Repair", "Power", "DC jack / USB-C Thunderbolt PD port micro-replacement.", 999, 1399, "40 min", "6 Mo", ElectricBlue, PurpleAccent),
+        LaptopService("srv_ram", LaptopServiceKind.RAM_UPGRADE, "RAM Upgrade", "Upgrades", "High-speed DDR4 / DDR5 dual-channel memory expansion.", 1799, 2299, "25 min", "24 Mo", PurpleAccent, ElectricBlue, isPopular = true, isRecommended = true),
+        LaptopService("srv_ssd", LaptopServiceKind.SSD_UPGRADE, "SSD Upgrade", "Upgrades", "Blazing NVMe Gen4 SSD install with zero-loss OS cloning.", 2499, 3299, "45 min", "24 Mo", NeonCyan, ElectricBlue, isPopular = true, isRecommended = true),
+        LaptopService("srv_win", LaptopServiceKind.WINDOWS_INSTALL, "Windows Installation", "Software", "Fresh Windows 11 / macOS setup, drivers & antivirus shield.", 599, 899, "35 min", "3 Mo", ElectricBlue, NeonCyan),
+        LaptopService("srv_clean", LaptopServiceKind.CLEANING, "Laptop Cleaning", "Care", "Dust blower purge, chassis sanitize & keyboard detailing.", 499, 799, "30 min", "3 Mo", EmeraldSuccess, ElectricBlue),
+        LaptopService("srv_hinge", LaptopServiceKind.HINGE, "Hinge Repair", "Body", "Metal hinge fabrication, lid bezel align & body weld.", 1299, 1899, "55 min", "6 Mo", SoftPink, VibrantOrange),
+        LaptopService("srv_fan", LaptopServiceKind.FAN, "Fan Replacement", "Cooling", "Silent high-RPM cooling fan swap for noise-free thermals.", 1199, 1699, "40 min", "6 Mo", NeonCyan, PurpleAccent),
+        LaptopService("srv_heat", LaptopServiceKind.OVERHEATING, "Overheating Repair", "Cooling", "Thermal Grizzly paste repaste, copper pipe clean & fan curve.", 899, 1299, "45 min", "6 Mo", VibrantOrange, SoftPink, isPopular = true)
     )
 
     val brands = listOf(
-        PhoneBrand("apple", "Apple", "", "iPhone Titanium Series", Color(0xFF9EC5FF), 4),
-        PhoneBrand("samsung", "Samsung", "S", "Galaxy Ultra & Flip", Color(0xFF287BFF), 4),
-        PhoneBrand("oneplus", "OnePlus", "1+", "Flagship Oxygen Series", Color(0xFFFF5C7C), 3),
-        PhoneBrand("xiaomi", "Xiaomi", "Mi", "Leica Imaging Series", Color(0xFFFF9A47), 3),
-        PhoneBrand("vivo", "Vivo", "V", "Zeiss Pro Series", Color(0xFF5398FF), 2),
-        PhoneBrand("oppo", "Oppo", "O", "Find X & Reno", Color(0xFF1CE89B), 2),
-        PhoneBrand("realme", "Realme", "R", "GT Speed Series", Color(0xFFFFC947), 2),
-        PhoneBrand("motorola", "Motorola", "M", "Edge & Razr", Color(0xFF00D9FF), 2),
-        PhoneBrand("pixel", "Google Pixel", "G", "Tensor AI Flagships", Color(0xFF8057FF), 3),
-        PhoneBrand("nothing", "Nothing", "N", "Glyph Transparent OS", Color(0xFFE1E8FF), 2)
+        LaptopBrand("hp", "HP", "hp", "Pavilion • Envy • Omen", ElectricBlue, NeonCyan, 3),
+        LaptopBrand("dell", "Dell", "D", "XPS • Inspiron • Alienware", Color(0xFF1D4ED8), PurpleAccent, 3),
+        LaptopBrand("lenovo", "Lenovo", "L", "ThinkPad • IdeaPad • Legion", SoftPink, VibrantOrange, 3),
+        LaptopBrand("apple", "Apple MacBook", "", "MacBook Air M3 • Pro M4", Color(0xFF334155), ElectricBlue, 3),
+        LaptopBrand("asus", "ASUS", "A", "ROG • Zenbook • Vivobook", PurpleAccent, NeonCyan, 2),
+        LaptopBrand("acer", "Acer", "Ac", "Nitro • Swift • Predator", EmeraldSuccess, NeonCyan, 2),
+        LaptopBrand("msi", "MSI", "M", "Stealth • Katana • Raider", VibrantOrange, SoftPink, 2),
+        LaptopBrand("samsung", "Samsung", "S", "Galaxy Book4 Pro • Ultra", ElectricBlue, PurpleAccent, 2)
     )
 
-    private val titaniumBlack = DeviceColorOption("Obsidian Black", Color(0xFF1D2230), Color(0xFF4F5D7A))
-    private val naturalTitanium = DeviceColorOption("Natural Titanium", Color(0xFF6B7385), Color(0xFFAAB4CA))
-    private val desertGold = DeviceColorOption("Desert Titanium", Color(0xFF8C735B), Color(0xFFD1B696))
-    private val electricBlueColor = DeviceColorOption("Cyber Blue", Color(0xFF1A438A), Color(0xFF4D94FF))
-    private val auroraCyan = DeviceColorOption("Glacier Cyan", Color(0xFF1A5A6E), Color(0xFF39D9FF))
-    private val violetMist = DeviceColorOption("Nebula Violet", Color(0xFF413075), Color(0xFF9B7BFF))
-    private val silverFrost = DeviceColorOption("Silver Frost", Color(0xFF94A1BA), Color(0xFFE5ECFF))
+    private val silver = LaptopFinish("Silver Frost", Color(0xFFCBD5E1), Color(0xFFE2E8F0), ElectricBlue)
+    private val spaceGray = LaptopFinish("Space Titanium", Color(0xFF475569), Color(0xFF64748B), NeonCyan)
+    private val midnightBlue = LaptopFinish("Cobalt Night", Color(0xFF1E3A8A), Color(0xFF2563EB), PurpleAccent)
+    private val sunsetPink = LaptopFinish("Quartz Rose", Color(0xFFBE185D), Color(0xFFEC4899), VibrantOrange)
 
     val models = listOf(
-        PhoneModel("mdl_ip16pm", "apple", "Apple", "iPhone 16 Pro Max", "2024", "6.9\" LTPO OLED 120Hz", "A18 Pro 3nm", "4,685 mAh", "48MP Fusion Triple", 189, listOf(desertGold, naturalTitanium, titaniumBlack, silverFrost), listOf("256 GB", "512 GB", "1 TB"), true),
-        PhoneModel("mdl_ip16p", "apple", "Apple", "iPhone 16 Pro", "2024", "6.3\" LTPO OLED 120Hz", "A18 Pro 3nm", "3,582 mAh", "48MP Triple Pro", 169, listOf(naturalTitanium, titaniumBlack, desertGold, silverFrost), listOf("128 GB", "256 GB", "512 GB"), true),
-        PhoneModel("mdl_ip15pm", "apple", "Apple", "iPhone 15 Pro Max", "2023", "6.7\" OLED 120Hz", "A17 Pro 3nm", "4,441 mAh", "48MP 5x Tetraprism", 159, listOf(electricBlueColor, naturalTitanium, titaniumBlack), listOf("256 GB", "512 GB", "1 TB")),
-        PhoneModel("mdl_ip15", "apple", "Apple", "iPhone 15", "2023", "6.1\" Super Retina", "A16 Bionic", "3,349 mAh", "48MP Dual", 129, listOf(auroraCyan, titaniumBlack, violetMist), listOf("128 GB", "256 GB")),
+        LaptopModel("mdl_mac_m3", "apple", "Apple MacBook", "MacBook Air 15\" M3", "Apple M3 8-Core", "16 GB Unified", "512 GB SSD", "15.3\" Liquid Retina", 4499, listOf(silver, spaceGray, midnightBlue), true),
+        LaptopModel("mdl_mac_p14", "apple", "Apple MacBook", "MacBook Pro 14\" M4", "Apple M4 Pro", "24 GB Unified", "1 TB SSD", "14.2\" XDR 120Hz", 5999, listOf(spaceGray, silver), true),
+        LaptopModel("mdl_mac_a13", "apple", "Apple MacBook", "MacBook Air 13\" M2", "Apple M2 8-Core", "8 GB Unified", "256 GB SSD", "13.6\" Retina", 3899, listOf(midnightBlue, silver, spaceGray)),
 
-        PhoneModel("mdl_s25u", "samsung", "Samsung", "Galaxy S25 Ultra", "2025", "6.9\" QHD+ AMOLED 2X", "Snapdragon 8 Elite", "5,000 mAh", "200MP Quad Tele", 179, listOf(electricBlueColor, naturalTitanium, titaniumBlack, silverFrost), listOf("256 GB", "512 GB", "1 TB"), true),
-        PhoneModel("mdl_s24u", "samsung", "Samsung", "Galaxy S24 Ultra", "2024", "6.8\" QHD+ AMOLED 2X", "Snapdragon 8 Gen 3", "5,000 mAh", "200MP Periscope", 159, listOf(violetMist, naturalTitanium, titaniumBlack), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_zf6", "samsung", "Samsung", "Galaxy Z Fold 6", "2024", "7.6\" Foldable OLED", "Snapdragon 8 Gen 3", "4,400 mAh", "50MP Triple", 249, listOf(silverFrost, electricBlueColor, titaniumBlack), listOf("256 GB", "512 GB", "1 TB")),
-        PhoneModel("mdl_s24", "samsung", "Samsung", "Galaxy S24+", "2024", "6.7\" AMOLED 120Hz", "Exynos / SD 8 Gen 3", "4,900 mAh", "50MP Triple", 129, listOf(violetMist, auroraCyan, titaniumBlack), listOf("256 GB", "512 GB")),
+        LaptopModel("mdl_hp_pav", "hp", "HP", "HP Pavilion 15", "Intel Core i5 13th", "16 GB DDR4", "512 GB NVMe", "15.6\" FHD IPS", 1499, listOf(silver, spaceGray, midnightBlue), true),
+        LaptopModel("mdl_hp_omen", "hp", "HP", "HP Omen 16 Gaming", "Ryzen 7 7840HS", "16 GB DDR5", "1 TB NVMe", "16.1\" QHD 165Hz", 2299, listOf(spaceGray, midnightBlue)),
+        LaptopModel("mdl_hp_envy", "hp", "HP", "HP Envy x360", "Intel Core Ultra 7", "16 GB LPDDR5", "512 GB SSD", "14\" OLED Touch", 2499, listOf(silver, sunsetPink)),
 
-        PhoneModel("mdl_op13", "oneplus", "OnePlus", "OnePlus 13", "2025", "6.82\" 2K LTPO BOE", "Snapdragon 8 Elite", "6,000 mAh", "50MP Hasselblad", 139, listOf(electricBlueColor, titaniumBlack, silverFrost), listOf("256 GB", "512 GB"), true),
-        PhoneModel("mdl_op12", "oneplus", "OnePlus", "OnePlus 12", "2024", "6.82\" ProXDR OLED", "Snapdragon 8 Gen 3", "5,400 mAh", "50MP Triple", 119, listOf(auroraCyan, titaniumBlack), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_opo", "oneplus", "OnePlus", "OnePlus Open", "2024", "7.82\" Flexi-fluid", "Snapdragon 8 Gen 2", "4,805 mAh", "48MP Hasselblad", 219, listOf(titaniumBlack, auroraCyan), listOf("512 GB")),
+        LaptopModel("mdl_dell_xps", "dell", "Dell", "Dell XPS 15 OLED", "Intel Core Ultra 7", "32 GB DDR5", "1 TB SSD", "15.6\" 3.5K OLED", 3299, listOf(silver, spaceGray), true),
+        LaptopModel("mdl_dell_ins", "dell", "Dell", "Dell Inspiron 14", "Intel Core i5 13th", "16 GB DDR4", "512 GB SSD", "14\" FHD+ IPS", 1399, listOf(silver, midnightBlue)),
+        LaptopModel("mdl_dell_aw", "dell", "Dell", "Alienware m16 R2", "Intel Core Ultra 9", "32 GB DDR5", "1 TB NVMe", "16\" QHD+ 240Hz", 3699, listOf(spaceGray, midnightBlue)),
 
-        PhoneModel("mdl_xi14u", "xiaomi", "Xiaomi", "Xiaomi 14 Ultra", "2024", "6.73\" WQHD+ AMOLED", "Snapdragon 8 Gen 3", "5,000 mAh", "50MP Leica Quad", 149, listOf(titaniumBlack, silverFrost), listOf("512 GB")),
-        PhoneModel("mdl_xi14", "xiaomi", "Xiaomi", "Xiaomi 14", "2024", "6.36\" 1.5K LTPO", "Snapdragon 8 Gen 3", "4,610 mAh", "50MP Leica", 119, listOf(auroraCyan, titaniumBlack, silverFrost), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_xi13t", "xiaomi", "Xiaomi", "Xiaomi 13T Pro", "2023", "6.67\" CrystalRes 144Hz", "Dimensity 9200+", "5,000 mAh", "50MP Leica", 99, listOf(electricBlueColor, titaniumBlack), listOf("256 GB", "512 GB")),
+        LaptopModel("mdl_len_tp", "lenovo", "Lenovo", "ThinkPad X1 Carbon", "Intel Core Ultra 7", "16 GB LPDDR5", "1 TB SSD", "14\" 2.8K OLED", 2899, listOf(spaceGray, silver), true),
+        LaptopModel("mdl_len_leg", "lenovo", "Lenovo", "Legion Pro 5i", "Intel Core i7 14th", "16 GB DDR5", "1 TB NVMe", "16\" WQXGA 240Hz", 2499, listOf(spaceGray, midnightBlue)),
+        LaptopModel("mdl_len_ip", "lenovo", "Lenovo", "IdeaPad Slim 5", "Ryzen 5 7530U", "16 GB DDR4", "512 GB SSD", "14\" FHD IPS", 1299, listOf(silver, sunsetPink)),
 
-        PhoneModel("mdl_vx100", "vivo", "Vivo", "Vivo X100 Pro", "2024", "6.78\" LTPO Curved", "Dimensity 9300", "5,400 mAh", "50MP Zeiss APO", 129, listOf(electricBlueColor, titaniumBlack), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_vv40", "vivo", "Vivo", "Vivo V40 Pro", "2024", "6.78\" 120Hz AMOLED", "Dimensity 9200+", "5,500 mAh", "50MP Zeiss Aura", 99, listOf(auroraCyan, silverFrost), listOf("256 GB")),
+        LaptopModel("mdl_asus_rog", "asus", "ASUS", "ROG Zephyrus G14", "Ryzen 9 8945HS", "16 GB LPDDR5X", "1 TB NVMe", "14\" 3K OLED 120Hz", 2999, listOf(silver, spaceGray), true),
+        LaptopModel("mdl_asus_zb", "asus", "ASUS", "Zenbook 14 OLED", "Intel Core Ultra 5", "16 GB LPDDR5", "512 GB SSD", "14\" 2.8K OLED", 2199, listOf(midnightBlue, silver)),
 
-        PhoneModel("mdl_ofx7", "oppo", "Oppo", "Find X7 Ultra", "2024", "6.82\" QHD+ LTPO", "Snapdragon 8 Gen 3", "5,000 mAh", "50MP Dual Periscope", 139, listOf(electricBlueColor, desertGold, titaniumBlack), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_or12", "oppo", "Oppo", "Reno 12 Pro", "2024", "6.7\" 120Hz AMOLED", "Dimensity 7300", "5,000 mAh", "50MP AI Portrait", 89, listOf(silverFrost, violetMist), listOf("256 GB")),
+        LaptopModel("mdl_acer_nit", "acer", "Acer", "Nitro V 15 Gaming", "Intel Core i5 13th", "16 GB DDR5", "512 GB NVMe", "15.6\" FHD 144Hz", 1699, listOf(spaceGray, midnightBlue)),
+        LaptopModel("mdl_acer_sw", "acer", "Acer", "Swift Go 14", "Intel Core Ultra 5", "16 GB LPDDR5", "512 GB SSD", "14\" OLED", 1799, listOf(silver, sunsetPink)),
 
-        PhoneModel("mdl_rmgt6", "realme", "Realme", "Realme GT 6", "2024", "6.78\" 6000-nit LTPO", "Snapdragon 8s Gen 3", "5,500 mAh", "50MP Sony LYT-808", 95, listOf(silverFrost, auroraCyan), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_rm13p", "realme", "Realme", "Realme 13 Pro+", "2024", "6.7\" OLED 120Hz", "Snapdragon 7s Gen 2", "5,200 mAh", "50MP Periscope", 79, listOf(desertGold, electricBlueColor), listOf("256 GB")),
+        LaptopModel("mdl_msi_kat", "msi", "MSI", "Katana 15 RTX", "Intel Core i7 13th", "16 GB DDR5", "1 TB NVMe", "15.6\" FHD 144Hz", 2299, listOf(spaceGray, sunsetPink)),
+        LaptopModel("mdl_msi_st", "msi", "MSI", "Stealth 16 AI Studio", "Intel Core Ultra 7", "32 GB DDR5", "1 TB SSD", "16\" QHD+ 240Hz", 3199, listOf(midnightBlue, silver)),
 
-        PhoneModel("mdl_mrz50", "motorola", "Motorola", "Razr 50 Ultra", "2024", "6.9\" pOLED 165Hz", "Snapdragon 8s Gen 3", "4,000 mAh", "50MP Dual Flip", 169, listOf(electricBlueColor, auroraCyan, violetMist), listOf("256 GB", "512 GB")),
-        PhoneModel("mdl_me50", "motorola", "Motorola", "Edge 50 Ultra", "2024", "6.7\" pOLED 144Hz", "Snapdragon 8s Gen 3", "4,500 mAh", "50MP Pantone", 109, listOf(desertGold, titaniumBlack), listOf("512 GB")),
-
-        PhoneModel("mdl_px9p", "pixel", "Google Pixel", "Pixel 9 Pro XL", "2024", "6.8\" Super Actua", "Google Tensor G4", "5,060 mAh", "50MP Triple Pro", 159, listOf(silverFrost, titaniumBlack, auroraCyan), listOf("256 GB", "512 GB"), true),
-        PhoneModel("mdl_px9", "pixel", "Google Pixel", "Pixel 9", "2024", "6.3\" Actua OLED", "Google Tensor G4", "4,700 mAh", "50MP Dual", 129, listOf(violetMist, titaniumBlack, silverFrost), listOf("128 GB", "256 GB")),
-        PhoneModel("mdl_px8p", "pixel", "Google Pixel", "Pixel 8 Pro", "2023", "6.7\" LTPO 120Hz", "Google Tensor G3", "5,050 mAh", "50MP Triple", 119, listOf(electricBlueColor, titaniumBlack), listOf("128 GB", "256 GB")),
-
-        PhoneModel("mdl_np2", "nothing", "Nothing", "Phone (2)", "2023", "6.7\" Glyph LTPO", "Snapdragon 8+ Gen 1", "4,700 mAh", "50MP Dual", 109, listOf(silverFrost, titaniumBlack), listOf("256 GB", "512 GB"), true),
-        PhoneModel("mdl_np2a", "nothing", "Nothing", "Phone (2a) Plus", "2024", "6.7\" AMOLED 120Hz", "Dimensity 7350 Pro", "5,000 mAh", "50MP Dual", 89, listOf(naturalTitanium, titaniumBlack), listOf("256 GB"))
+        LaptopModel("mdl_sam_gb4", "samsung", "Samsung", "Galaxy Book4 Pro", "Intel Core Ultra 7", "16 GB LPDDR5", "512 GB SSD", "14\" AMOLED 2X", 2699, listOf(spaceGray, silver), true),
+        LaptopModel("mdl_sam_gb3", "samsung", "Samsung", "Galaxy Book3 360", "Intel Core i5 13th", "16 GB LPDDR4", "512 GB SSD", "13.3\" Super AMOLED", 2199, listOf(silver, midnightBlue))
     )
 
-    val diagnosisParts = listOf(
-        DiagnosisPart(
-            area = DiagnosisArea.DISPLAY,
-            title = "OLED Display & Digitizer Assembly",
-            problemDescription = "Surface cracks, dead touch zones, green vertical lines, or flickering brightness under low light.",
-            estimatedCost = 149,
-            estimatedTime = "45 min",
-            severityLabel = "HIGH IMPACT",
-            recommendations = listOf(
-                "Full OEM LTPO panel swap with oleophobic coating",
-                "True Tone & ambient color sensor recalibration",
-                "Install complimentary sapphire tempered shield"
-            ),
-            linkedServiceId = "srv_display"
-        ),
-        DiagnosisPart(
-            area = DiagnosisArea.CAMERA,
-            title = "Pro Optics & OIS Sensor Module",
-            problemDescription = "Hazy photos, rattling stabilizer, cracked sapphire ring, or autofocus hunting in video mode.",
-            estimatedCost = 109,
-            estimatedTime = "50 min",
-            severityLabel = "PRECISION",
-            recommendations = listOf(
-                "Optical laser bench focus alignment",
-                "Replace outer sapphire ring or full camera module",
-                "Sensor cavity cleanroom dust purge"
-            ),
-            linkedServiceId = "srv_camera"
-        ),
-        DiagnosisPart(
-            area = DiagnosisArea.BATTERY,
-            title = "High-Density Lithium Cell",
-            problemDescription = "Rapid drain below 30%, unexpected shutdowns, device running warm, or health under 82%.",
-            estimatedCost = 79,
-            estimatedTime = "30 min",
-            severityLabel = "ESSENTIAL",
-            recommendations = listOf(
-                "Zero-cycle OEM-spec battery cell installation",
-                "Thermal graphite pad & IP68 adhesive renewal",
-                "Fast-charge thermal curve diagnostic test"
-            ),
-            linkedServiceId = "srv_battery"
-        ),
-        DiagnosisPart(
-            area = DiagnosisArea.CHARGING_PORT,
-            title = "USB-C / Lightning Charging Assembly",
-            problemDescription = "Loose cable connection, intermittent charging, slow wattage delivery, or moisture warning.",
-            estimatedCost = 65,
-            estimatedTime = "35 min",
-            severityLabel = "MODERATE",
-            recommendations = listOf(
-                "Ultrasonic debris & oxidation micro-cleaning",
-                "Replace dock flex assembly with PD controller check",
-                "Verify peak wattage & data transfer lanes"
-            ),
-            linkedServiceId = "srv_charging"
-        ),
-        DiagnosisPart(
-            area = DiagnosisArea.SPEAKER,
-            title = "Spatial Stereo Acoustic Array",
-            problemDescription = "Muffled calls, crackling bass at high volume, low ringtone output, or voice echo.",
-            estimatedCost = 55,
-            estimatedTime = "30 min",
-            severityLabel = "MODERATE",
-            recommendations = listOf(
-                "Acoustic chamber swap with fresh dust mesh",
-                "Dual-mic noise-canceling sweep calibration",
-                "Stereo balance verification at 85 dB"
-            ),
-            linkedServiceId = "srv_speaker"
-        ),
-        DiagnosisPart(
-            area = DiagnosisArea.BACK_PANEL,
-            title = "Ceramic Shield Rear Glass & Frame",
-            problemDescription = "Shattered rear glass, exposed MagSafe charging coil, or hairline fractures around camera bezel.",
-            estimatedCost = 99,
-            estimatedTime = "55 min",
-            severityLabel = "COSMETIC+",
-            recommendations = listOf(
-                "Laser-assisted adhesive removal (zero frame scars)",
-                "Precision color-matched matte glass installation",
-                "Wireless coil & NFC alignment verification"
-            ),
-            linkedServiceId = "srv_display"
-        )
+    val laptopProblems = listOf(
+        LaptopProblemInfo(LaptopProblemKind.BROKEN_SCREEN, "Cracked / Flickering Display", "Lines, dead pixels, shattered glass, or blank backlight panel.", 3499, "60 min", "HIGH", ElectricBlue, listOf("OEM IPS/OLED display swap", "Hinge cable & eDP check", "Dead-pixel & color sweep"), "srv_screen"),
+        LaptopProblemInfo(LaptopProblemKind.KEYBOARD, "Keyboard Keys Dead / Typing", "Unresponsive keys, sticky switches, or ghost keypresses.", 1499, "45 min", "MEDIUM", PurpleAccent, listOf("Full keyboard matrix swap", "Ribbon connector clean", "Backlight intensity verify"), "srv_keyboard"),
+        LaptopProblemInfo(LaptopProblemKind.BATTERY, "Battery Not Charging / Drain", "Drops to 0% fast, swollen deck, or stuck on AC power.", 1999, "35 min", "HIGH", EmeraldSuccess, listOf("0-cycle certified battery", "BMS charging IC check", "Thermal calibration cycle"), "srv_battery"),
+        LaptopProblemInfo(LaptopProblemKind.NOT_STARTING, "Laptop Dead / Not Powering On", "No LED glow, silent fans, or short-circuit adapter cut.", 2499, "90 min", "CRITICAL", VibrantOrange, listOf("DC power rail thermal scan", "BIOS flash & CMOS reset", "Power IC micro-solder"), "srv_mobo"),
+        LaptopProblemInfo(LaptopProblemKind.HEATING, "Severe Heating & Fan Roar", "Deck hot to touch, thermal throttling, sudden shutoffs.", 899, "45 min", "MEDIUM", VibrantOrange, listOf("Premium thermal repaste", "Heatsink dust blow-out", "Fan bearing & RPM tune"), "srv_heat"),
+        LaptopProblemInfo(LaptopProblemKind.SLOW, "Slow Boot & Lagging Apps", "Long startup time, freezing tabs, high disk usage.", 1799, "40 min", "UPGRADE", NeonCyan, listOf("NVMe SSD & RAM upgrade", "Startup bloat purge", "Zero-data-loss OS clone"), "srv_ssd"),
+        LaptopProblemInfo(LaptopProblemKind.BLUE_SCREEN, "Blue Screen / Crash Loop", "BSOD errors, driver conflicts, corrupted Windows boot.", 699, "40 min", "SOFTWARE", ElectricBlue, listOf("Kernel dump diagnostics", "Clean Windows & drivers", "Data backup protected"), "srv_win"),
+        LaptopProblemInfo(LaptopProblemKind.WIFI, "Wi-Fi Dropping / No Bluetooth", "Weak range, missing adapter, or frequent disconnects.", 799, "30 min", "NETWORK", NeonCyan, listOf("Antenna coax reseat", "Wi-Fi 6E card swap", "Network stack reset"), "srv_mobo"),
+        LaptopProblemInfo(LaptopProblemKind.SOUND, "No Sound / Crackling Speakers", "Distorted bass, muted left channel, or mic static.", 899, "35 min", "AUDIO", SoftPink, listOf("Dual speaker cone swap", "Audio codec driver sync", "Jack & mic array check"), "srv_clean"),
+        LaptopProblemInfo(LaptopProblemKind.MOTHERBOARD, "Motherboard Liquid / Chip Fault", "Spill corrosion, GPU artifact, or burnt SMD capacitor.", 2999, "2 hrs", "CRITICAL", SoftPink, listOf("Ultrasonic board bath", "BGA chip-level reball", "Multi-point stress test"), "srv_mobo")
     )
 
     val technicians = listOf(
-        Technician(
-            id = "tech_arjun",
-            name = "Arjun Mehta",
-            role = "Lead Micro-Solder & OLED Architect",
-            experienceYears = 8,
-            rating = 4.98,
-            completedRepairs = 2840,
-            isAvailableNow = true,
-            distanceText = "1.4 km away • ETA 18 min",
-            phoneNumber = "+14155550192",
-            bio = "Certified Level-4 board specialist trained in Apple, Samsung & Pixel optical calibrations. Known for 99.6% first-visit precision.",
-            skills = listOf("LTPO OLED", "BGA Micro-Solder", "True Tone", "Water Recovery", "Foldables"),
-            badgeColor = NeonCyan
-        ),
-        Technician(
-            id = "tech_elena",
-            name = "Elena Rostova",
-            role = "Senior Optics & Display Engineer",
-            experienceYears = 6,
-            rating = 4.95,
-            completedRepairs = 1920,
-            isAvailableNow = true,
-            distanceText = "2.1 km away • ETA 24 min",
-            phoneNumber = "+14155550148",
-            bio = "Specializes in flagship periscope camera stabilization, laser rear-glass replacement, and cleanroom battery restoration.",
-            skills = listOf("Sapphire Optics", "Laser Back Glass", "Face ID Safe", "Battery Lab"),
-            badgeColor = PurpleAccent
-        ),
-        Technician(
-            id = "tech_marcus",
-            name = "Marcus Chen",
-            role = "Doorstep Diagnostics Specialist",
-            experienceYears = 5,
-            rating = 4.92,
-            completedRepairs = 1480,
-            isAvailableNow = false,
-            distanceText = "Next slot • 2:30 PM",
-            phoneNumber = "+14155550174",
-            bio = "Rapid-response mobile van engineer focused on on-site charging ports, speakers, firmware recovery, and zero-loss backups.",
-            skills = listOf("Firmware Flash", "USB-C PD Lab", "Spatial Audio", "Express Doorstep"),
-            badgeColor = ElectricBlue
-        )
+        Technician("tech_rohan", "Rohan Deshmukh", "Senior MacBook & BGA Specialist", 9, 4.97, 3420, true, "1.8 km • ETA 22 min", 299, "+919820112233", listOf("Logic Board", "MacBook M-Series", "OLED Calib", "NVMe Cloning"), ElectricBlue, PurpleAccent),
+        Technician("tech_ananya", "Ananya Iyer", "Thermal & Gaming Laptop Architect", 7, 4.95, 2180, true, "2.4 km • ETA 28 min", 249, "+919845001122", listOf("ROG / Legion", "Liquid Metal", "BIOS Flash", "Hinge Repair"), PurpleAccent, SoftPink),
+        Technician("tech_kabir", "Kabir Sharma", "Doorstep Upgrades & OS Engineer", 6, 4.92, 1890, true, "3.1 km • ETA 35 min", 199, "+919811445566", listOf("RAM / SSD", "Data Recovery", "Win 11 Pro", "Wi-Fi 6E"), NeonCyan, ElectricBlue),
+        Technician("tech_meera", "Meera Nair", "Chip-Level Diagnostics Lead", 8, 4.96, 2650, false, "Next slot • 3:00 PM", 299, "+919876543210", listOf("Dead Board", "Liquid Bath", "DC Port", "Power IC"), VibrantOrange, SoftPink)
     )
 
     val initialBookings = listOf(
-        RepairBooking(
-            bookingId = "FXR-2026-8419",
-            serviceName = "Display Repair • ProMotion OLED",
-            serviceKind = ServiceKind.DISPLAY,
-            modelName = "iPhone 16 Pro Max",
-            brandName = "Apple",
-            fulfillment = RepairFulfillment.DOORSTEP,
-            statusLabel = "Precision Calibration In Progress",
-            progressFraction = 0.68f,
-            etaText = "22 mins left",
-            technicianId = "tech_arjun",
-            totalAmount = 189,
-            discountAmount = 30,
-            paymentStatus = "Paid • Apple Pay",
-            paymentMethod = "Apple Pay •••• 4821",
-            scheduledLabel = "Today • 11:30 AM",
-            isActive = true,
-            timeline = listOf(
-                BookingTimelineStep("Booking Confirmed", "Order locked & OEM part reserved", "10:42 AM", true, false),
-                BookingTimelineStep("Technician Assigned", "Arjun Mehta dispatched in Van #04", "10:55 AM", true, false),
-                BookingTimelineStep("36-Point Diagnostics", "Sensors, Face ID & battery scanned", "11:34 AM", true, false),
-                BookingTimelineStep("Laser OLED Calibration", "Mounting fresh LTPO panel & seal", "11:48 AM", false, true),
-                BookingTimelineStep("Quality & True Tone Check", "Color accuracy & touch latency sweep", "Est. 12:04 PM", false, false),
-                BookingTimelineStep("Vault Handover", "12-month digital warranty activated", "Est. 12:10 PM", false, false)
+        LaptopBooking(
+            "FXL-2026-4918", "Screen Replacement • Retina", LaptopServiceKind.SCREEN,
+            "MacBook Air 15\" M3", "Apple MacBook", "tech_rohan",
+            4499, 500, BookingStatus.ACTIVE, "Calibrating New Panel", "18 min left", 0.72f,
+            "Today • 11:30 AM", "Paid via UPI",
+            listOf(
+                TrackingMilestone("Booking Confirmed", "OEM display locked in stock", "10:40 AM", true, false),
+                TrackingMilestone("Engineer Dispatched", "Rohan en route with ESD kit", "10:58 AM", true, false),
+                TrackingMilestone("36-Pt Diagnostics", "Battery & hinges verified OK", "11:25 AM", true, false),
+                TrackingMilestone("Panel Mounting & Color Sync", "Fitting new True Tone display", "11:44 AM", false, true),
+                TrackingMilestone("Warranty Certificate", "12-mo digital seal issued", "Est. 12:02 PM", false, false)
             )
         ),
-        RepairBooking(
-            bookingId = "FXR-2026-7102",
-            serviceName = "Battery Replacement • Zero-Cycle",
-            serviceKind = ServiceKind.BATTERY,
-            modelName = "Galaxy S24 Ultra",
-            brandName = "Samsung",
-            fulfillment = RepairFulfillment.SERVICE_CENTRE,
-            statusLabel = "Completed & Warranty Active",
-            progressFraction = 1f,
-            etaText = "Delivered",
-            technicianId = "tech_elena",
-            totalAmount = 89,
-            discountAmount = 15,
-            paymentStatus = "Paid • Visa",
-            paymentMethod = "Visa •••• 9012",
-            scheduledLabel = "Nov 18, 2026",
-            isActive = false,
-            timeline = listOf(
-                BookingTimelineStep("Booking Confirmed", "Zero-cycle cell reserved", "09:10 AM", true, false),
-                BookingTimelineStep("Cleanroom Intake", "Checked at Flagship Lab SF", "10:05 AM", true, false),
-                BookingTimelineStep("Battery Swapped", "Peak capacity verified 100%", "10:32 AM", true, false),
-                BookingTimelineStep("Vault Handover", "Picked up with 12-mo seal", "10:48 AM", true, false)
+        LaptopBooking(
+            "FXL-2026-5012", "SSD Upgrade • 1TB NVMe", LaptopServiceKind.SSD_UPGRADE,
+            "HP Pavilion 15", "HP", "tech_kabir",
+            2499, 300, BookingStatus.PENDING, "Awaiting Slot Confirmation", "Today 4:00 PM", 0.2f,
+            "Today • 4:00 PM", "Pay After Service",
+            listOf(
+                TrackingMilestone("Request Received", "1TB Gen4 SSD reserved", "12:05 PM", true, false),
+                TrackingMilestone("Engineer Assigned", "Confirming Kabir Sharma", "Pending", false, true),
+                TrackingMilestone("Doorstep Cloning", "Zero-loss Windows migration", "Upcoming", false, false)
+            )
+        ),
+        LaptopBooking(
+            "FXL-2026-3104", "Thermal Repaste & Cleaning", LaptopServiceKind.OVERHEATING,
+            "ROG Zephyrus G14", "ASUS", "tech_ananya",
+            899, 150, BookingStatus.COMPLETED, "Completed • Verified", "Delivered", 1f,
+            "Dec 12, 2026", "Paid via Google Pay",
+            listOf(
+                TrackingMilestone("Intake & Temp Test", "Peak CPU 96°C recorded", "02:00 PM", true, false),
+                TrackingMilestone("Repaste & Fan Clean", "Temps dropped to 72°C", "02:35 PM", true, false),
+                TrackingMilestone("Completed & Sealed", "6-month warranty active", "02:48 PM", true, false)
+            )
+        ),
+        LaptopBooking(
+            "FXL-2026-2880", "Keyboard Replacement", LaptopServiceKind.KEYBOARD,
+            "Dell Inspiron 14", "Dell", "tech_meera",
+            1499, 0, BookingStatus.CANCELLED, "Cancelled by User", "Refunded", 0f,
+            "Dec 04, 2026", "No charge",
+            listOf(
+                TrackingMilestone("Booking Created", "Slot booked", "11:00 AM", true, false),
+                TrackingMilestone("Cancelled", "Full refund confirmed", "11:18 AM", true, false)
             )
         )
     )
 
-    val coupons = listOf(
-        OfferCoupon(
-            id = "cpn_1",
-            code = "FIXORA30",
-            badge = "FLAT $30 OFF",
-            title = "First Flagship Screen Care",
-            subtitle = "Valid on OLED display & rear ceramic repairs above $120.",
-            discountAmount = 30,
-            minSpend = 120,
-            validUntil = "Valid till Jan 31",
-            accentStart = ElectricBlue,
-            accentEnd = NeonCyan
-        ),
-        OfferCoupon(
-            id = "cpn_2",
-            code = "CYBER20",
-            badge = "SAVE $20",
-            title = "Doorstep Express Bonus",
-            subtitle = "Zero travel fee + $20 instant drop on any battery or port repair.",
-            discountAmount = 20,
-            minSpend = 50,
-            validUntil = "Limited drop",
-            accentStart = PurpleAccent,
-            accentEnd = ElectricBlue
-        ),
-        OfferCoupon(
-            id = "cpn_3",
-            code = "OPTICS15",
-            badge = "$15 CREDIT",
-            title = "Camera & Audio Tune-Up",
-            subtitle = "Includes complimentary ultrasonic speaker mesh cleaning.",
-            discountAmount = 15,
-            minSpend = 45,
-            validUntil = "Members only",
-            accentStart = EmeraldSuccess,
-            accentEnd = NeonCyan
-        )
+    val offers = listOf(
+        OfferItem("off_1", "FIRST500", "FLAT ₹500 OFF", "First Repair Discount", "Instant drop on any laptop screen, battery or board repair.", 500, 1200, "First Order", ElectricBlue, PurpleAccent),
+        OfferItem("off_2", "FREEDIAG", "FREE CHECKUP", "Free Laptop Diagnosis", "Zero-fee 36-point thermal, SSD & battery health scan at home.", 299, 499, "Diagnosis", NeonCyan, ElectricBlue),
+        OfferItem("off_3", "STUDENT25", "25% OFF", "Special Student Offer", "Verify college email for flat discount on upgrades & cleanings.", 400, 999, "Student", SoftPink, VibrantOrange),
+        OfferItem("off_4", "AMC1999", "YEARLY CARE", "Annual Maintenance Plan", "4 cleanings, priority dispatch & 20% off spare parts all year.", 600, 1999, "AMC Plan", PurpleAccent, SoftPink),
+        OfferItem("off_5", "BOOST350", "SAVE ₹350", "RAM + SSD Speed Bundle", "Upgrade both together with free Windows cloning & tune-up.", 350, 1800, "Bundle", EmeraldSuccess, NeonCyan)
     )
 
-    val savedDevices = listOf(
-        SavedDevice("sd_1", "mdl_ip16pm", "iPhone 16 Pro Max", "Apple", "256 GB", "Desert Titanium", 96, "FIXORA Care+ Active"),
-        SavedDevice("sd_2", "mdl_s24u", "Galaxy S24 Ultra", "Samsung", "512 GB", "Natural Titanium", 100, "12-Mo Repair Warranty")
+    val paymentOptions = listOf(
+        PaymentOption("pay_upi", "UPI Instant", "Enter any @upi handle • Zero fee", "FASTEST", ElectricBlue),
+        PaymentOption("pay_gpay", "Google Pay", "Tap to approve in GPay app", "POPULAR", NeonCyan),
+        PaymentOption("pay_phonepe", "PhonePe", "Secure UPI / Wallet checkout", null, PurpleAccent),
+        PaymentOption("pay_paytm", "Paytm UPI & Wallet", "Instant cashback eligible", "OFFER", Color(0xFF0284C7)),
+        PaymentOption("pay_card", "Credit / Debit Card", "Visa, Mastercard, RuPay", null, VibrantOrange),
+        PaymentOption("pay_net", "Net Banking", "HDFC, ICICI, SBI, Axis & more", null, EmeraldSuccess),
+        PaymentOption("pay_cash", "Cash After Repair", "Pay engineer post inspection", null, SoftPink)
+    )
+
+    val savedLaptops = listOf(
+        SavedLaptop("sl_1", "mdl_mac_m3", "MacBook Air 15\" M3", "16 GB • 512 GB SSD • Liquid Retina", "Care+ Active", 96),
+        SavedLaptop("sl_2", "mdl_hp_pav", "HP Pavilion 15", "Core i5 • 16 GB • 512 GB NVMe", "12-Mo Seal", 91)
     )
 
     val savedAddresses = listOf(
-        SavedAddress("addr_1", "Home Loft", "418 Mission Street, Apt 12B, San Francisco", true),
-        SavedAddress("addr_2", "Studio Office", "890 Bryant Street, Suite 400, San Francisco", false)
-    )
-
-    val paymentMethods = listOf(
-        PaymentMethodItem("pm_1", "Apple Pay / GPay", "Instant encrypted checkout", true),
-        PaymentMethodItem("pm_2", "Visa Infinite", "•••• •••• •••• 9012", false),
-        PaymentMethodItem("pm_3", "FIXORA Credits", "$45.00 reward balance available", false)
+        SavedAddress("ad_1", "Home Studio", "100 Feet Road, Indiranagar, Bengaluru 560038"),
+        SavedAddress("ad_2", "Tech Office", "4th Floor, Prestige Tech Park, Koramangala")
     )
 
     val warranties = listOf(
-        WarrantyCard("wr_1", "iPhone 16 Pro Max", "OLED Display & True Tone", "FXW-9811-A", "Dec 19, 2027", 0.96f),
-        WarrantyCard("wr_2", "Galaxy S24 Ultra", "Zero-Cycle Battery Pack", "FXW-7102-S", "Nov 18, 2027", 0.88f)
+        WarrantyCertificate("wc_1", "MacBook Air 15\" M3", "Retina Display Swap", "FXW-MAC-902", "Dec 19, 2027", 0.96f),
+        WarrantyCertificate("wc_2", "ROG Zephyrus G14", "Thermal Repaste & Clean", "FXW-ROG-411", "Jun 12, 2027", 0.78f)
+    )
+
+    val faqs = listOf(
+        SupportFaq("fq_1", "Do you wipe data during SSD or Windows repair?", "Never. Our engineers clone your exact OS & files with zero data loss and ask before touching any partition."),
+        SupportFaq("fq_2", "How long does doorstep laptop repair take?", "Screen, keyboard, battery, RAM & SSD fixes complete in 30–60 minutes right at your desk."),
+        SupportFaq("fq_3", "Are replacement parts genuine OEM grade?", "Yes, every screen, battery, and SSD carries a scannable serial code & up to 24-month warranty."),
+        SupportFaq("fq_4", "What if my laptop cannot be repaired?", "Zero repair fee! You only pay a waived/minimal visit inspection charge if you decline service.")
+    )
+
+    val initialComplaints = listOf(
+        SupportComplaint("CMP-441", "Hinge tension re-check requested", "In Review • ETA 2 hrs", "3h ago"),
+        SupportComplaint("CMP-398", "Invoice GST number update", "Resolved", "2d ago")
+    )
+
+    val initialChats = listOf(
+        SupportChatMessage("c1", "Hi! I'm Aria from FIXORA Tech Care. Need help with a laptop issue, booking, or warranty?", false, "Now")
     )
 
     val notifications = listOf(
-        AppNotification("n_1", "Arjun is calibrating your OLED", "Booking FXR-2026-8419 is 68% complete • ETA 22 min.", "2m ago", true),
-        AppNotification("n_2", "Prime Drop: $30 Screen Voucher", "Use code FIXORA30 before Jan 31 on flagship screens.", "1h ago", true),
-        AppNotification("n_3", "Battery Health Report Ready", "Your Galaxy S24 Ultra passed 100% thermal verification.", "2d ago", false)
+        AppNotification("nt_1", "Rohan is calibrating your MacBook", "Booking FXL-2026-4918 is 72% complete • 18 min left.", "3m ago", true),
+        AppNotification("nt_2", "Student Drop: 25% Off Upgrades", "Apply STUDENT25 on RAM, SSD or thermal care bundles.", "1h ago", true),
+        AppNotification("nt_3", "AMC Plan Active Reminder", "Schedule your free seasonal dust cleaning anytime.", "1d ago", false)
     )
 
-    val issueQuickTags = listOf(
-        "Cracked glass",
-        "Touch unresponsive",
-        "Fast battery drain",
-        "Not charging",
-        "Blurry camera",
-        "No sound",
-        "Water spill",
-        "Overheating"
-    )
-
-    val bookingDates = listOf(
-        "Today" to "Dec 19",
-        "Tomorrow" to "Dec 20",
-        "Mon" to "Dec 21",
-        "Tue" to "Dec 22",
-        "Wed" to "Dec 23"
-    )
-
-    val bookingTimeSlots = listOf(
-        "09:30 AM", "11:30 AM", "02:00 PM", "04:15 PM", "06:30 PM"
-    )
+    val bookingDates = listOf("Today" to "19 Dec", "Tmrw" to "20 Dec", "Mon" to "21 Dec", "Tue" to "22 Dec", "Wed" to "23 Dec")
+    val bookingSlots = listOf("09:30 AM", "11:30 AM", "02:00 PM", "04:15 PM", "06:30 PM")
 }

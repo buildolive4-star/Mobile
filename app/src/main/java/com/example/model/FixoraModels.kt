@@ -12,211 +12,258 @@ enum class FixoraTab(val label: String) {
 
 sealed interface FixoraDestination {
     data object Splash : FixoraDestination
-    data object Onboarding : FixoraDestination
     data class MainShell(val tab: FixoraTab = FixoraTab.HOME) : FixoraDestination
-    data class BrandModels(val brandId: String) : FixoraDestination
-    data class ModelDetail(val modelId: String) : FixoraDestination
+    data object LaptopBrands : FixoraDestination
+    data class LaptopModels(val brandId: String) : FixoraDestination
+    data class LaptopModelDetail(val modelId: String) : FixoraDestination
     data class Diagnosis(val modelId: String? = null) : FixoraDestination
-    data class BookingFlow(
+    data class Booking(
         val preselectedServiceId: String? = null,
         val preselectedModelId: String? = null,
         val initialNote: String = ""
     ) : FixoraDestination
-    data class TechnicianDetail(val technicianId: String) : FixoraDestination
+    data object Payment : FixoraDestination
+    data class Technicians(val selectedTechId: String? = null) : FixoraDestination
+    data class LiveTracking(val bookingId: String) : FixoraDestination
+    data object Support : FixoraDestination
 }
 
-enum class ServiceKind {
-    DISPLAY,
+enum class LaptopServiceKind {
+    SCREEN,
+    KEYBOARD,
     BATTERY,
-    CHARGING,
-    CAMERA,
-    SPEAKER,
-    WATER_DAMAGE,
     MOTHERBOARD,
-    SOFTWARE
+    CHARGING_PORT,
+    RAM_UPGRADE,
+    SSD_UPGRADE,
+    WINDOWS_INSTALL,
+    CLEANING,
+    HINGE,
+    FAN,
+    OVERHEATING
 }
 
-data class ServiceCategory(
+enum class QuickActionKind {
+    LAPTOP_REPAIR,
+    COMPUTER_REPAIR,
+    SOFTWARE_INSTALL,
+    DATA_RECOVERY,
+    VIRUS_REMOVAL,
+    PERFORMANCE_BOOST
+}
+
+data class QuickActionItem(
     val id: String,
-    val kind: ServiceKind,
-    val name: String,
-    val shortTag: String,
-    val description: String,
-    val startingPrice: Int,
-    val turnaroundMinutes: String,
-    val warrantyMonths: Int,
-    val accentHex: Color,
-    val secondaryHex: Color,
-    val highlights: List<String>
+    val kind: QuickActionKind,
+    val title: String,
+    val subtitle: String,
+    val startColor: Color,
+    val endColor: Color,
+    val targetServiceId: String
 )
 
-data class PhoneBrand(
+data class LaptopService(
+    val id: String,
+    val kind: LaptopServiceKind,
+    val name: String,
+    val category: String,
+    val shortDesc: String,
+    val startingPrice: Int,
+    val originalPrice: Int,
+    val duration: String,
+    val warrantyLabel: String,
+    val accentColor: Color,
+    val secondaryColor: Color,
+    val isPopular: Boolean = false,
+    val isRecommended: Boolean = false
+)
+
+data class LaptopBrand(
     val id: String,
     val name: String,
     val monogram: String,
-    val tagline: String,
-    val accentColor: Color,
+    val popularModelsText: String,
+    val accentStart: Color,
+    val accentEnd: Color,
     val modelCount: Int
 )
 
-data class DeviceColorOption(
+data class LaptopFinish(
     val name: String,
-    val chassisHex: Color,
-    val edgeHighlight: Color
+    val lidColor: Color,
+    val deckColor: Color,
+    val accentColor: Color
 )
 
-data class PhoneModel(
+data class LaptopModel(
     val id: String,
     val brandId: String,
     val brandName: String,
     val name: String,
-    val releaseYear: String,
-    val displaySpec: String,
-    val chipset: String,
-    val batterySpec: String,
-    val cameraSpec: String,
+    val processor: String,
+    val ram: String,
+    val storage: String,
+    val screenSize: String,
     val startingRepairPrice: Int,
-    val colors: List<DeviceColorOption>,
-    val storageVariants: List<String>,
+    val finishes: List<LaptopFinish>,
     val isPopular: Boolean = false
 )
 
-enum class DiagnosisArea(val label: String) {
-    DISPLAY("Display"),
-    CAMERA("Camera"),
-    BATTERY("Battery"),
-    CHARGING_PORT("Charging Port"),
-    SPEAKER("Speaker"),
-    BACK_PANEL("Back Panel")
+enum class LaptopProblemKind(val label: String, val hotspotZone: String) {
+    BROKEN_SCREEN("Broken Screen", "screen"),
+    KEYBOARD("Keyboard Issue", "keyboard"),
+    BATTERY("Battery Not Charging", "battery"),
+    NOT_STARTING("Laptop Not Starting", "power"),
+    HEATING("Heating Problem", "fan"),
+    SLOW("Slow Performance", "ram"),
+    BLUE_SCREEN("Blue Screen Error", "os"),
+    WIFI("Wi-Fi Problem", "wifi"),
+    SOUND("Sound Problem", "speaker"),
+    MOTHERBOARD("Motherboard Failure", "board")
 }
 
-data class DiagnosisPart(
-    val area: DiagnosisArea,
+data class LaptopProblemInfo(
+    val kind: LaptopProblemKind,
     val title: String,
-    val problemDescription: String,
+    val description: String,
     val estimatedCost: Int,
     val estimatedTime: String,
-    val severityLabel: String,
-    val recommendations: List<String>,
+    val severityTag: String,
+    val accent: Color,
+    val fixPoints: List<String>,
     val linkedServiceId: String
 )
 
-enum class RepairFulfillment(val title: String, val subtitle: String, val fee: Int) {
-    DOORSTEP(
-        "Doorstep Express",
-        "Certified van arrives at your location in 45 min",
-        0
-    ),
-    SERVICE_CENTRE(
-        "FIXORA Flagship Lab",
-        "Zero-dust micro-soldering cleanroom nearby",
-        0
-    )
+enum class ServiceFulfillment(val title: String, val subtitle: String) {
+    DOORSTEP("Doorstep Repair", "Engineer visits home or office in 45 min"),
+    WORKSHOP("Workshop Lab", "Cleanroom ESD bench for complex board work")
 }
 
 data class BookingDraft(
-    val step: Int = 1,
-    val selectedServiceId: String = "srv_display",
-    val selectedModelId: String = "mdl_ip16pm",
-    val selectedColorName: String = "Desert Titanium",
-    val selectedStorage: String = "256 GB",
-    val issueDescription: String = "",
-    val issueTags: Set<String> = emptySet(),
+    val selectedServiceId: String = "srv_screen",
+    val selectedModelId: String = "mdl_mac_m3",
+    val problemDescription: String = "",
     val photoUris: List<String> = emptyList(),
-    val fulfillment: RepairFulfillment = RepairFulfillment.DOORSTEP,
-    val selectedDateIndex: Int = 0,
-    val selectedTimeSlot: String = "11:30 AM",
-    val appliedCouponCode: String? = null
+    val fulfillment: ServiceFulfillment = ServiceFulfillment.DOORSTEP,
+    val addressIndex: Int = 0,
+    val dateIndex: Int = 0,
+    val timeSlot: String = "11:30 AM",
+    val appliedCouponCode: String? = null,
+    val selectedPaymentId: String = "pay_upi"
 )
 
-data class BookingTimelineStep(
+enum class BookingStatus(val label: String) {
+    ACTIVE("Active"),
+    PENDING("Pending"),
+    COMPLETED("Completed"),
+    CANCELLED("Cancelled")
+}
+
+data class TrackingMilestone(
     val title: String,
     val subtitle: String,
-    val timestamp: String,
+    val timeText: String,
     val isDone: Boolean,
     val isCurrent: Boolean
 )
 
-data class RepairBooking(
+data class LaptopBooking(
     val bookingId: String,
     val serviceName: String,
-    val serviceKind: ServiceKind,
-    val modelName: String,
+    val serviceKind: LaptopServiceKind,
+    val laptopName: String,
     val brandName: String,
-    val fulfillment: RepairFulfillment,
-    val statusLabel: String,
-    val progressFraction: Float,
-    val etaText: String,
     val technicianId: String,
-    val totalAmount: Int,
-    val discountAmount: Int,
-    val paymentStatus: String,
-    val paymentMethod: String,
+    val price: Int,
+    val discount: Int,
+    val status: BookingStatus,
+    val statusLabel: String,
+    val etaText: String,
+    val progress: Float,
     val scheduledLabel: String,
-    val timeline: List<BookingTimelineStep>,
-    val isActive: Boolean = true
+    val paymentLabel: String,
+    val milestones: List<TrackingMilestone>
 )
 
 data class Technician(
     val id: String,
     val name: String,
-    val role: String,
+    val title: String,
     val experienceYears: Int,
     val rating: Double,
     val completedRepairs: Int,
-    val isAvailableNow: Boolean,
+    val isAvailable: Boolean,
     val distanceText: String,
-    val phoneNumber: String,
-    val bio: String,
+    val baseCharge: Int,
+    val phone: String,
     val skills: List<String>,
-    val badgeColor: Color
+    val accentStart: Color,
+    val accentEnd: Color
 )
 
-data class OfferCoupon(
+data class OfferItem(
     val id: String,
     val code: String,
     val badge: String,
     val title: String,
     val subtitle: String,
     val discountAmount: Int,
-    val minSpend: Int,
-    val validUntil: String,
-    val accentStart: Color,
-    val accentEnd: Color
+    val minOrder: Int,
+    val category: String,
+    val startColor: Color,
+    val endColor: Color
 )
 
-data class SavedDevice(
+data class PaymentOption(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val badge: String?,
+    val accent: Color
+)
+
+data class SavedLaptop(
     val id: String,
     val modelId: String,
-    val modelName: String,
-    val brandName: String,
-    val storage: String,
-    val colorName: String,
-    val healthPercent: Int,
-    val warrantyStatus: String
+    val name: String,
+    val specs: String,
+    val warrantyText: String,
+    val healthPct: Int
 )
 
 data class SavedAddress(
     val id: String,
     val label: String,
-    val addressLine: String,
-    val isDefault: Boolean
+    val fullAddress: String
 )
 
-data class PaymentMethodItem(
+data class WarrantyCertificate(
     val id: String,
-    val label: String,
-    val maskedDetail: String,
-    val isDefault: Boolean
-)
-
-data class WarrantyCard(
-    val id: String,
-    val deviceName: String,
-    val serviceCovered: String,
-    val certificateId: String,
-    val expiresOn: String,
+    val laptopName: String,
+    val coveredService: String,
+    val certNumber: String,
+    val validTill: String,
     val remainingFraction: Float
+)
+
+data class SupportFaq(
+    val id: String,
+    val question: String,
+    val answer: String
+)
+
+data class SupportComplaint(
+    val id: String,
+    val subject: String,
+    val status: String,
+    val updatedAgo: String
+)
+
+data class SupportChatMessage(
+    val id: String,
+    val text: String,
+    val isFromUser: Boolean,
+    val time: String
 )
 
 data class AppNotification(

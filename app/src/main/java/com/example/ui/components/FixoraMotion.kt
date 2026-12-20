@@ -88,7 +88,7 @@ fun FixoraAmbientCanvas(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFFFAFDFE), MidnightBlack, Color(0xFFECF2FB))
+                    colors = listOf(Color(0xFFFCFBFF), MidnightBlack, Color(0xFFEEEBFA))
                 )
             )
     ) {

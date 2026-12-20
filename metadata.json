@@ -1,6 +1,6 @@
 {
   "name": "FIXORA",
-  "description": "Your Device. Our Expertise. Futuristic 3D mobile repair, interactive diagnosis, doorstep booking, and live tracking prototype.",
+  "description": "FIXORA Premium Laptop Repair & Tech Care — 3D laptop diagnosis, doorstep repairs, upgrades, live tracking, payments & support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

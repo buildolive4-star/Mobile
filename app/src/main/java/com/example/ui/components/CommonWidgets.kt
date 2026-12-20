@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AmberHighlight
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
@@ -89,7 +90,7 @@ fun FixoraPrimaryButton(
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(ElectricBlue, Color(0xFF00A8E8))
+                    colors = listOf(ElectricBlue, PurpleAccent)
                 )
             )
             .testTag(testTag)
@@ -271,12 +272,19 @@ fun FixoraSectionHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = eyebrow.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue)
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = ElectricBlue,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.9.sp
+                )
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(color = PremiumWhite),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.Bold
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -347,7 +355,11 @@ fun GlowingTagChip(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = accent,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.15.sp
+            ),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -387,7 +399,8 @@ fun FixoraLogoWordmark(
             text = "FIXORA",
             style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
                 color = PremiumWhite,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp
             )
         )
     }

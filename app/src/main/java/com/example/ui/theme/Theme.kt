@@ -8,24 +8,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val ColorContainerBlue = Color(0xFFE6F0FF)
-private val ColorContainerCyan = Color(0xFFE0F7FC)
-private val ColorContainerPurple = Color(0xFFEEE9FF)
-private val ColorContainerElevated = Color(0xFFEAF0F9)
+private val ContainerBlue = Color(0xFFE8F0FE)
+private val ContainerCyan = Color(0xFFE0F7FC)
+private val ContainerPurple = Color(0xFFF1ECFF)
+private val ContainerElevated = Color(0xFFEDEAF8)
 
 private val FixoraLightColorScheme = lightColorScheme(
     primary = ElectricBlue,
     onPrimary = PureWhiteInk,
-    primaryContainer = ColorContainerBlue,
+    primaryContainer = ContainerBlue,
     onPrimaryContainer = ElectricBlue,
-    secondary = NeonCyan,
+    secondary = PurpleAccent,
     onSecondary = PureWhiteInk,
-    secondaryContainer = ColorContainerCyan,
-    onSecondaryContainer = Color(0xFF006D8A),
-    tertiary = PurpleAccent,
+    secondaryContainer = ContainerPurple,
+    onSecondaryContainer = PurpleAccent,
+    tertiary = VibrantOrange,
     onTertiary = PureWhiteInk,
-    tertiaryContainer = ColorContainerPurple,
-    onTertiaryContainer = PurpleAccent,
+    tertiaryContainer = Color(0xFFFFEFE6),
+    onTertiaryContainer = VibrantOrange,
     background = MidnightBlack,
     onBackground = PremiumWhite,
     surface = DeepNavy,
@@ -33,10 +33,10 @@ private val FixoraLightColorScheme = lightColorScheme(
     surfaceVariant = ObsidianSurface,
     onSurfaceVariant = MistText,
     surfaceContainerLowest = PureWhiteInk,
-    surfaceContainerLow = Color(0xFFF7FAFF),
+    surfaceContainerLow = Color(0xFFFAF9FE),
     surfaceContainer = DeepNavy,
-    surfaceContainerHigh = ColorContainerElevated,
-    surfaceContainerHighest = Color(0xFFE0E8F5),
+    surfaceContainerHigh = ContainerElevated,
+    surfaceContainerHighest = ContainerCyan,
     outline = GlassBorder,
     outlineVariant = HairlineDivider,
     error = CoralAlert,
@@ -46,9 +46,9 @@ private val FixoraLightColorScheme = lightColorScheme(
 val FixoraShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable

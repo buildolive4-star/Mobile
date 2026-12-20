@@ -1,13 +1,8 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,287 +11,180 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Radar
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.model.ServiceCategory
-import com.example.model.ServiceKind
-import com.example.ui.components.FixoraGlassButton
+import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GlassCard
-import com.example.ui.components.GlowingTagChip
-import com.example.ui.components.ServiceArtwork3D
-import com.example.ui.components.ShimmerSkeletonBar
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
-import com.example.ui.theme.MidnightBlack
 import com.example.ui.theme.MistText
-import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PurpleAccent
-import kotlinx.coroutines.delay
+import com.example.ui.theme.SlateMuted
+import com.example.viewmodel.FixoraUiState
 
 @Composable
 fun ServicesScreen(
-    services: List<ServiceCategory>,
-    selectedFilter: String,
-    onSelectFilter: (String) -> Unit,
-    onExploreService: (String) -> Unit,
-    onOpenDiagnosis: () -> Unit
+    state: FixoraUiState,
+    onSearchChange: (String) -> Unit,
+    onSelectCategory: (String) -> Unit,
+    onOpenDiagnosis: () -> Unit,
+    onBookService: (String) -> Unit
 ) {
-    val filters = listOf("All", "Screen & Power", "Audio & Optics", "Deep Lab")
-    var isLoadingSkeleton by remember { mutableStateOf(true) }
-
-    LaunchedEffect(Unit) {
-        delay(280)
-        isLoadingSkeleton = false
+    val categories = remember(state.services) {
+        listOf("All", "Popular", "Recommended") + state.services.map { it.category }.distinct()
     }
-
-    val displayed = remember(services, selectedFilter) {
-        when (selectedFilter) {
-            "Screen & Power" -> services.filter { it.kind in setOf(ServiceKind.DISPLAY, ServiceKind.BATTERY, ServiceKind.CHARGING) }
-            "Audio & Optics" -> services.filter { it.kind in setOf(ServiceKind.CAMERA, ServiceKind.SPEAKER) }
-            "Deep Lab" -> services.filter { it.kind in setOf(ServiceKind.WATER_DAMAGE, ServiceKind.MOTHERBOARD, ServiceKind.SOFTWARE) }
-            else -> services
+    val filtered = remember(state.services, state.selectedServiceCategory, state.searchQuery) {
+        state.services.filter { srv ->
+            val matchesCat = when (state.selectedServiceCategory) {
+                "All" -> true
+                "Popular" -> srv.isPopular
+                "Recommended" -> srv.isRecommended
+                else -> srv.category == state.selectedServiceCategory
+            }
+            val matchesQuery = state.searchQuery.isBlank() ||
+                srv.name.contains(state.searchQuery, ignoreCase = true) ||
+                srv.shortDesc.contains(state.searchQuery, ignoreCase = true) ||
+                srv.category.contains(state.searchQuery, ignoreCase = true)
+            matchesCat && matchesQuery
         }
     }
+    val rows = remember(filtered) { filtered.chunked(2) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                Text("FIXORA CATALOG", style = MaterialTheme.typography.labelSmall.copy(color = NeonCyan))
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "3D Repair Services",
-                    style = MaterialTheme.typography.displayMedium.copy(color = PremiumWhite)
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Eight specialist labs equipped with OEM-grade modules & laser calibration.",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = MistText)
-                )
-            }
-        }
-
-        // Filter Chips
-        item {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(filters) { filter ->
-                    val active = filter == selectedFilter
-                    Surface(
-                        color = if (active) ElectricBlue else Color.White,
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, if (active) ElectricBlue else GlassBorder),
-                        modifier = Modifier
-                            .testTag("service_filter_${filter.lowercase().replace(" ", "_")}")
-                            .clickable { onSelectFilter(filter) }
-                    ) {
-                        Text(
-                            text = filter,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = if (active) Color.White else PremiumWhite
-                            ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Quick 3D Diagnosis shortcut
-        item {
-            FixoraGlassButton(
-                text = "Not sure? Launch 3D Diagnosis Scanner",
-                onClick = onOpenDiagnosis,
-                leadingIcon = Icons.Rounded.Radar,
-                accentColor = PurpleAccent,
-                testTag = "services_open_diagnosis_button",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
+            FixoraSectionHeader(
+                eyebrow = "Service Marketplace",
+                title = "All 12 Laptop Repairs",
+                actionLabel = "Diagnose",
+                onAction = onOpenDiagnosis
             )
         }
-
-        if (isLoadingSkeleton) {
-            items(3) {
-                GlassCard(
-                    shape = RoundedCornerShape(26.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                ) {
-                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ShimmerSkeletonBar(height = 96.dp, modifier = Modifier.width(96.dp), shape = RoundedCornerShape(20.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ShimmerSkeletonBar(height = 18.dp, modifier = Modifier.fillMaxWidth(0.65f))
-                            ShimmerSkeletonBar(height = 12.dp)
-                            ShimmerSkeletonBar(height = 12.dp, modifier = Modifier.fillMaxWidth(0.45f))
+        item {
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = onSearchChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("services_search_input"),
+                placeholder = { Text("Search display, battery, hinge, SSD...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = ElectricBlue) },
+                singleLine = true,
+                shape = RoundedCornerShape(18.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = ElectricBlue,
+                    unfocusedBorderColor = GlassBorder,
+                    focusedTextColor = PremiumWhite,
+                    unfocusedTextColor = PremiumWhite
+                )
+            )
+        }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(categories) { cat ->
+                    val selected = cat == state.selectedServiceCategory
+                    Surface(
+                        color = if (selected) ElectricBlue else Color.White,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, if (selected) ElectricBlue else GlassBorder),
+                        shadowElevation = if (selected) 4.dp else 1.dp,
+                        modifier = Modifier
+                            .height(40.dp)
+                            .testTag("service_filter_$cat")
+                            .clickable { onSelectCategory(cat) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = cat,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = if (selected) Color.White else MistText,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            )
                         }
                     }
                 }
             }
-        } else {
-            itemsIndexed(displayed, key = { _, s -> s.id }) { index, service ->
-                AnimatedVisibility(
-                    visible = true,
-                    enter = fadeIn() + slideInVertically { (index + 1) * 18 }
+        }
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("services_diagnosis_prompt"),
+                shape = RoundedCornerShape(18.dp),
+                highlightAccent = PurpleAccent,
+                onClick = onOpenDiagnosis
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FullServiceCard3D(
-                        service = service,
-                        onExplore = { onExploreService(service.id) },
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = PurpleAccent)
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Not sure what's wrong?", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Text("Open our interactive 3D Laptop Fault Scanner", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                    }
+                    Text("Scan →", style = MaterialTheme.typography.labelMedium.copy(color = PurpleAccent, fontWeight = FontWeight.Bold))
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun FullServiceCard3D(
-    service: ServiceCategory,
-    onExplore: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    GlassCard(
-        onClick = onExplore,
-        highlightAccent = service.accentHex,
-        shape = RoundedCornerShape(28.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("service_card_${service.id}")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 3D Artwork Stage
-            Box(
-                modifier = Modifier
-                    .size(106.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(service.accentHex.copy(alpha = 0.16f), Color(0xFFF0F5FD))
-                        )
-                    ),
-                contentAlignment = Alignment.Center
+        items(rows) { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ServiceArtwork3D(
-                    kind = service.kind,
-                    modifier = Modifier.size(94.dp)
-                )
-            }
-
-            Spacer(Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GlowingTagChip(label = service.shortTag, accent = service.accentHex)
-                    Text(
-                        text = "$${service.startingPrice}",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = service.accentHex,
-                            fontWeight = FontWeight.Bold
-                        )
+                pair.forEach { srv ->
+                    LaptopServiceGridCard(
+                        service = srv,
+                        onBookClick = { onBookService(srv.id) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = service.name,
-                    style = MaterialTheme.typography.titleLarge.copy(color = PremiumWhite),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = service.description,
-                    style = MaterialTheme.typography.bodySmall.copy(color = MistText),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Schedule,
-                            contentDescription = null,
-                            tint = MistText,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(service.turnaroundMinutes, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
-                        Spacer(Modifier.width(10.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = null,
-                            tint = NeonCyan,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("${service.warrantyMonths}m", style = MaterialTheme.typography.labelSmall.copy(color = NeonCyan))
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(ElectricBlue.copy(alpha = 0.25f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (filtered.isEmpty()) {
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Explore", style = MaterialTheme.typography.labelSmall.copy(color = PremiumWhite))
-                        Spacer(Modifier.width(3.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = NeonCyan,
-                            modifier = Modifier.size(12.dp)
-                        )
+                        Text("No matching laptop services", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Spacer(Modifier.height(4.dp))
+                        Text("Try clearing search or picking 'All'", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
                     }
                 }
             }

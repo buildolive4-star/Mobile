@@ -3,50 +3,81 @@ package com.example.viewmodel
 import androidx.lifecycle.ViewModel
 import com.example.model.AppNotification
 import com.example.model.BookingDraft
-import com.example.model.BookingTimelineStep
-import com.example.model.DiagnosisArea
+import com.example.model.BookingStatus
 import com.example.model.FixoraDestination
 import com.example.model.FixoraSeedData
 import com.example.model.FixoraTab
-import com.example.model.OfferCoupon
-import com.example.model.RepairBooking
-import com.example.model.ServiceCategory
+import com.example.model.LaptopBooking
+import com.example.model.LaptopBrand
+import com.example.model.LaptopModel
+import com.example.model.LaptopProblemInfo
+import com.example.model.LaptopProblemKind
+import com.example.model.LaptopService
+import com.example.model.OfferItem
+import com.example.model.PaymentOption
+import com.example.model.QuickActionItem
+import com.example.model.SavedAddress
+import com.example.model.SavedLaptop
+import com.example.model.ServiceFulfillment
+import com.example.model.SupportChatMessage
+import com.example.model.SupportComplaint
+import com.example.model.SupportFaq
+import com.example.model.Technician
+import com.example.model.TrackingMilestone
+import com.example.model.WarrantyCertificate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.random.Random
 
 data class FixoraUiState(
-    val destinationStack: List<FixoraDestination> = listOf(FixoraDestination.Splash),
-    val selectedTab: FixoraTab = FixoraTab.HOME,
-    val selectedLocation: String = FixoraSeedData.availableLocations.first(),
+    val backStack: List<FixoraDestination> = listOf(FixoraDestination.Splash),
+    val selectedLocation: String = FixoraSeedData.locations.first(),
     val searchQuery: String = "",
-    val selectedServiceFilter: String = "All",
-    val selectedDiagnosisArea: DiagnosisArea = DiagnosisArea.DISPLAY,
+    val selectedServiceCategory: String = "All",
+    val selectedBrandId: String = "apple",
+    val selectedModelFinishIndex: Int = 0,
+    val selectedProblem: LaptopProblemKind = LaptopProblemKind.BROKEN_SCREEN,
+    val selectedBookingFilter: BookingStatus = BookingStatus.ACTIVE,
     val bookingDraft: BookingDraft = BookingDraft(),
-    val bookingConfirmedId: String? = null,
-    val bookings: List<RepairBooking> = FixoraSeedData.initialBookings,
+    val paymentConfirmedBookingId: String? = null,
+    val quickActions: List<QuickActionItem> = FixoraSeedData.quickActions,
+    val services: List<LaptopService> = FixoraSeedData.services,
+    val brands: List<LaptopBrand> = FixoraSeedData.brands,
+    val models: List<LaptopModel> = FixoraSeedData.models,
+    val problems: List<LaptopProblemInfo> = FixoraSeedData.laptopProblems,
+    val technicians: List<Technician> = FixoraSeedData.technicians,
+    val bookings: List<LaptopBooking> = FixoraSeedData.initialBookings,
+    val offers: List<OfferItem> = FixoraSeedData.offers,
+    val paymentOptions: List<PaymentOption> = FixoraSeedData.paymentOptions,
+    val savedLaptops: List<SavedLaptop> = FixoraSeedData.savedLaptops,
+    val savedAddresses: List<SavedAddress> = FixoraSeedData.savedAddresses,
+    val warranties: List<WarrantyCertificate> = FixoraSeedData.warranties,
+    val faqs: List<SupportFaq> = FixoraSeedData.faqs,
+    val complaints: List<SupportComplaint> = FixoraSeedData.initialComplaints,
+    val chatMessages: List<SupportChatMessage> = FixoraSeedData.initialChats,
     val notifications: List<AppNotification> = FixoraSeedData.notifications,
-    val loyaltyPoints: Int = 2480,
-    val isPrimeMember: Boolean = false,
-    val copiedCouponCode: String? = null,
-    val toastMessage: String? = null,
-    val doorstepAlertsEnabled: Boolean = true,
-    val hapticsEnabled: Boolean = true,
-    val ambientGlowEnabled: Boolean = true,
-    val userName: String = "Aarav Kapoor",
-    val userEmail: String = "aarav.kapoor@fixora.tech",
-    val userPhone: String = "+1 (415) 555-0198"
+    val loyaltyPoints: Int = 1450,
+    val primeActive: Boolean = true,
+    val userName: String = "Aarav Sharma",
+    val userEmail: String = "aarav.sharma@fixora.in",
+    val userPhone: String = "+91 98201 44567",
+    val pushNotificationsEnabled: Boolean = true,
+    val liveEtaAlertsEnabled: Boolean = true,
+    val autoWarrantySyncEnabled: Boolean = true,
+    val snackbarMessage: String? = null
 ) {
     val currentDestination: FixoraDestination
-        get() = destinationStack.lastOrNull() ?: FixoraDestination.MainShell(FixoraTab.HOME)
+        get() = backStack.lastOrNull() ?: FixoraDestination.MainShell(FixoraTab.HOME)
 
-    val unreadNotificationCount: Int
+    val currentTab: FixoraTab
+        get() = (currentDestination as? FixoraDestination.MainShell)?.tab ?: FixoraTab.HOME
+
+    val unreadCount: Int
         get() = notifications.count { it.isUnread }
 
-    val activeBooking: RepairBooking?
-        get() = bookings.firstOrNull { it.isActive }
+    val hasActiveBooking: Boolean
+        get() = bookings.any { it.status == BookingStatus.ACTIVE }
 }
 
 class FixoraViewModel : ViewModel() {
@@ -54,141 +85,152 @@ class FixoraViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(FixoraUiState())
     val uiState: StateFlow<FixoraUiState> = _uiState.asStateFlow()
 
-    val services = FixoraSeedData.services
-    val brands = FixoraSeedData.brands
-    val models = FixoraSeedData.models
-    val diagnosisParts = FixoraSeedData.diagnosisParts
-    val technicians = FixoraSeedData.technicians
-    val coupons = FixoraSeedData.coupons
-    val savedDevices = FixoraSeedData.savedDevices
-    val savedAddresses = FixoraSeedData.savedAddresses
-    val paymentMethods = FixoraSeedData.paymentMethods
-    val warranties = FixoraSeedData.warranties
-
     fun finishSplash() {
         _uiState.update {
-            it.copy(destinationStack = listOf(FixoraDestination.Onboarding))
-        }
-    }
-
-    fun completeOnboarding() {
-        _uiState.update {
-            it.copy(
-                destinationStack = listOf(FixoraDestination.MainShell(FixoraTab.HOME)),
-                selectedTab = FixoraTab.HOME
-            )
+            it.copy(backStack = listOf(FixoraDestination.MainShell(FixoraTab.HOME)))
         }
     }
 
     fun selectTab(tab: FixoraTab) {
         _uiState.update {
-            it.copy(
-                selectedTab = tab,
-                destinationStack = listOf(FixoraDestination.MainShell(tab))
-            )
+            it.copy(backStack = listOf(FixoraDestination.MainShell(tab)))
         }
     }
 
     fun navigateTo(destination: FixoraDestination) {
         _uiState.update { state ->
-            when (destination) {
-                is FixoraDestination.BookingFlow -> {
-                    val model = models.find { it.id == destination.preselectedModelId } ?: models.first()
-                    state.copy(
-                        destinationStack = state.destinationStack + destination,
-                        bookingConfirmedId = null,
-                        bookingDraft = state.bookingDraft.copy(
-                            step = 1,
-                            selectedServiceId = destination.preselectedServiceId ?: state.bookingDraft.selectedServiceId,
-                            selectedModelId = model.id,
-                            selectedColorName = model.colors.firstOrNull()?.name ?: "Obsidian Black",
-                            selectedStorage = model.storageVariants.firstOrNull() ?: "256 GB",
-                            issueDescription = destination.initialNote.ifBlank { state.bookingDraft.issueDescription }
-                        )
-                    )
-                }
-                is FixoraDestination.Diagnosis -> {
-                    state.copy(
-                        destinationStack = state.destinationStack + destination
-                    )
-                }
-                else -> state.copy(destinationStack = state.destinationStack + destination)
-            }
+            if (state.backStack.lastOrNull() == destination) state
+            else state.copy(backStack = state.backStack + destination)
         }
     }
 
-    fun popBack() {
+    fun navigateBack() {
         _uiState.update { state ->
-            if (state.destinationStack.size > 1) {
-                state.copy(
-                    destinationStack = state.destinationStack.dropLast(1),
-                    bookingConfirmedId = null
-                )
+            if (state.backStack.size > 1) {
+                state.copy(backStack = state.backStack.dropLast(1))
             } else {
                 state
             }
         }
     }
 
-    fun updateLocation(location: String) {
+    fun openBrandModels(brandId: String) {
         _uiState.update {
-            it.copy(selectedLocation = location, toastMessage = "Location set to $location")
+            it.copy(
+                selectedBrandId = brandId,
+                backStack = it.backStack + FixoraDestination.LaptopModels(brandId)
+            )
         }
     }
 
-    fun updateSearchQuery(query: String) {
+    fun openModelDetail(modelId: String) {
+        _uiState.update {
+            it.copy(
+                selectedModelFinishIndex = 0,
+                backStack = it.backStack + FixoraDestination.LaptopModelDetail(modelId)
+            )
+        }
+    }
+
+    fun selectModelFinish(index: Int) {
+        _uiState.update { it.copy(selectedModelFinishIndex = index) }
+    }
+
+    fun openDiagnosis(modelId: String? = null) {
+        _uiState.update { state ->
+            val updatedDraft = if (modelId != null) {
+                state.bookingDraft.copy(selectedModelId = modelId)
+            } else state.bookingDraft
+            state.copy(
+                bookingDraft = updatedDraft,
+                backStack = state.backStack + FixoraDestination.Diagnosis(modelId)
+            )
+        }
+    }
+
+    fun selectProblem(kind: LaptopProblemKind) {
+        _uiState.update { it.copy(selectedProblem = kind) }
+    }
+
+    fun openBooking(
+        serviceId: String? = null,
+        modelId: String? = null,
+        note: String = ""
+    ) {
+        _uiState.update { state ->
+            val newDraft = state.bookingDraft.copy(
+                selectedServiceId = serviceId ?: state.bookingDraft.selectedServiceId,
+                selectedModelId = modelId ?: state.bookingDraft.selectedModelId,
+                problemDescription = note.ifBlank { state.bookingDraft.problemDescription }
+            )
+            state.copy(
+                bookingDraft = newDraft,
+                paymentConfirmedBookingId = null,
+                backStack = state.backStack + FixoraDestination.Booking(serviceId, modelId, note)
+            )
+        }
+    }
+
+    fun openTechnicians(techId: String? = null) {
+        navigateTo(FixoraDestination.Technicians(techId))
+    }
+
+    fun openLiveTracking(bookingId: String) {
+        navigateTo(FixoraDestination.LiveTracking(bookingId))
+    }
+
+    fun openSupport() {
+        navigateTo(FixoraDestination.Support)
+    }
+
+    fun setLocation(location: String) {
+        _uiState.update {
+            it.copy(selectedLocation = location, snackbarMessage = "Location set to $location")
+        }
+    }
+
+    fun setSearchQuery(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
     }
 
-    fun updateServiceFilter(filter: String) {
-        _uiState.update { it.copy(selectedServiceFilter = filter) }
+    fun setServiceCategory(category: String) {
+        _uiState.update { it.copy(selectedServiceCategory = category) }
     }
 
-    fun selectDiagnosisArea(area: DiagnosisArea) {
-        _uiState.update { it.copy(selectedDiagnosisArea = area) }
+    fun setBookingFilter(status: BookingStatus) {
+        _uiState.update { it.copy(selectedBookingFilter = status) }
     }
 
-    fun markNotificationsRead() {
+    fun markAllNotificationsRead() {
         _uiState.update { state ->
             state.copy(notifications = state.notifications.map { it.copy(isUnread = false) })
         }
     }
 
-    fun clearToast() {
-        _uiState.update { it.copy(toastMessage = null) }
+    fun updateDraftService(serviceId: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(selectedServiceId = serviceId)) }
     }
 
-    fun showToast(message: String) {
-        _uiState.update { it.copy(toastMessage = message) }
+    fun updateDraftModel(modelId: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(selectedModelId = modelId)) }
     }
 
-    // --- Booking flow actions ---
-    fun setBookingStep(step: Int) {
-        val clamped = step.coerceIn(1, 7)
-        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(step = clamped)) }
+    fun updateDraftDescription(text: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(problemDescription = text)) }
     }
 
-    fun updateBookingDraft(transform: (BookingDraft) -> BookingDraft) {
-        _uiState.update { it.copy(bookingDraft = transform(it.bookingDraft)) }
-    }
-
-    fun toggleIssueTag(tag: String) {
-        _uiState.update { state ->
-            val current = state.bookingDraft.issueTags
-            val next = if (tag in current) current - tag else current + tag
-            state.copy(bookingDraft = state.bookingDraft.copy(issueTags = next))
-        }
-    }
-
-    fun addBookingPhotos(uris: List<String>) {
+    fun addDraftPhotos(uris: List<String>) {
         if (uris.isEmpty()) return
         _uiState.update { state ->
             val merged = (state.bookingDraft.photoUris + uris).distinct().take(4)
-            state.copy(bookingDraft = state.bookingDraft.copy(photoUris = merged))
+            state.copy(
+                bookingDraft = state.bookingDraft.copy(photoUris = merged),
+                snackbarMessage = "${merged.size} photo${if (merged.size == 1) "" else "s"} attached"
+            )
         }
     }
 
-    fun removeBookingPhoto(uri: String) {
+    fun removeDraftPhoto(uri: String) {
         _uiState.update { state ->
             state.copy(
                 bookingDraft = state.bookingDraft.copy(
@@ -198,122 +240,224 @@ class FixoraViewModel : ViewModel() {
         }
     }
 
+    fun updateDraftFulfillment(fulfillment: ServiceFulfillment) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(fulfillment = fulfillment)) }
+    }
+
+    fun updateDraftAddress(index: Int) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(addressIndex = index)) }
+    }
+
+    fun updateDraftDate(index: Int) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(dateIndex = index)) }
+    }
+
+    fun updateDraftSlot(slot: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(timeSlot = slot)) }
+    }
+
+    fun selectPaymentMethod(paymentId: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(selectedPaymentId = paymentId)) }
+    }
+
     fun applyCoupon(code: String) {
-        val match = coupons.find { it.code.equals(code.trim(), ignoreCase = true) }
-        if (match != null) {
+        val clean = code.trim().uppercase()
+        val offer = _uiState.value.offers.find { it.code.equals(clean, ignoreCase = true) }
+        if (offer != null) {
             _uiState.update {
                 it.copy(
-                    bookingDraft = it.bookingDraft.copy(appliedCouponCode = match.code),
-                    copiedCouponCode = match.code,
-                    toastMessage = "Coupon ${match.code} applied (-$${match.discountAmount})"
+                    bookingDraft = it.bookingDraft.copy(appliedCouponCode = offer.code),
+                    snackbarMessage = "Applied ${offer.code} • Save ₹${offer.discountAmount}"
+                )
+            }
+        } else if (clean.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    bookingDraft = it.bookingDraft.copy(appliedCouponCode = null),
+                    snackbarMessage = "Coupon removed"
                 )
             }
         } else {
-            _uiState.update {
-                it.copy(toastMessage = "Code not recognized. Try FIXORA30 or CYBER20.")
-            }
+            _uiState.update { it.copy(snackbarMessage = "Coupon '$clean' not valid. Try FIRST500") }
         }
     }
 
-    fun computeBookingEstimate(draft: BookingDraft): Triple<Int, Int, Int> {
-        val service: ServiceCategory = services.find { it.id == draft.selectedServiceId } ?: services.first()
-        val model = models.find { it.id == draft.selectedModelId } ?: models.first()
-        val subtotal = maxOf(service.startingPrice, (service.startingPrice * 0.6f + model.startingRepairPrice * 0.4f).toInt())
-        val coupon = coupons.find { it.code == draft.appliedCouponCode }
-        val discount = if (coupon != null && subtotal >= coupon.minSpend) coupon.discountAmount else 0
-        return Triple(subtotal, discount, (subtotal - discount).coerceAtLeast(19))
+    fun computeEstimate(): Triple<Int, Int, Int> {
+        val state = _uiState.value
+        val service = state.services.find { it.id == state.bookingDraft.selectedServiceId } ?: state.services.first()
+        val model = state.models.find { it.id == state.bookingDraft.selectedModelId }
+        val modelAdder = when {
+            model == null -> 0
+            model.brandId == "apple" -> 800
+            model.name.contains("OLED", ignoreCase = true) -> 400
+            else -> 0
+        }
+        val doorstepFee = if (state.bookingDraft.fulfillment == ServiceFulfillment.DOORSTEP && !state.primeActive) 149 else 0
+        val subtotal = service.startingPrice + modelAdder + doorstepFee
+        val coupon = state.bookingDraft.appliedCouponCode?.let { code ->
+            state.offers.find { it.code.equals(code, ignoreCase = true) }
+        }
+        val discount = if (coupon != null && subtotal >= coupon.minOrder) coupon.discountAmount else 0
+        val total = (subtotal - discount).coerceAtLeast(199)
+        return Triple(subtotal, discount, total)
     }
 
-    fun confirmBooking() {
+    fun proceedToPayment() {
+        _uiState.update {
+            it.copy(
+                paymentConfirmedBookingId = null,
+                backStack = it.backStack + FixoraDestination.Payment
+            )
+        }
+    }
+
+    fun confirmPayment() {
         val state = _uiState.value
         val draft = state.bookingDraft
-        val service = services.find { it.id == draft.selectedServiceId } ?: services.first()
-        val model = models.find { it.id == draft.selectedModelId } ?: models.first()
-        val (subtotal, discount, finalTotal) = computeBookingEstimate(draft)
-        val newId = "FXR-2026-${Random.nextInt(1000, 9999)}"
-        val datePair = FixoraSeedData.bookingDates.getOrNull(draft.selectedDateIndex) ?: FixoraSeedData.bookingDates.first()
-        val assignedTech = technicians.first()
-        val newBooking = RepairBooking(
+        val service = state.services.find { it.id == draft.selectedServiceId } ?: state.services.first()
+        val model = state.models.find { it.id == draft.selectedModelId } ?: state.models.first()
+        val payment = state.paymentOptions.find { it.id == draft.selectedPaymentId } ?: state.paymentOptions.first()
+        val tech = state.technicians.firstOrNull { it.isAvailable } ?: state.technicians.first()
+        val (_, discount, total) = computeEstimate()
+        val newId = "FXL-2026-${5100 + state.bookings.size}"
+        val dateLabel = FixoraSeedData.bookingDates.getOrElse(draft.dateIndex) { FixoraSeedData.bookingDates.first() }.first
+        val newBooking = LaptopBooking(
             bookingId = newId,
-            serviceName = "${service.name} • ${service.shortTag}",
+            serviceName = service.name,
             serviceKind = service.kind,
-            modelName = model.name,
+            laptopName = model.name,
             brandName = model.brandName,
-            fulfillment = draft.fulfillment,
-            statusLabel = "Technician Dispatching",
-            progressFraction = 0.25f,
-            etaText = "ETA 35 min",
-            technicianId = assignedTech.id,
-            totalAmount = subtotal,
-            discountAmount = discount,
-            paymentStatus = "Authorized • $$finalTotal",
-            paymentMethod = "Apple Pay / Card",
-            scheduledLabel = "${datePair.first}, ${datePair.second} • ${draft.selectedTimeSlot}",
-            isActive = true,
-            timeline = listOf(
-                BookingTimelineStep("Booking Confirmed", "OEM module locked at hub", "Just now", true, false),
-                BookingTimelineStep("Technician Assigned", "${assignedTech.name} reviewing diagnostics", "In progress", false, true),
-                BookingTimelineStep("36-Point Diagnostics", "Automated sensor & board check", "Upcoming", false, false),
-                BookingTimelineStep("Precision Repair", "${service.turnaroundMinutes} cleanroom service", "Upcoming", false, false),
-                BookingTimelineStep("Quality & Warranty Seal", "${service.warrantyMonths}-month digital certificate", "Upcoming", false, false)
+            technicianId = tech.id,
+            price = total,
+            discount = discount,
+            status = BookingStatus.ACTIVE,
+            statusLabel = "Confirmed • Tech Assigned",
+            etaText = tech.distanceText.substringAfter("• ", "ETA 25 min"),
+            progress = 0.25f,
+            scheduledLabel = "$dateLabel • ${draft.timeSlot}",
+            paymentLabel = if (payment.id == "pay_cash") "Cash After Repair" else "Paid via ${payment.title}",
+            milestones = listOf(
+                TrackingMilestone("Booking Confirmed", "$newId locked with OEM parts", "Just now", true, false),
+                TrackingMilestone("Technician Assigned", "${tech.name} preparing ESD kit", "Live", false, true),
+                TrackingMilestone("Doorstep Diagnostics", "36-point thermal & hardware check", "Upcoming", false, false),
+                TrackingMilestone("Precision Repair", "${service.name} (${service.duration})", "Upcoming", false, false),
+                TrackingMilestone("Quality & Warranty Seal", "${service.warrantyLabel} digital certificate", "Upcoming", false, false)
             )
         )
-
         _uiState.update {
             it.copy(
                 bookings = listOf(newBooking) + it.bookings,
-                bookingConfirmedId = newId,
-                loyaltyPoints = it.loyaltyPoints + 150,
-                toastMessage = "Booking $newId confirmed! +150 pts earned."
+                loyaltyPoints = it.loyaltyPoints + 200,
+                paymentConfirmedBookingId = newId,
+                selectedBookingFilter = BookingStatus.ACTIVE,
+                bookingDraft = draft.copy(problemDescription = "", photoUris = emptyList()),
+                snackbarMessage = "Booking $newId confirmed • +200 pts earned"
             )
         }
     }
 
-    fun openBookingInTracker() {
+    fun finishPaymentAndTrack() {
+        val bookingId = _uiState.value.paymentConfirmedBookingId ?: _uiState.value.bookings.first().bookingId
         _uiState.update {
             it.copy(
-                selectedTab = FixoraTab.BOOKINGS,
-                destinationStack = listOf(FixoraDestination.MainShell(FixoraTab.BOOKINGS)),
-                bookingConfirmedId = null
+                paymentConfirmedBookingId = null,
+                backStack = listOf(
+                    FixoraDestination.MainShell(FixoraTab.BOOKINGS),
+                    FixoraDestination.LiveTracking(bookingId)
+                )
             )
         }
     }
 
-    // --- Offers & Profile ---
-    fun redeemPointsForCoupon(cost: Int, coupon: OfferCoupon) {
+    fun cancelBooking(bookingId: String) {
         _uiState.update { state ->
-            if (state.loyaltyPoints < cost) {
-                state.copy(toastMessage = "Need ${cost - state.loyaltyPoints} more points to unlock.")
-            } else {
+            val updated = state.bookings.map { b ->
+                if (b.bookingId == bookingId && (b.status == BookingStatus.ACTIVE || b.status == BookingStatus.PENDING)) {
+                    b.copy(
+                        status = BookingStatus.CANCELLED,
+                        statusLabel = "Cancelled by User",
+                        etaText = "Refunded",
+                        progress = 0f
+                    )
+                } else b
+            }
+            state.copy(bookings = updated, snackbarMessage = "Booking $bookingId cancelled")
+        }
+    }
+
+    fun redeemPoints(cost: Int, rewardName: String) {
+        _uiState.update { state ->
+            if (state.loyaltyPoints >= cost) {
                 state.copy(
                     loyaltyPoints = state.loyaltyPoints - cost,
-                    copiedCouponCode = coupon.code,
-                    bookingDraft = state.bookingDraft.copy(appliedCouponCode = coupon.code),
-                    toastMessage = "${coupon.code} unlocked & ready for booking!"
+                    snackbarMessage = "Unlocked $rewardName!"
                 )
+            } else {
+                state.copy(snackbarMessage = "Need ${cost - state.loyaltyPoints} more points")
             }
         }
     }
 
-    fun togglePrimeMembership() {
-        _uiState.update { state ->
-            val next = !state.isPrimeMember
-            state.copy(
-                isPrimeMember = next,
-                toastMessage = if (next) "FIXORA Prime activated (Prototype Preview)" else "Prime preview disabled"
+    fun togglePrime() {
+        _uiState.update {
+            val next = !it.primeActive
+            it.copy(
+                primeActive = next,
+                snackbarMessage = if (next) "FIXORA Care+ Prime activated" else "Prime paused"
             )
         }
     }
 
-    fun toggleDoorstepAlerts(enabled: Boolean) {
-        _uiState.update { it.copy(doorstepAlertsEnabled = enabled) }
+    fun togglePushNotifications() {
+        _uiState.update { it.copy(pushNotificationsEnabled = !it.pushNotificationsEnabled) }
     }
 
-    fun toggleHaptics(enabled: Boolean) {
-        _uiState.update { it.copy(hapticsEnabled = enabled) }
+    fun toggleLiveEtaAlerts() {
+        _uiState.update { it.copy(liveEtaAlertsEnabled = !it.liveEtaAlertsEnabled) }
     }
 
-    fun toggleAmbientGlow(enabled: Boolean) {
-        _uiState.update { it.copy(ambientGlowEnabled = enabled) }
+    fun toggleAutoWarrantySync() {
+        _uiState.update { it.copy(autoWarrantySyncEnabled = !it.autoWarrantySyncEnabled) }
+    }
+
+    fun sendChatMessage(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        val replyText = when {
+            clean.contains("screen", ignoreCase = true) || clean.contains("display", ignoreCase = true) ->
+                "Our OEM laptop display swaps take ~60 min with a 12-month warranty. Want to book a doorstep visit?"
+            clean.contains("warranty", ignoreCase = true) ->
+                "Every FIXORA repair includes a digital warranty certificate visible under Profile → Warranty."
+            clean.contains("track", ignoreCase = true) || clean.contains("booking", ignoreCase = true) ->
+                "Your active booking FXL-2026-4918 is currently at 72% completion with Rohan (~18 min left)."
+            else ->
+                "Got it! I've noted '$clean'. A senior laptop specialist can inspect your device at home in 45 min."
+        }
+        _uiState.update { state ->
+            val userMsg = SupportChatMessage("u_${state.chatMessages.size + 1}", clean, true, "Now")
+            val botMsg = SupportChatMessage("b_${state.chatMessages.size + 2}", replyText, false, "Now")
+            state.copy(chatMessages = state.chatMessages + userMsg + botMsg)
+        }
+    }
+
+    fun submitComplaint(subject: String) {
+        val clean = subject.trim()
+        if (clean.isEmpty()) return
+        _uiState.update { state ->
+            val nextId = "CMP-${450 + state.complaints.size}"
+            val item = SupportComplaint(nextId, clean, "Open • Assigned", "Just now")
+            state.copy(
+                complaints = listOf(item) + state.complaints,
+                snackbarMessage = "Ticket $nextId created • We'll respond shortly"
+            )
+        }
+    }
+
+    fun showMessage(message: String) {
+        _uiState.update { it.copy(snackbarMessage = message) }
+    }
+
+    fun consumeSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
     }
 }
