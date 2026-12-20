@@ -59,6 +59,7 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.components.QuickActionIconBadge
 import com.example.ui.components.drawableForLaptopService
+import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MistText
@@ -79,29 +80,29 @@ fun QuickActionGrid(
     modifier: Modifier = Modifier
 ) {
     val rows = items.chunked(3)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         rows.forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 rowItems.forEach { item ->
-                    val shape = RoundedCornerShape(19.dp)
+                    val shape = RoundedCornerShape(17.dp)
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(109.dp)
+                            .height(90.dp)
                     ) {
                         // Extruded 3D bottom bevel depth lip
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(top = 5.dp)
+                                .padding(top = 4.dp)
                                 .shadow(
-                                    elevation = 12.dp,
+                                    elevation = 8.dp,
                                     shape = shape,
-                                    ambientColor = item.startColor.copy(alpha = 0.45f),
-                                    spotColor = item.endColor.copy(alpha = 0.50f)
+                                    ambientColor = item.startColor.copy(alpha = 0.36f),
+                                    spotColor = item.endColor.copy(alpha = 0.40f)
                                 )
                                 .clip(shape)
                                 .background(
@@ -113,15 +114,15 @@ fun QuickActionGrid(
                                     )
                                 )
                         )
-                        // Elevated 3D glossy top face
+                        // Elevated 3D glossy top face with tactile haptic spring feel
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = 5.dp)
+                                .padding(bottom = 4.dp)
                                 .clip(shape)
                                 .background(Brush.linearGradient(listOf(item.startColor, item.endColor)))
                                 .border(
-                                    width = 1.4.dp,
+                                    width = 1.2.dp,
                                     brush = Brush.verticalGradient(
                                         listOf(
                                             Color.White.copy(alpha = 0.68f),
@@ -131,13 +132,17 @@ fun QuickActionGrid(
                                     shape = shape
                                 )
                                 .testTag("quick_action_${item.id}")
-                                .clickable { onActionClick(item) }
+                                .tactileClickable(
+                                    rippleColor = Color.White.copy(alpha = 0.28f),
+                                    scaleDown = 0.93f,
+                                    onClick = { onActionClick(item) }
+                                )
                         ) {
                             // Top dome specular reflection
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(34.dp)
+                                    .height(30.dp)
                                     .background(
                                         Brush.verticalGradient(
                                             listOf(
@@ -151,7 +156,7 @@ fun QuickActionGrid(
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 9.dp, vertical = 8.dp),
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
                             QuickActionIconBadge(
@@ -275,18 +280,22 @@ fun LaptopServiceGridCard(
                     shape = shape
                 )
                 .testTag("service_card_${service.id}")
-                .clickable(onClick = onBookClick)
+                .tactileClickable(
+                    rippleColor = service.accentColor.copy(alpha = 0.16f),
+                    scaleDown = 0.96f,
+                    onClick = onBookClick
+                )
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Top photorealistic 3D image stage with crisp inner specular border
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
-                        .padding(6.dp)
-                        .shadow(4.dp, RoundedCornerShape(15.dp), ambientColor = service.accentColor.copy(alpha = 0.22f))
-                        .clip(RoundedCornerShape(15.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(15.dp))
+                        .height(80.dp)
+                        .padding(5.dp)
+                        .shadow(3.dp, RoundedCornerShape(13.dp), ambientColor = service.accentColor.copy(alpha = 0.20f))
+                        .clip(RoundedCornerShape(13.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(13.dp))
                 ) {
                 Image(
                     painter = painterResource(drawableForLaptopService(service.kind)),
@@ -404,8 +413,13 @@ fun LaptopServiceGridCard(
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Brush.horizontalGradient(listOf(service.accentColor, service.secondaryColor)))
                                 .border(0.8.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(11.dp))
-                                .clickable(onClick = onBookClick)
-                                .padding(horizontal = 9.dp, vertical = 7.dp)
+                                .tactileClickable(
+                                    rippleColor = Color.White.copy(alpha = 0.25f),
+                                    scaleDown = 0.92f,
+                                    strongHaptic = true,
+                                    onClick = onBookClick
+                                )
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -466,30 +480,34 @@ fun HomeFeatureMiniStrip(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(87.dp)
+                    .height(70.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 4.dp)
-                        .shadow(10.dp, shape, ambientColor = t.start.copy(alpha = 0.42f))
+                        .padding(top = 3.dp)
+                        .shadow(7.dp, shape, ambientColor = t.start.copy(alpha = 0.36f))
                         .clip(shape)
                         .background(lerp(t.end, Color.Black, 0.30f))
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = 4.dp)
+                        .padding(bottom = 3.dp)
                         .clip(shape)
                         .background(Brush.verticalGradient(listOf(t.start, t.end)))
                         .border(
-                            width = 1.2.dp,
+                            width = 1.1.dp,
                             brush = Brush.verticalGradient(
                                 listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.18f))
                             ),
                             shape = shape
                         )
-                        .clickable(onClick = t.onClick),
+                        .tactileClickable(
+                            rippleColor = Color.White.copy(alpha = 0.25f),
+                            scaleDown = 0.92f,
+                            onClick = t.onClick
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -559,7 +577,11 @@ fun OfferMiniCarouselCard(
                     cardShape
                 )
                 .testTag("home_offer_${offer.id}")
-                .clickable(onClick = onApply)
+                .tactileClickable(
+                    rippleColor = Color.White.copy(alpha = 0.25f),
+                    scaleDown = 0.95f,
+                    onClick = onApply
+                )
         ) {
             GlassSheenOverlay(durationMs = 4200, alpha = 0.24f)
             Column(

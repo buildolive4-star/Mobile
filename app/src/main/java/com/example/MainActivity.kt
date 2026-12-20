@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -108,12 +109,13 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
             AnimatedContent(
                 targetState = destination,
                 transitionSpec = {
+                    val isFromSplash = initialState is FixoraDestination.Splash
                     val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
-                    if (isTabSwitch) {
-                        fadeIn(tween(220)) togetherWith fadeOut(tween(180))
-                    } else {
-                        (slideInHorizontally(tween(280)) { it / 6 } + fadeIn(tween(240))) togetherWith
-                            (slideOutHorizontally(tween(220)) { -it / 8 } + fadeOut(tween(180)))
+                    when {
+                        isFromSplash -> (scaleIn(tween(260), initialScale = 0.94f) + fadeIn(tween(220))) togetherWith fadeOut(tween(150))
+                        isTabSwitch -> fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                        else -> (slideInHorizontally(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
+                            (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(150)))
                     }
                 },
                 label = "fixora_nav"
