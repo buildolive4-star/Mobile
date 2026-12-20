@@ -8,10 +8,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,10 +26,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,12 +54,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.components.GlassSheenOverlay
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
@@ -70,7 +78,7 @@ fun SplashScreen(onFinished: () -> Unit) {
     var progressTarget by remember { mutableFloatStateOf(0f) }
     val progress by animateFloatAsState(
         targetValue = progressTarget,
-        animationSpec = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
         label = "splash_progress"
     )
 
@@ -81,22 +89,16 @@ fun SplashScreen(onFinished: () -> Unit) {
         animationSpec = infiniteRepeatable(tween(7500, easing = LinearEasing), RepeatMode.Restart),
         label = "ring_spin"
     )
-    val floatY by infinite.animateFloat(
-        initialValue = -7f,
-        targetValue = 7f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "float_laptop"
-    )
     val logoYaw by infinite.animateFloat(
-        initialValue = -12f,
-        targetValue = 12f,
-        animationSpec = infiniteRepeatable(tween(3000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = -10f,
+        targetValue = 10f,
+        animationSpec = infiniteRepeatable(tween(2800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "logo_yaw"
     )
 
     LaunchedEffect(Unit) {
         progressTarget = 1f
-        delay(2250L)
+        delay(4200L)
         onFinished()
     }
 
@@ -104,7 +106,7 @@ fun SplashScreen(onFinished: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(horizontal = 20.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -112,41 +114,59 @@ fun SplashScreen(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Rotating FIXORA 3D Emblem
+            // New AUR Gold Crown Emblem floating in 3D
             Box(
                 modifier = Modifier
                     .graphicsLayer {
                         rotationY = logoYaw
                         cameraDistance = 12f * density
                     }
-                    .shadow(16.dp, RoundedCornerShape(22.dp), ambientColor = PurpleAccent.copy(alpha = 0.4f), spotColor = ElectricBlue.copy(alpha = 0.4f))
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent, NeonCyan))),
-                contentAlignment = Alignment.Center
+                    .size(86.dp)
+                    .shadow(18.dp, CircleShape, ambientColor = PurpleAccent.copy(alpha = 0.45f), spotColor = ElectricBlue.copy(alpha = 0.45f))
+                    .clip(CircleShape)
+                    .border(2.5.dp, Brush.linearGradient(listOf(Color(0xFFFDE047), ElectricBlue, PurpleAccent)), CircleShape)
             ) {
-                GlassSheenOverlay(durationMs = 2600, alpha = 0.35f)
-                Text(
-                    text = "F",
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        color = PureWhiteInk,
-                        fontWeight = FontWeight.Bold
-                    )
+                Image(
+                    painter = painterResource(R.drawable.ic_aur_logo),
+                    contentDescription = "App logo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Hero Floating Laptop with Colorful Neon Energy Rings
+            Text(
+                text = "FIXORA",
+                style = MaterialTheme.typography.displayLarge.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 3.2.sp
+                )
+            )
+            Text(
+                text = "Premium 3D Laptop Repair & Tech Care",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    color = PurpleAccent,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.4.sp
+                )
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            // Real Interactive 3D Gaming Laptop GLB Showcase inside Rotating Neon Rings
             Box(
-                modifier = Modifier.size(290.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(290.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.size(280.dp)) {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val r1 = size.minDimension * 0.47f
-                    val r2 = size.minDimension * 0.41f
+                    val r1 = size.minDimension * 0.48f
+                    val r2 = size.minDimension * 0.42f
 
                     rotate(degrees = ringSpin, pivot = Offset(cx, cy)) {
                         drawArc(
@@ -159,10 +179,10 @@ fun SplashScreen(onFinished: () -> Unit) {
                             size = androidx.compose.ui.geometry.Size(r1 * 2f, r1 * 2f)
                         )
                     }
-                    rotate(degrees = -ringSpin * 1.4f, pivot = Offset(cx, cy)) {
+                    rotate(degrees = -ringSpin * 1.35f, pivot = Offset(cx, cy)) {
                         drawArc(
-                            brush = Brush.sweepGradient(listOf(VibrantOrange, SoftPink, PurpleAccent, Color.Transparent)),
-                            startAngle = 40f,
+                            brush = Brush.sweepGradient(listOf(Color(0xFFFDE047), VibrantOrange, PurpleAccent, Color.Transparent)),
+                            startAngle = 35f,
                             sweepAngle = 200f,
                             useCenter = false,
                             style = Stroke(width = 4.5f, cap = StrokeCap.Round),
@@ -170,8 +190,6 @@ fun SplashScreen(onFinished: () -> Unit) {
                             size = androidx.compose.ui.geometry.Size(r2 * 2f, r2 * 2f)
                         )
                     }
-
-                    // Orbiting luminous particles
                     for (i in 0..7) {
                         val a = Math.toRadians((ringSpin + i * 45).toDouble())
                         val rad = if (i % 2 == 0) r1 else r2
@@ -179,57 +197,40 @@ fun SplashScreen(onFinished: () -> Unit) {
                         val py = cy + (sin(a) * rad).toFloat()
                         val col = when (i % 4) {
                             0 -> ElectricBlue
-                            1 -> PurpleAccent
-                            2 -> VibrantOrange
+                            1 -> Color(0xFFF59E0B)
+                            2 -> PurpleAccent
                             else -> NeonCyan
                         }
-                        drawCircle(col, radius = if (i % 2 == 0) 7f else 5f, center = Offset(px, py))
+                        drawCircle(col, radius = if (i % 2 == 0) 6.5f else 4.5f, center = Offset(px, py))
                     }
                 }
 
-                Box(
+                // Live GLB 3D Gaming Laptop Model!
+                Surface(
+                    color = Color.White.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(30.dp),
+                    border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.9f)),
+                    shadowElevation = 14.dp,
                     modifier = Modifier
-                        .size(216.dp)
-                        .graphicsLayer { translationY = floatY * density }
-                        .shadow(22.dp, CircleShape, ambientColor = ElectricBlue.copy(alpha = 0.35f), spotColor = PurpleAccent.copy(alpha = 0.35f))
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .border(3.dp, Color.White, CircleShape)
+                        .fillMaxWidth()
+                        .height(250.dp)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.img_laptop_splash_1797751493626),
-                        contentDescription = "Floating 3D laptop repair studio render",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                    GamingLaptopGlbViewer(
+                        height = 250.dp,
+                        autoRotate = true,
+                        interactive = true,
+                        cameraOrbit = "-28deg 72deg 108%",
+                        rotationSpeed = "28deg",
+                        accentColor = ElectricBlue
                     )
-                    GlassSheenOverlay(durationMs = 3400, alpha = 0.25f)
                 }
             }
 
-            Spacer(Modifier.height(26.dp))
-
-            Text(
-                text = "FIXORA",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    color = PremiumWhite,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.2.sp
-                )
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "Premium Laptop Repair & Tech Care",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    color = PurpleAccent,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.4.sp
-                )
-            )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(18.dp))
 
             // Smooth Gradient Progress Bar
             Column(
-                modifier = Modifier.fillMaxWidth(0.76f),
+                modifier = Modifier.fillMaxWidth(0.84f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
@@ -241,24 +242,57 @@ fun SplashScreen(onFinished: () -> Unit) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(progress.coerceIn(0.05f, 1f))
+                            .fillMaxWidth(progress.coerceIn(0.06f, 1f))
                             .height(8.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent, NeonCyan, VibrantOrange)))
                     )
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Preparing diagnostics workspace...",
+                        text = "Loading live 3D workspace...",
                         style = MaterialTheme.typography.bodySmall.copy(color = MistText)
                     )
                     Text(
                         text = "${(progress * 100).toInt()}%",
                         style = MaterialTheme.typography.labelMedium.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // Instant Enter App 3D CTA Button
+            Box(
+                modifier = Modifier
+                    .height(50.dp)
+                    .shadow(12.dp, RoundedCornerShape(50), ambientColor = ElectricBlue.copy(alpha = 0.45f), spotColor = PurpleAccent.copy(alpha = 0.45f))
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent, NeonCyan)))
+                    .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .testTag("splash_enter_app_button")
+                    .clickable(onClick = onFinished)
+                    .padding(horizontal = 28.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Enter Studio",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = PureWhiteInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = PureWhiteInk,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

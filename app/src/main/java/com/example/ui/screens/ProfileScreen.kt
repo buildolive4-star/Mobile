@@ -103,6 +103,15 @@ fun ProfileScreen(
                             )
                         }
                     }
+                    Image(
+                        painter = painterResource(R.drawable.ic_aur_logo),
+                        contentDescription = "App logo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .border(1.5.dp, Color(0xFFFDE047), CircleShape)
+                    )
                 }
             }
         }

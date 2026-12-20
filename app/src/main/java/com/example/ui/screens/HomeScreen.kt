@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +68,7 @@ import com.example.model.OfferItem
 import com.example.model.QuickActionItem
 import com.example.ui.components.BrandTile3D
 import com.example.ui.components.FixoraSectionHeader
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.components.PulsingStatusDot
@@ -135,18 +137,17 @@ fun HomeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .shadow(8.dp, RoundedCornerShape(14.dp), ambientColor = ElectricBlue.copy(alpha = 0.4f))
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.linearGradient(listOf(ElectricBlue, NeonCyan, PurpleAccent))),
+                            .size(46.dp)
+                            .shadow(10.dp, CircleShape, ambientColor = ElectricBlue.copy(alpha = 0.45f), spotColor = PurpleAccent.copy(alpha = 0.45f))
+                            .clip(CircleShape)
+                            .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFDE047), ElectricBlue, PurpleAccent)), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "F",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                color = PureWhiteInk,
-                                fontWeight = FontWeight.Bold
-                            )
+                        Image(
+                            painter = painterResource(R.drawable.ic_aur_logo),
+                            contentDescription = "App logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                     Spacer(Modifier.width(10.dp))
@@ -470,6 +471,94 @@ fun HomeScreen(
                                 Text("Track →", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // 4b. Live Interactive 3D Gaming Laptop GLB Showcase Card
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_3d_glb_showcase"),
+                shape = RoundedCornerShape(24.dp),
+                highlightAccent = PurpleAccent
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent))),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ViewInAr,
+                                    contentDescription = null,
+                                    tint = PureWhiteInk,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            Column {
+                                Text(
+                                    text = "Live 3D Laptop Studio",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        color = PremiumWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                                Text(
+                                    text = "Drag to rotate • Inspect every angle",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                                )
+                            }
+                        }
+                        Surface(
+                            color = PurpleAccent.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.30f)),
+                            modifier = Modifier.clickable(onClick = onOpenDiagnosis)
+                        ) {
+                            Text(
+                                text = "Scan 3D →",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = PurpleAccent,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
+                                )
+                            )
+                    ) {
+                        GamingLaptopGlbViewer(
+                            height = 210.dp,
+                            autoRotate = true,
+                            interactive = true,
+                            cameraOrbit = "-30deg 72deg 108%",
+                            rotationSpeed = "20deg",
+                            accentColor = PurpleAccent
+                        )
                     }
                 }
             }

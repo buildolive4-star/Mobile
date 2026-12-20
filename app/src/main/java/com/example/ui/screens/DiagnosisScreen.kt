@@ -40,9 +40,9 @@ import androidx.compose.ui.unit.dp
 import com.example.model.LaptopProblemKind
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlowingTagChip
-import com.example.ui.components.InteractiveLaptop3D
 import com.example.ui.components.ScanningLaserOverlay
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
@@ -82,17 +82,32 @@ fun DiagnosisScreen(
                     shape = RoundedCornerShape(24.dp),
                     highlightAccent = selectedInfo.accent
                 ) {
+                    val targetOrbit = remember(state.selectedProblem) {
+                        when (state.selectedProblem) {
+                            LaptopProblemKind.BROKEN_SCREEN -> "0deg 74deg 100%"
+                            LaptopProblemKind.KEYBOARD -> "0deg 50deg 95%"
+                            LaptopProblemKind.BATTERY -> "-38deg 70deg 106%"
+                            LaptopProblemKind.NOT_STARTING -> "45deg 68deg 102%"
+                            LaptopProblemKind.HEATING -> "180deg 66deg 104%"
+                            LaptopProblemKind.SLOW -> "24deg 58deg 98%"
+                            LaptopProblemKind.BLUE_SCREEN -> "0deg 76deg 96%"
+                            LaptopProblemKind.WIFI -> "-150deg 70deg 106%"
+                            LaptopProblemKind.SOUND -> "-55deg 74deg 102%"
+                            LaptopProblemKind.MOTHERBOARD -> "180deg 58deg 100%"
+                        }
+                    }
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        InteractiveLaptop3D(
-                            height = 224.dp,
-                            accentColor = selectedInfo.accent,
-                            highlightedProblem = state.selectedProblem,
-                            interactive = true
+                        GamingLaptopGlbViewer(
+                            height = 240.dp,
+                            autoRotate = false,
+                            interactive = true,
+                            cameraOrbit = targetOrbit,
+                            accentColor = selectedInfo.accent
                         )
                         ScanningLaserOverlay(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(224.dp),
+                                .height(240.dp),
                             color = selectedInfo.accent,
                             durationMs = 2800
                         )

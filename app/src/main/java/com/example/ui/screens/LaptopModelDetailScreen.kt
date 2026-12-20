@@ -26,22 +26,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DeveloperBoard
-import androidx.compose.material.icons.rounded.FlipCameraAndroid
 import androidx.compose.material.icons.rounded.LaptopMac
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.components.FixoraGlassButton
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.InteractiveLaptop3D
 import com.example.ui.theme.ElectricBlue
@@ -57,6 +60,7 @@ import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
+import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.VibrantOrange
 import com.example.viewmodel.FixoraUiState
@@ -76,12 +80,22 @@ fun LaptopModelDetailScreen(
     }
     val finishIndex = state.selectedModelFinishIndex.coerceIn(0, model.finishes.lastIndex)
     val activeFinish = model.finishes[finishIndex]
-    var showBackView by remember { mutableStateOf(false) }
+
+    var useRealGlb by remember { mutableStateOf(true) }
+    val orbitPresets = remember {
+        listOf(
+            "Hero" to "-28deg 72deg 105%",
+            "Front" to "0deg 78deg 102%",
+            "Side" to "90deg 76deg 108%",
+            "Back" to "180deg 72deg 106%"
+        )
+    }
+    var orbitIdx by remember { mutableIntStateOf(0) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         FixoraTopBar(
             title = model.name,
-            subtitle = "${model.brandName} • Interactive 3D Preview",
+            subtitle = "${model.brandName} • Interactive 3D Studio",
             onBack = onBack
         )
 
@@ -107,42 +121,98 @@ fun LaptopModelDetailScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "Drag to rotate 3D",
-                                style = MaterialTheme.typography.labelSmall.copy(color = MistText)
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = if (useRealGlb) "Live 3D GLB Model" else "Color Preview",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                                )
+                            }
                             Surface(
                                 color = activeFinish.accentColor.copy(alpha = 0.12f),
                                 shape = RoundedCornerShape(50),
                                 border = BorderStroke(1.dp, activeFinish.accentColor.copy(alpha = 0.3f)),
                                 modifier = Modifier
-                                    .testTag("toggle_laptop_side")
-                                    .clickable { showBackView = !showBackView }
+                                    .testTag("toggle_laptop_3d_mode")
+                                    .clickable { useRealGlb = !useRealGlb }
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Rounded.FlipCameraAndroid, contentDescription = null, tint = activeFinish.accentColor, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        text = if (showBackView) "Back Lid View" else "Front Open View",
-                                        style = MaterialTheme.typography.labelSmall.copy(color = activeFinish.accentColor, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = if (useRealGlb) "Switch Color 3D" else "Switch Live GLB",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = activeFinish.accentColor, fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(250.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
                                     )
+                                )
+                        ) {
+                            if (useRealGlb) {
+                                GamingLaptopGlbViewer(
+                                    height = 250.dp,
+                                    autoRotate = orbitIdx == 0,
+                                    interactive = true,
+                                    cameraOrbit = orbitPresets[orbitIdx].second,
+                                    rotationSpeed = "18deg",
+                                    accentColor = activeFinish.accentColor
+                                )
+                            } else {
+                                InteractiveLaptop3D(
+                                    height = 250.dp,
+                                    lidColor = activeFinish.lidColor,
+                                    deckColor = activeFinish.deckColor,
+                                    accentColor = activeFinish.accentColor,
+                                    showBackSide = orbitIdx == 3,
+                                    interactive = true
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        // Camera Angle Presets
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            orbitPresets.forEachIndexed { idx, (label, _) ->
+                                val isSel = idx == orbitIdx
+                                Surface(
+                                    color = if (isSel) ElectricBlue else Color(0xFFF4F3FB),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .testTag("orbit_preset_${label.lowercase()}")
+                                        .clickable { orbitIdx = idx }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = if (isSel) PureWhiteInk else PremiumWhite,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        InteractiveLaptop3D(
-                            height = 232.dp,
-                            lidColor = activeFinish.lidColor,
-                            deckColor = activeFinish.deckColor,
-                            accentColor = activeFinish.accentColor,
-                            showBackSide = showBackView,
-                            interactive = true
-                        )
+                        Spacer(Modifier.height(10.dp))
 
-                        Spacer(Modifier.height(6.dp))
                         // Finish selector swatches
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -161,7 +231,10 @@ fun LaptopModelDetailScreen(
                                             color = if (selected) fin.accentColor else GlassBorder,
                                             shape = CircleShape
                                         )
-                                        .clickable { onSelectFinish(idx) }
+                                        .clickable {
+                                            onSelectFinish(idx)
+                                            useRealGlb = false
+                                        }
                                 )
                             }
                             Text(

@@ -202,9 +202,14 @@ fun GlassCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
+        targetValue = if (onClick != null && pressed) 0.965f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 460f),
         label = "glass_press"
+    )
+    val tiltX by animateFloatAsState(
+        targetValue = if (onClick != null && pressed) 3.5f else 0f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "glass_tilt_x"
     )
 
     val clickMod = if (onClick != null) {
@@ -212,26 +217,28 @@ fun GlassCard(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
+                rotationX = tiltX
+                cameraDistance = 12f * density
             }
             .shadow(
-                elevation = if (pressed) 4.dp else 10.dp,
+                elevation = if (pressed) 5.dp else 14.dp,
                 shape = shape,
-                ambientColor = Color(0xFF9EB5DF).copy(alpha = 0.35f),
-                spotColor = (highlightAccent ?: ElectricBlue).copy(alpha = 0.14f)
+                ambientColor = Color(0xFF7B98D1).copy(alpha = 0.42f),
+                spotColor = (highlightAccent ?: ElectricBlue).copy(alpha = 0.24f)
             )
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(color = ElectricBlue.copy(alpha = 0.12f)),
+                indication = androidx.compose.material3.ripple(color = ElectricBlue.copy(alpha = 0.14f)),
                 onClick = onClick
             )
     } else {
         Modifier
             .shadow(
-                elevation = 8.dp,
+                elevation = 12.dp,
                 shape = shape,
-                ambientColor = Color(0xFF9EB5DF).copy(alpha = 0.28f),
-                spotColor = (highlightAccent ?: ElectricBlue).copy(alpha = 0.10f)
+                ambientColor = Color(0xFF7B98D1).copy(alpha = 0.34f),
+                spotColor = (highlightAccent ?: ElectricBlue).copy(alpha = 0.18f)
             )
             .clip(shape)
     }
@@ -244,21 +251,29 @@ fun GlassCard(
                 width = borderWidth,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        (highlightAccent ?: borderColor).copy(alpha = if (highlightAccent != null) 0.42f else 0.9f),
-                        borderColor.copy(alpha = 0.65f)
+                        Color.White.copy(alpha = 0.95f),
+                        (highlightAccent ?: borderColor).copy(alpha = if (highlightAccent != null) 0.52f else 0.90f),
+                        borderColor.copy(alpha = 0.72f)
                     )
                 ),
                 shape = shape
             )
             .drawBehind {
+                // Glossy top-edge 3D specular bevel highlight
+                drawLine(
+                    color = Color.White.copy(alpha = 0.85f),
+                    start = Offset(20f, 1.5f),
+                    end = Offset(size.width - 20f, 1.5f),
+                    strokeWidth = 2.5f
+                )
                 if (highlightAccent != null) {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(highlightAccent.copy(alpha = 0.08f), Color.Transparent),
+                            colors = listOf(highlightAccent.copy(alpha = 0.12f), Color.Transparent),
                             center = Offset(size.width * 0.88f, size.height * 0.12f),
-                            radius = size.maxDimension * 0.58f
+                            radius = size.maxDimension * 0.62f
                         ),
-                        radius = size.maxDimension * 0.58f,
+                        radius = size.maxDimension * 0.62f,
                         center = Offset(size.width * 0.88f, size.height * 0.12f)
                     )
                 }

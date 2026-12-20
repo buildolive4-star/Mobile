@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,11 +41,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.AmberHighlight
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
@@ -79,13 +83,15 @@ fun FixoraPrimaryButton(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
+                rotationX = if (pressed && enabled) 4f else 0f
+                cameraDistance = 12f * density
                 alpha = if (enabled) 1f else 0.45f
             }
             .shadow(
-                elevation = if (enabled) 12.dp else 0.dp,
+                elevation = if (enabled) 14.dp else 0.dp,
                 shape = shape,
-                ambientColor = ElectricBlue.copy(alpha = 0.4f),
-                spotColor = ElectricBlue.copy(alpha = 0.45f)
+                ambientColor = ElectricBlue.copy(alpha = 0.45f),
+                spotColor = PurpleAccent.copy(alpha = 0.45f)
             )
             .clip(shape)
             .background(
@@ -378,20 +384,17 @@ fun FixoraLogoWordmark(
     ) {
         Box(
             modifier = Modifier
-                .size(if (compact) 30.dp else 38.dp)
-                .shadow(6.dp, RoundedCornerShape(if (compact) 9.dp else 12.dp), ambientColor = ElectricBlue, spotColor = ElectricBlue)
-                .clip(RoundedCornerShape(if (compact) 9.dp else 12.dp))
-                .background(
-                    Brush.linearGradient(listOf(ElectricBlue, NeonCyan, PurpleAccent))
-                ),
+                .size(if (compact) 36.dp else 44.dp)
+                .shadow(8.dp, CircleShape, ambientColor = ElectricBlue.copy(alpha = 0.4f), spotColor = PurpleAccent.copy(alpha = 0.4f))
+                .clip(CircleShape)
+                .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFDE047), ElectricBlue, PurpleAccent)), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "F",
-                style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
-                    color = PureWhiteInk,
-                    fontWeight = FontWeight.Bold
-                )
+            Image(
+                painter = painterResource(R.drawable.ic_aur_logo),
+                contentDescription = "App logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth()
             )
         }
         Spacer(Modifier.width(10.dp))
