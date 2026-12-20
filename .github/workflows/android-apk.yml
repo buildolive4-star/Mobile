@@ -33,11 +33,28 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure pre-installed Android SDK & accept licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses || true
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)
+          fi
+
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Using sdkmanager: $SDKMANAGER"
+            echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+            echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platform-tools" || true
+          else
+            echo "sdkmanager not found; relying on pre-installed SDK at $SDK_ROOT"
+          fi
 
       - name: Ensure debug.keystore is available
         run: |
@@ -56,22 +73,17 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: wrapper
 
       - name: Build Debug APK
         run: |
-          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            chmod +x gradlew
-            ./gradlew :app:assembleDebug --stacktrace
-          else
-            gradle :app:assembleDebug --stacktrace
-          fi
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK for easy download
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/FIXORA-latest.apk
+          ls -lh dist/FIXORA-latest.apk
 
       - name: Upload FIXORA APK Artifact
         uses: actions/upload-artifact@v4
@@ -89,3 +101,8 @@ jobs:
           name: FIXORA Android ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
           files: dist/FIXORA-latest.apk
           generate_release_notes: true
+
+      - name: Write download instructions to summary
+        run: |
+          echo "## FIXORA APK Built Successfully!" >> "$GITHUB_STEP_SUMMARY"
+          echo "Scroll down to **Artifacts** and click **FIXORA-APK** to download \`FIXORA-latest.apk\`." >> "$GITHUB_STEP_SUMMARY"
