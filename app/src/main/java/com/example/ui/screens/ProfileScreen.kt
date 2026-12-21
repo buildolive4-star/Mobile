@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.LaptopMac
 import androidx.compose.material.icons.rounded.LocationOn
@@ -66,7 +67,8 @@ fun ProfileScreen(
     onOpenTechnicians: () -> Unit,
     onTogglePush: () -> Unit,
     onToggleEta: () -> Unit,
-    onToggleWarrantySync: () -> Unit
+    onToggleWarrantySync: () -> Unit,
+    onOpenAdmin: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -258,6 +260,48 @@ fun ProfileScreen(
                         }
                     }
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
+                }
+            }
+        }
+
+        // Switch to Connected Admin Console (Same App, Live Synced!)
+        item {
+            val badgeCount = state.adminUnreadOrders + state.pendingOrdersCount
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_open_admin_button")
+                    .clickable(onClick = onOpenAdmin),
+                shape = RoundedCornerShape(18.dp),
+                color = ElectricBlue
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(ElectricBlue, PurpleAccent)))
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.AdminPanelSettings, contentDescription = "Open Admin Console", tint = PureWhiteInk, modifier = Modifier.size(26.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Admin Console (Connected)", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                            Text("Manage orders, live GPS map, prices & chat", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                        }
+                    }
+                    if (badgeCount > 0) {
+                        Surface(color = Color(0xFFFF6B2B), shape = RoundedCornerShape(50)) {
+                            Text(
+                                "$badgeCount NEW",
+                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    } else {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
+                    }
                 }
             }
         }

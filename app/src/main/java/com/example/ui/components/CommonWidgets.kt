@@ -399,7 +399,7 @@ fun FixoraLogoWordmark(
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = "AUR",
+            text = "ARU",
             style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
                 color = PremiumWhite,
                 fontWeight = FontWeight.Bold,

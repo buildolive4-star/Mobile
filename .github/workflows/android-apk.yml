@@ -1,4 +1,4 @@
-name: Build & Download FIXORA APK
+name: Build & Download ARU (User + Admin) APK
 
 on:
   push:
@@ -82,14 +82,14 @@ jobs:
       - name: Rename APK for easy download
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/FIXORA-latest.apk
-          ls -lh dist/FIXORA-latest.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/ARU-User-Admin-latest.apk
+          ls -lh dist/ARU-User-Admin-latest.apk
 
-      - name: Upload FIXORA APK Artifact
+      - name: Upload ARU Unified APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FIXORA-APK
-          path: dist/FIXORA-latest.apk
+          name: ARU-APK
+          path: dist/ARU-User-Admin-latest.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -98,11 +98,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
-          name: FIXORA Android ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
-          files: dist/FIXORA-latest.apk
+          name: ARU User + Admin Android ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          files: dist/ARU-User-Admin-latest.apk
           generate_release_notes: true
 
       - name: Write download instructions to summary
         run: |
-          echo "## FIXORA APK Built Successfully!" >> "$GITHUB_STEP_SUMMARY"
-          echo "Scroll down to **Artifacts** and click **FIXORA-APK** to download \`FIXORA-latest.apk\`." >> "$GITHUB_STEP_SUMMARY"
+          echo "## ARU (User + Admin Connected) APK Built Successfully!" >> "$GITHUB_STEP_SUMMARY"
+          echo "Both the **User App** and **Admin Console** (with Live Dispatch Map, Orders, Pricing & Chat sync) are connected inside this single APK." >> "$GITHUB_STEP_SUMMARY"
+          echo "Scroll down to **Artifacts** and click **ARU-APK** to download \`ARU-User-Admin-latest.apk\`." >> "$GITHUB_STEP_SUMMARY"
+          echo "Open **Profile → Admin Console** inside the app to switch panels anytime on the same phone." >> "$GITHUB_STEP_SUMMARY"

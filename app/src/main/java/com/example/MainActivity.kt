@@ -38,10 +38,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.model.AppMode
 import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
+import com.example.ui.screens.AdminShellScreen
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
 import com.example.ui.screens.DiagnosisScreen
@@ -91,8 +93,9 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
     }
 
     val destination = state.currentDestination
-    val isSplash = destination is FixoraDestination.Splash
-    val showBottomBar = destination is FixoraDestination.MainShell
+    val isAdminMode = state.appMode == AppMode.ADMIN
+    val isSplash = !isAdminMode && destination is FixoraDestination.Splash
+    val showBottomBar = !isAdminMode && destination is FixoraDestination.MainShell
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Airy light-lavender animated studio ambient canvas
@@ -106,6 +109,31 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
+            AnimatedContent(
+                targetState = state.appMode,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                label = "aur_mode_switch"
+            ) { mode ->
+                if (mode == AppMode.ADMIN) {
+                    AdminShellScreen(
+                        state = state,
+                        onSelectTab = vm::selectAdminTab,
+                        onSwitchToUser = { vm.switchAppMode(AppMode.USER) },
+                        onFilterOrders = vm::setAdminOrderFilter,
+                        onAssignTech = vm::adminAssignTechnician,
+                        onAdvanceOrder = vm::adminAdvanceBookingStatus,
+                        onCancelOrder = vm::adminCancelBooking,
+                        onOpenOrderOnMap = vm::openOrderOnAdminMap,
+                        onSelectMapTech = vm::selectMapTech,
+                        onMoveTechNextStop = vm::adminMoveTechnicianNextStop,
+                        onToggleTechAvailability = vm::adminToggleTechnicianAvailability,
+                        onAdjustServicePrice = vm::adminAdjustServicePrice,
+                        onToggleServiceEnabled = vm::adminToggleServiceEnabled,
+                        onToggleOfferEnabled = vm::adminToggleOfferEnabled,
+                        onReplyChat = vm::adminReplyToUserChat,
+                        onResolveComplaint = vm::adminResolveComplaint
+                    )
+                } else {
             AnimatedContent(
                 targetState = destination,
                 transitionSpec = {
@@ -180,7 +208,8 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                                 onOpenTechnicians = { vm.openTechnicians() },
                                 onTogglePush = vm::togglePushNotifications,
                                 onToggleEta = vm::toggleLiveEtaAlerts,
-                                onToggleWarrantySync = vm::toggleAutoWarrantySync
+                                onToggleWarrantySync = vm::toggleAutoWarrantySync,
+                                onOpenAdmin = { vm.switchAppMode(AppMode.ADMIN) }
                             )
                         }
                     }
@@ -263,6 +292,8 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                         onSendChat = vm::sendChatMessage,
                         onSubmitComplaint = vm::submitComplaint
                     )
+                }
+            }
                 }
             }
         }

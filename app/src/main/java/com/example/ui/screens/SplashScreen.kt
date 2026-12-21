@@ -73,7 +73,7 @@ fun SplashScreen(onFinished: () -> Unit) {
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_aur_logo),
-                contentDescription = "AUR logo",
+                contentDescription = "ARU logo",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(40.dp)
@@ -82,7 +82,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = "AUR",
+                text = "ARU",
                 style = MaterialTheme.typography.headlineMedium.copy(
                     color = PremiumWhite,
                     fontWeight = FontWeight.Bold,
@@ -105,7 +105,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Image(
                     painter = painterResource(R.drawable.img_aur_welcome_art_1797757378730),
-                    contentDescription = "AUR 3D gaming laptop studio showcase",
+                    contentDescription = "ARU 3D gaming laptop studio showcase",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )

@@ -52,6 +52,7 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.LaptopServiceArtwork3D
 import com.example.ui.components.PulsingStatusDot
 import com.example.ui.components.RatingPill
+import com.example.ui.components.SingleOrderTrackingMap
 import com.example.ui.components.quickAccentForService
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
@@ -158,6 +159,15 @@ fun LiveTrackingScreen(
                         }
                     }
                 }
+            }
+
+            // Live Interactive City Tracking Map (Synced live with Admin Dispatch!)
+            item {
+                SingleOrderTrackingMap(
+                    booking = booking,
+                    technician = tech,
+                    height = 220.dp
+                )
             }
 
             // Assigned Technician Card

@@ -112,7 +112,7 @@ fun BookingsScreen(
                 BookingStatus.COMPLETED -> EmeraldSuccess
                 BookingStatus.CANCELLED -> CoralAlert
             }
-            val techName = state.technicians.find { it.id == booking.technicianId }?.name ?: "AUR Engineer"
+            val techName = state.technicians.find { it.id == booking.technicianId }?.name ?: "ARU Engineer"
 
             GlassCard(
                 modifier = Modifier

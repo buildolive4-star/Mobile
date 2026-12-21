@@ -102,10 +102,10 @@ object FixoraSeedData {
     )
 
     val technicians = listOf(
-        Technician("tech_rohan", "Rohan Deshmukh", "Senior MacBook & BGA Specialist", 9, 4.97, 3420, true, "1.8 km • ETA 22 min", 299, "+919820112233", listOf("Logic Board", "MacBook M-Series", "OLED Calib", "NVMe Cloning"), ElectricBlue, PurpleAccent),
-        Technician("tech_ananya", "Ananya Iyer", "Thermal & Gaming Laptop Architect", 7, 4.95, 2180, true, "2.4 km • ETA 28 min", 249, "+919845001122", listOf("ROG / Legion", "Liquid Metal", "BIOS Flash", "Hinge Repair"), PurpleAccent, SoftPink),
-        Technician("tech_kabir", "Kabir Sharma", "Doorstep Upgrades & OS Engineer", 6, 4.92, 1890, true, "3.1 km • ETA 35 min", 199, "+919811445566", listOf("RAM / SSD", "Data Recovery", "Win 11 Pro", "Wi-Fi 6E"), NeonCyan, ElectricBlue),
-        Technician("tech_meera", "Meera Nair", "Chip-Level Diagnostics Lead", 8, 4.96, 2650, false, "Next slot • 3:00 PM", 299, "+919876543210", listOf("Dead Board", "Liquid Bath", "DC Port", "Power IC"), VibrantOrange, SoftPink)
+        Technician("tech_rohan", "Rohan Deshmukh", "Senior MacBook & BGA Specialist", 9, 4.97, 3420, true, "1.8 km • ETA 18 min", 299, "+919820112233", listOf("Logic Board", "MacBook M-Series", "OLED Calib", "NVMe Cloning"), ElectricBlue, PurpleAccent, mapX = 0.56f, mapY = 0.34f, lat = 12.9719, lng = 77.6412, areaName = "Indiranagar 100ft Rd"),
+        Technician("tech_ananya", "Ananya Iyer", "Thermal & Gaming Laptop Architect", 7, 4.95, 2180, true, "2.4 km • ETA 28 min", 249, "+919845001122", listOf("ROG / Legion", "Liquid Metal", "BIOS Flash", "Hinge Repair"), PurpleAccent, SoftPink, mapX = 0.24f, mapY = 0.29f, lat = 12.9756, lng = 77.6066, areaName = "MG Road Hub"),
+        Technician("tech_kabir", "Kabir Sharma", "Doorstep Upgrades & OS Engineer", 6, 4.92, 1890, true, "3.1 km • ETA 35 min", 199, "+919811445566", listOf("RAM / SSD", "Data Recovery", "Win 11 Pro", "Wi-Fi 6E"), NeonCyan, ElectricBlue, mapX = 0.42f, mapY = 0.72f, lat = 12.9116, lng = 77.6389, areaName = "HSR Sector 2"),
+        Technician("tech_meera", "Meera Nair", "Chip-Level Diagnostics Lead", 8, 4.96, 2650, false, "Next slot • 3:00 PM", 299, "+919876543210", listOf("Dead Board", "Liquid Bath", "DC Port", "Power IC"), VibrantOrange, SoftPink, mapX = 0.80f, mapY = 0.45f, lat = 12.9698, lng = 77.7499, areaName = "Whitefield Lab")
     )
 
     val initialBookings = listOf(
@@ -120,7 +120,8 @@ object FixoraSeedData {
                 TrackingMilestone("36-Pt Diagnostics", "Battery & hinges verified OK", "11:25 AM", true, false),
                 TrackingMilestone("Panel Mounting & Color Sync", "Fitting new True Tone display", "11:44 AM", false, true),
                 TrackingMilestone("Warranty Certificate", "12-mo digital seal issued", "Est. 12:02 PM", false, false)
-            )
+            ),
+            destX = 0.70f, destY = 0.25f, destLat = 12.9784, destLng = 77.6408, addressArea = "CMH Rd, Indiranagar"
         ),
         LaptopBooking(
             "FXL-2026-5012", "SSD Upgrade • 1TB NVMe", LaptopServiceKind.SSD_UPGRADE,
@@ -131,7 +132,8 @@ object FixoraSeedData {
                 TrackingMilestone("Request Received", "1TB Gen4 SSD reserved", "12:05 PM", true, false),
                 TrackingMilestone("Engineer Assigned", "Confirming Kabir Sharma", "Pending", false, true),
                 TrackingMilestone("Doorstep Cloning", "Zero-loss Windows migration", "Upcoming", false, false)
-            )
+            ),
+            destX = 0.64f, destY = 0.62f, destLat = 12.9352, destLng = 77.6245, addressArea = "Koramangala 4th Blk"
         ),
         LaptopBooking(
             "FXL-2026-3104", "Thermal Repaste & Cleaning", LaptopServiceKind.OVERHEATING,
@@ -142,7 +144,8 @@ object FixoraSeedData {
                 TrackingMilestone("Intake & Temp Test", "Peak CPU 96°C recorded", "02:00 PM", true, false),
                 TrackingMilestone("Repaste & Fan Clean", "Temps dropped to 72°C", "02:35 PM", true, false),
                 TrackingMilestone("Completed & Sealed", "6-month warranty active", "02:48 PM", true, false)
-            )
+            ),
+            destX = 0.38f, destY = 0.36f, destLat = 12.9610, destLng = 77.6387, addressArea = "Domlur Layout"
         ),
         LaptopBooking(
             "FXL-2026-2880", "Keyboard Replacement", LaptopServiceKind.KEYBOARD,
@@ -152,7 +155,8 @@ object FixoraSeedData {
             listOf(
                 TrackingMilestone("Booking Created", "Slot booked", "11:00 AM", true, false),
                 TrackingMilestone("Cancelled", "Full refund confirmed", "11:18 AM", true, false)
-            )
+            ),
+            destX = 0.78f, destY = 0.42f, destLat = 12.9698, destLng = 77.7499, addressArea = "Whitefield Main Rd"
         )
     )
 
@@ -202,7 +206,7 @@ object FixoraSeedData {
     )
 
     val initialChats = listOf(
-        SupportChatMessage("c1", "Hi! I'm Aria from AUR Tech Care. Need help with a laptop issue, booking, or warranty?", false, "Now")
+        SupportChatMessage("c1", "Hi! I'm Aria from ARU Tech Care. Need help with a laptop issue, booking, or warranty?", false, "Now")
     )
 
     val notifications = listOf(
@@ -213,4 +217,20 @@ object FixoraSeedData {
 
     val bookingDates = listOf("Today" to "19 Dec", "Tmrw" to "20 Dec", "Mon" to "21 Dec", "Tue" to "22 Dec", "Wed" to "23 Dec")
     val bookingSlots = listOf("09:30 AM", "11:30 AM", "02:00 PM", "04:15 PM", "06:30 PM")
+
+    val initialActivityLogs = listOf(
+        AdminActivityLog("log_1", "New pending order FXL-2026-5012 • HP Pavilion 15 SSD", "12:05 PM", isAlert = true),
+        AdminActivityLog("log_2", "Rohan arrived at CMH Rd for MacBook panel swap", "11:25 AM"),
+        AdminActivityLog("log_3", "Warranty seal FXW-ROG-411 synced to user vault", "Yesterday")
+    )
+
+    val weeklyRevenuePoints = listOf(
+        "Mon" to 14200,
+        "Tue" to 18900,
+        "Wed" to 16400,
+        "Thu" to 22800,
+        "Fri" to 27400,
+        "Sat" to 31600,
+        "Sun" to 24500
+    )
 }

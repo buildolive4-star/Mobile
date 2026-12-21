@@ -10,6 +10,26 @@ enum class FixoraTab(val label: String) {
     PROFILE("Profile")
 }
 
+enum class AppMode {
+    USER,
+    ADMIN
+}
+
+enum class AdminTab(val label: String) {
+    DASHBOARD("Overview"),
+    ORDERS("Orders"),
+    MAP("Live Map"),
+    CATALOG("Catalog"),
+    TEAM("Team")
+}
+
+data class AdminActivityLog(
+    val id: String,
+    val message: String,
+    val time: String,
+    val isAlert: Boolean = false
+)
+
 sealed interface FixoraDestination {
     data object Splash : FixoraDestination
     data class MainShell(val tab: FixoraTab = FixoraTab.HOME) : FixoraDestination
@@ -182,7 +202,12 @@ data class LaptopBooking(
     val progress: Float,
     val scheduledLabel: String,
     val paymentLabel: String,
-    val milestones: List<TrackingMilestone>
+    val milestones: List<TrackingMilestone>,
+    val destX: Float = 0.68f,
+    val destY: Float = 0.36f,
+    val destLat: Double = 12.9352,
+    val destLng: Double = 77.6245,
+    val addressArea: String = "Koramangala"
 )
 
 data class Technician(
@@ -198,7 +223,12 @@ data class Technician(
     val phone: String,
     val skills: List<String>,
     val accentStart: Color,
-    val accentEnd: Color
+    val accentEnd: Color,
+    val mapX: Float = 0.32f,
+    val mapY: Float = 0.42f,
+    val lat: Double = 12.9716,
+    val lng: Double = 77.5946,
+    val areaName: String = "Indiranagar"
 )
 
 data class OfferItem(

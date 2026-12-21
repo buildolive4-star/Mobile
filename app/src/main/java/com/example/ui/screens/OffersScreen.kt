@@ -74,7 +74,7 @@ fun OffersScreen(
             )
         }
 
-        // Clean AUR Loyalty Vault card
+        // Clean ARU Loyalty Vault card
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,12 +94,12 @@ fun OffersScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("AUR LOYALTY VAULT", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold))
+                                Text("ARU LOYALTY VAULT", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold))
                                 Text("${state.loyaltyPoints} Pts", style = MaterialTheme.typography.displaySmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                             }
                             Image(
                                 painter = painterResource(R.drawable.ic_aur_logo),
-                                contentDescription = "AUR crown logo",
+                                contentDescription = "ARU crown logo",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(48.dp)
@@ -160,7 +160,7 @@ fun OffersScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("AUR Care+ Prime", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                        Text("ARU Care+ Prime", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
                         Text("Free visits & 20% off spare parts", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                     }
                     Switch(
@@ -204,7 +204,7 @@ fun OffersScreen(
             Text("Coupons & AMC Plans", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
         }
 
-        items(state.offers, key = { it.id }) { offer ->
+        items(state.activeOffers, key = { it.id }) { offer ->
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()

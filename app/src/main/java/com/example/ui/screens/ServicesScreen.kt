@@ -68,11 +68,11 @@ fun ServicesScreen(
     onOpenDiagnosis: () -> Unit,
     onBookService: (String) -> Unit
 ) {
-    val categories = remember(state.services) {
-        listOf("All", "Popular", "Recommended") + state.services.map { it.category }.distinct()
+    val categories = remember(state.activeServices) {
+        listOf("All", "Popular", "Recommended") + state.activeServices.map { it.category }.distinct()
     }
-    val filtered = remember(state.services, state.selectedServiceCategory, state.searchQuery) {
-        state.services.filter { srv ->
+    val filtered = remember(state.activeServices, state.selectedServiceCategory, state.searchQuery) {
+        state.activeServices.filter { srv ->
             val matchesCat = when (state.selectedServiceCategory) {
                 "All" -> true
                 "Popular" -> srv.isPopular

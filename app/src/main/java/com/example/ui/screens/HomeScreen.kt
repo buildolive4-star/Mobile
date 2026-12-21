@@ -151,7 +151,7 @@ fun HomeScreen(
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_aur_logo),
-                        contentDescription = "AUR logo",
+                        contentDescription = "ARU logo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(38.dp)
@@ -161,7 +161,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "AUR",
+                            text = "ARU",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 color = PremiumWhite,
                                 fontWeight = FontWeight.Bold,
@@ -295,7 +295,7 @@ fun HomeScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     Image(
                         painter = painterResource(R.drawable.img_aur_hero_banner_v2_1797757378033),
-                        contentDescription = "AUR laptop care banner",
+                        contentDescription = "ARU laptop care banner",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -458,7 +458,7 @@ fun HomeScreen(
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "AUR 3D Studio",
+                                    text = "ARU 3D Studio",
                                     style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
@@ -652,7 +652,7 @@ fun HomeScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
-                    eyebrow = "The AUR Promise",
+                    eyebrow = "The ARU Promise",
                     title = "Why 40,000+ Trust Us"
                 )
                 TrustGrid()
