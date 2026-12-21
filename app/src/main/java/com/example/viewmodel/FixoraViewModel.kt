@@ -1,6 +1,8 @@
 package com.example.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.model.AdminActivityLog
 import com.example.model.AdminTab
 import com.example.model.AppMode
@@ -28,10 +30,13 @@ import com.example.model.SupportFaq
 import com.example.model.Technician
 import com.example.model.TrackingMilestone
 import com.example.model.WarrantyCertificate
+import com.example.sync.AruSyncStore
+import com.example.sync.SyncSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class FixoraUiState(
     val backStack: List<FixoraDestination> = listOf(FixoraDestination.Splash),
@@ -116,6 +121,62 @@ class FixoraViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(FixoraUiState())
     val uiState: StateFlow<FixoraUiState> = _uiState.asStateFlow()
+
+    private var syncContext: Context? = null
+    private var syncStarted = false
+
+    fun bindSync(context: Context) {
+        if (syncStarted) return
+        syncStarted = true
+        val appCtx = context.applicationContext
+        syncContext = appCtx
+        val initial = AruSyncStore.ensureInitialized(appCtx)
+        applySnapshot(initial)
+        viewModelScope.launch {
+            AruSyncStore.snapshotFlow.collect { snap ->
+                if (snap != null) applySnapshot(snap)
+            }
+        }
+    }
+
+    private fun applySnapshot(snap: SyncSnapshot) {
+        _uiState.update { state ->
+            state.copy(
+                bookings = snap.bookings,
+                technicians = snap.technicians,
+                services = snap.services,
+                disabledServiceIds = snap.disabledServiceIds,
+                offers = snap.offers,
+                disabledOfferIds = snap.disabledOfferIds,
+                complaints = snap.complaints,
+                chatMessages = snap.chatMessages,
+                notifications = snap.notifications,
+                activityLogs = snap.activityLogs,
+                adminUnreadOrders = snap.adminUnreadOrders
+            )
+        }
+    }
+
+    private fun publishCurrentStateToSync() {
+        val ctx = syncContext ?: return
+        val s = _uiState.value
+        AruSyncStore.updateFromUser(
+            ctx,
+            SyncSnapshot(
+                bookings = s.bookings,
+                technicians = s.technicians,
+                services = s.services,
+                disabledServiceIds = s.disabledServiceIds,
+                offers = s.offers,
+                disabledOfferIds = s.disabledOfferIds,
+                complaints = s.complaints,
+                chatMessages = s.chatMessages,
+                notifications = s.notifications,
+                activityLogs = s.activityLogs,
+                adminUnreadOrders = s.adminUnreadOrders
+            )
+        )
+    }
 
     fun finishSplash() {
         _uiState.update {
@@ -411,9 +472,10 @@ class FixoraViewModel : ViewModel() {
                 notifications = listOf(userNotif) + it.notifications,
                 activityLogs = listOf(adminLog) + it.activityLogs.take(15),
                 adminUnreadOrders = it.adminUnreadOrders + 1,
-                snackbarMessage = "Booking $newId synced to Admin • +200 pts"
+                snackbarMessage = "Booking $newId sent to ARU Admin • +200 pts"
             )
         }
+        publishCurrentStateToSync()
     }
 
     fun finishPaymentAndTrack() {
@@ -441,8 +503,13 @@ class FixoraViewModel : ViewModel() {
                     )
                 } else b
             }
-            state.copy(bookings = updated, snackbarMessage = "Booking $bookingId cancelled")
+            state.copy(
+                bookings = updated,
+                activityLogs = listOf(AdminActivityLog("log_${System.currentTimeMillis()}", "User cancelled $bookingId", "Just now")) + state.activityLogs.take(15),
+                snackbarMessage = "Booking $bookingId cancelled"
+            )
         }
+        publishCurrentStateToSync()
     }
 
     fun redeemPoints(cost: Int, rewardName: String) {
@@ -496,8 +563,12 @@ class FixoraViewModel : ViewModel() {
         _uiState.update { state ->
             val userMsg = SupportChatMessage("u_${state.chatMessages.size + 1}", clean, true, "Now")
             val botMsg = SupportChatMessage("b_${state.chatMessages.size + 2}", replyText, false, "Now")
-            state.copy(chatMessages = state.chatMessages + userMsg + botMsg)
+            state.copy(
+                chatMessages = state.chatMessages + userMsg + botMsg,
+                activityLogs = listOf(AdminActivityLog("log_${System.currentTimeMillis()}", "User chat: \"$clean\"", "Just now", isAlert = true)) + state.activityLogs.take(15)
+            )
         }
+        publishCurrentStateToSync()
     }
 
     fun submitComplaint(subject: String) {
@@ -508,9 +579,11 @@ class FixoraViewModel : ViewModel() {
             val item = SupportComplaint(nextId, clean, "Open • Assigned", "Just now")
             state.copy(
                 complaints = listOf(item) + state.complaints,
-                snackbarMessage = "Ticket $nextId created • We'll respond shortly"
+                activityLogs = listOf(AdminActivityLog("log_${System.currentTimeMillis()}", "New ticket $nextId: $clean", "Just now", isAlert = true)) + state.activityLogs.take(15),
+                snackbarMessage = "Ticket $nextId created • Sent to Admin"
             )
         }
+        publishCurrentStateToSync()
     }
 
     fun showMessage(message: String) {

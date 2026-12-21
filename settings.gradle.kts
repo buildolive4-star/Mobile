@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "ARU"
 
 include(":app")
+include(":admin")

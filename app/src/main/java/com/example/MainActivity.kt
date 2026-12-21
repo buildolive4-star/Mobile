@@ -35,15 +35,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.model.AppMode
 import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
-import com.example.ui.screens.AdminShellScreen
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
 import com.example.ui.screens.DiagnosisScreen
@@ -83,6 +82,11 @@ class MainActivity : ComponentActivity() {
 fun FixoraApp(vm: FixoraViewModel = viewModel()) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        vm.bindSync(context)
+    }
 
     LaunchedEffect(state.snackbarMessage) {
         val msg = state.snackbarMessage
@@ -93,9 +97,8 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
     }
 
     val destination = state.currentDestination
-    val isAdminMode = state.appMode == AppMode.ADMIN
-    val isSplash = !isAdminMode && destination is FixoraDestination.Splash
-    val showBottomBar = !isAdminMode && destination is FixoraDestination.MainShell
+    val isSplash = destination is FixoraDestination.Splash
+    val showBottomBar = destination is FixoraDestination.MainShell
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Airy light-lavender animated studio ambient canvas
@@ -109,31 +112,6 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            AnimatedContent(
-                targetState = state.appMode,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
-                label = "aur_mode_switch"
-            ) { mode ->
-                if (mode == AppMode.ADMIN) {
-                    AdminShellScreen(
-                        state = state,
-                        onSelectTab = vm::selectAdminTab,
-                        onSwitchToUser = { vm.switchAppMode(AppMode.USER) },
-                        onFilterOrders = vm::setAdminOrderFilter,
-                        onAssignTech = vm::adminAssignTechnician,
-                        onAdvanceOrder = vm::adminAdvanceBookingStatus,
-                        onCancelOrder = vm::adminCancelBooking,
-                        onOpenOrderOnMap = vm::openOrderOnAdminMap,
-                        onSelectMapTech = vm::selectMapTech,
-                        onMoveTechNextStop = vm::adminMoveTechnicianNextStop,
-                        onToggleTechAvailability = vm::adminToggleTechnicianAvailability,
-                        onAdjustServicePrice = vm::adminAdjustServicePrice,
-                        onToggleServiceEnabled = vm::adminToggleServiceEnabled,
-                        onToggleOfferEnabled = vm::adminToggleOfferEnabled,
-                        onReplyChat = vm::adminReplyToUserChat,
-                        onResolveComplaint = vm::adminResolveComplaint
-                    )
-                } else {
             AnimatedContent(
                 targetState = destination,
                 transitionSpec = {
@@ -208,8 +186,7 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                                 onOpenTechnicians = { vm.openTechnicians() },
                                 onTogglePush = vm::togglePushNotifications,
                                 onToggleEta = vm::toggleLiveEtaAlerts,
-                                onToggleWarrantySync = vm::toggleAutoWarrantySync,
-                                onOpenAdmin = { vm.switchAppMode(AppMode.ADMIN) }
+                                onToggleWarrantySync = vm::toggleAutoWarrantySync
                             )
                         }
                     }
@@ -292,8 +269,6 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                         onSendChat = vm::sendChatMessage,
                         onSubmitComplaint = vm::submitComplaint
                     )
-                }
-            }
                 }
             }
         }

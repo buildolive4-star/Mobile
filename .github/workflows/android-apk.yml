@@ -1,4 +1,4 @@
-name: Build & Download ARU (User + Admin) APK
+name: Build & Download ARU User + Admin APKs
 
 on:
   push:
@@ -74,22 +74,31 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Debug APK
+      - name: Build Both APKs (ARU User + ARU Admin)
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug :admin:assembleDebug --no-daemon --stacktrace
 
-      - name: Rename APK for easy download
+      - name: Rename APKs for easy download
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/ARU-User-Admin-latest.apk
-          ls -lh dist/ARU-User-Admin-latest.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/ARU-User-latest.apk
+          cp admin/build/outputs/apk/debug/admin-debug.apk dist/ARU-Admin-latest.apk
+          ls -lh dist/
 
-      - name: Upload ARU Unified APK Artifact
+      - name: Upload ARU User APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ARU-APK
-          path: dist/ARU-User-Admin-latest.apk
+          name: ARU-User-APK
+          path: dist/ARU-User-latest.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload ARU Admin APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARU-Admin-APK
+          path: dist/ARU-Admin-latest.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -98,13 +107,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
-          name: ARU User + Admin Android ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
-          files: dist/ARU-User-Admin-latest.apk
+          name: ARU User & Admin APKs ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          files: |
+            dist/ARU-User-latest.apk
+            dist/ARU-Admin-latest.apk
           generate_release_notes: true
 
       - name: Write download instructions to summary
         run: |
-          echo "## ARU (User + Admin Connected) APK Built Successfully!" >> "$GITHUB_STEP_SUMMARY"
-          echo "Both the **User App** and **Admin Console** (with Live Dispatch Map, Orders, Pricing & Chat sync) are connected inside this single APK." >> "$GITHUB_STEP_SUMMARY"
-          echo "Scroll down to **Artifacts** and click **ARU-APK** to download \`ARU-User-Admin-latest.apk\`." >> "$GITHUB_STEP_SUMMARY"
-          echo "Open **Profile → Admin Console** inside the app to switch panels anytime on the same phone." >> "$GITHUB_STEP_SUMMARY"
+          echo "## Both Separate APKs Built Successfully!" >> "$GITHUB_STEP_SUMMARY"
+          echo "Scroll down to **Artifacts** to download both apps separately:" >> "$GITHUB_STEP_SUMMARY"
+          echo "1. **ARU-User-APK** → \`ARU-User-latest.apk\` (Customer app)" >> "$GITHUB_STEP_SUMMARY"
+          echo "2. **ARU-Admin-APK** → \`ARU-Admin-latest.apk\` (Admin app with Live Dispatch Map, Orders, Pricing & Chat)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Install **both APKs on the same phone** — they are signed with the same key and sync live with each other automatically!" >> "$GITHUB_STEP_SUMMARY"
