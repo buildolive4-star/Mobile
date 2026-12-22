@@ -99,10 +99,23 @@ fun CatalogTab(
     onDeleteOffer: (String) -> Unit,
     onToggleOffer: (String) -> Unit,
     onReplyChat: (String) -> Unit,
-    onResolveComplaint: (String) -> Unit,
-    onSaveStorefront: (AdminStorefrontConfig) -> Unit
+    onUpdateComplaint: (String, String, String, String, Boolean) -> Unit,
+    onSaveStorefront: (AdminStorefrontConfig) -> Unit,
+    onSaveBanner: (com.example.admin.model.AdminHomeBanner) -> Unit,
+    onDeleteBanner: (String) -> Unit,
+    onSaveCategory: (com.example.admin.model.AdminQuickCategory) -> Unit,
+    onDeleteCategory: (String) -> Unit,
+    onSaveWhy: (com.example.admin.model.AdminWhyChooseUs) -> Unit,
+    onDeleteWhy: (String) -> Unit,
+    onSaveProblem: (com.example.admin.model.AdminLaptopProblem) -> Unit,
+    onDeleteProblem: (String) -> Unit,
+    onSaveWarranty: (com.example.admin.model.AdminWarrantyOffer) -> Unit,
+    onDeleteWarranty: (String) -> Unit,
+    onSaveFaq: (com.example.admin.model.AdminFaq) -> Unit,
+    onDeleteFaq: (String) -> Unit,
+    onSaveAiConfig: (com.example.admin.model.AdminAiConfig) -> Unit,
+    onSetExpertStatus: (String, String) -> Unit
 ) {
-    var replyText by remember { mutableStateOf("") }
     var editingService by remember { mutableStateOf<AdminService?>(null) }
     var showNewService by remember { mutableStateOf(false) }
     var editingBrand by remember { mutableStateOf<AdminBrand?>(null) }
@@ -111,6 +124,24 @@ fun CatalogTab(
     var showNewModel by remember { mutableStateOf(false) }
     var editingOffer by remember { mutableStateOf<AdminOffer?>(null) }
     var showNewOffer by remember { mutableStateOf(false) }
+
+    val allowedSections = remember(state.adminRole, state.myPermissions) {
+        CatalogSection.entries.filter { sec ->
+            when (sec) {
+                CatalogSection.HOME -> state.can { it.canHome }
+                CatalogSection.SERVICES,
+                CatalogSection.BRANDS,
+                CatalogSection.MODELS,
+                CatalogSection.OFFERS,
+                CatalogSection.WARRANTY,
+                CatalogSection.PROBLEMS -> state.can { it.canCatalog }
+                CatalogSection.SUPPORT -> state.can { it.canSupport }
+                CatalogSection.EXPERTS -> state.can { it.canExperts }
+            }
+        }
+    }
+    val activeSection = if (state.catalogSection in allowedSections) state.catalogSection
+        else allowedSections.firstOrNull() ?: CatalogSection.SERVICES
 
     if (showNewService || editingService != null) {
         ServiceEditorDialog(
@@ -149,8 +180,8 @@ fun CatalogTab(
     ) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(CatalogSection.entries) { sec ->
-                    val sel = sec == state.catalogSection
+                items(allowedSections) { sec ->
+                    val sel = sec == activeSection
                     Surface(
                         color = if (sel) ElectricBlue else PureWhite,
                         shape = RoundedCornerShape(50),
@@ -172,7 +203,49 @@ fun CatalogTab(
             }
         }
 
-        when (state.catalogSection) {
+        when (activeSection) {
+            CatalogSection.HOME -> {
+                item {
+                    HomeControlCards(
+                        banners = state.homeBanners,
+                        categories = state.quickCategories,
+                        whyItems = state.whyChooseUs,
+                        onSaveBanner = onSaveBanner,
+                        onDeleteBanner = onDeleteBanner,
+                        onSaveCategory = onSaveCategory,
+                        onDeleteCategory = onDeleteCategory,
+                        onSaveWhy = onSaveWhy,
+                        onDeleteWhy = onDeleteWhy
+                    )
+                }
+            }
+            CatalogSection.WARRANTY -> {
+                item {
+                    WarrantyControlCards(
+                        offers = state.warrantyOffers,
+                        onSave = onSaveWarranty,
+                        onDelete = onDeleteWarranty
+                    )
+                }
+            }
+            CatalogSection.PROBLEMS -> {
+                item {
+                    ProblemsControlCards(
+                        problems = state.laptopProblems,
+                        onSaveProblem = onSaveProblem,
+                        onDeleteProblem = onDeleteProblem
+                    )
+                }
+            }
+            CatalogSection.EXPERTS -> {
+                item {
+                    ExpertsAndCustomersCards(
+                        experts = state.expertApplications,
+                        customers = state.customers,
+                        onSetExpertStatus = onSetExpertStatus
+                    )
+                }
+            }
             CatalogSection.SERVICES -> {
                 item {
                     SectionAddHeader(
@@ -369,158 +442,20 @@ fun CatalogTab(
 
             CatalogSection.SUPPORT -> {
                 item {
-                    AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = PurpleAccent) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PurpleAccent)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Live Reply to User Chat", style = MaterialTheme.typography.titleSmall)
-                            }
-                            if (state.chats.isEmpty()) {
-                                Text("No customer chat messages yet.", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
-                            } else {
-                                state.chats.takeLast(3).forEach { msg ->
-                                    Text("${if (msg.isFromUser) "Customer" else "Admin"}: ${msg.text}", style = MaterialTheme.typography.labelSmall.copy(color = if (msg.isFromUser) ElectricBlue else MistText), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = replyText,
-                                    onValueChange = { replyText = it },
-                                    placeholder = { Text("Type live reply...") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurpleAccent, unfocusedBorderColor = Color(0xFFE2E8F0), focusedContainerColor = PureWhite, unfocusedContainerColor = PureWhite)
-                                )
-                                Surface(
-                                    color = PurpleAccent,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.size(48.dp),
-                                    onClick = { if (replyText.isNotBlank()) { onReplyChat(replyText); replyText = "" } }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send reply", tint = PureWhite, modifier = Modifier.size(20.dp)) }
-                                }
-                            }
-                        }
-                    }
-                }
-                item {
-                    AdminCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Complaint Tickets (${state.complaints.size})", style = MaterialTheme.typography.titleSmall)
-                            if (state.complaints.isEmpty()) {
-                                Text("No support complaints raised.", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
-                            } else {
-                                state.complaints.forEach { c ->
-                                    val resolved = c.status.contains("Resolved", ignoreCase = true)
-                                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("${c.id} • ${c.subject}", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(c.status, style = MaterialTheme.typography.labelSmall.copy(color = if (resolved) EmeraldSuccess else VibrantOrange))
-                                        }
-                                        if (!resolved) {
-                                            Surface(color = EmeraldSuccess.copy(alpha = 0.14f), shape = RoundedCornerShape(10.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onResolveComplaint(c.id) }) {
-                                                Text("Resolve", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                item {
-                    StorefrontSettingsCard(
-                        config = state.storefront,
-                        onSave = onSaveStorefront
+                    SupportAndAiCards(
+                        chats = state.chats,
+                        complaints = state.complaints,
+                        faqs = state.faqs,
+                        aiConfig = state.aiConfig,
+                        storefront = state.storefront,
+                        onReplyChat = onReplyChat,
+                        onUpdateComplaint = onUpdateComplaint,
+                        onSaveFaq = onSaveFaq,
+                        onDeleteFaq = onDeleteFaq,
+                        onSaveAiConfig = onSaveAiConfig,
+                        onSaveStorefront = onSaveStorefront
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StorefrontSettingsCard(
-    config: AdminStorefrontConfig,
-    onSave: (AdminStorefrontConfig) -> Unit
-) {
-    var storeName by remember(config.storeName) { mutableStateOf(config.storeName) }
-    var tagline by remember(config.tagline) { mutableStateOf(config.tagline) }
-    var supportPhone by remember(config.supportPhone) { mutableStateOf(config.supportPhone) }
-    var whatsapp by remember(config.whatsappNumber) { mutableStateOf(config.whatsappNumber) }
-    var areasText by remember(config.serviceAreas) { mutableStateOf(config.serviceAreas.joinToString(", ")) }
-
-    AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = ElectricBlue) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Storefront, contentDescription = null, tint = ElectricBlue)
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text("Live Storefront & Contact Settings", style = MaterialTheme.typography.titleSmall)
-                    Text("Updates ARU User header, Call/WhatsApp & service areas live", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
-                }
-            }
-            OutlinedTextField(
-                value = storeName,
-                onValueChange = { storeName = it },
-                label = { Text("Store Brand Name") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("storefront_name_input")
-            )
-            OutlinedTextField(
-                value = tagline,
-                onValueChange = { tagline = it },
-                label = { Text("Banner Tagline") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = supportPhone,
-                onValueChange = { supportPhone = it },
-                label = { Text("Support Phone (e.g. +919876543210)") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("storefront_phone_input")
-            )
-            OutlinedTextField(
-                value = whatsapp,
-                onValueChange = { whatsapp = it },
-                label = { Text("WhatsApp Number with country code (e.g. 919876543210)") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("storefront_whatsapp_input")
-            )
-            OutlinedTextField(
-                value = areasText,
-                onValueChange = { areasText = it },
-                label = { Text("Service Areas (comma separated cities/hubs)") },
-                minLines = 2,
-                maxLines = 3,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("storefront_areas_input")
-            )
-            Button(
-                onClick = {
-                    val areas = areasText.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                    onSave(
-                        AdminStorefrontConfig(
-                            storeName = storeName,
-                            tagline = tagline,
-                            supportPhone = supportPhone,
-                            whatsappNumber = whatsapp,
-                            serviceAreas = areas
-                        )
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("storefront_save_button")
-            ) {
-                Text("Save & Sync Live to ARU User", color = PureWhite, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -533,7 +468,15 @@ fun TeamTab(
     onDeleteTech: (String) -> Unit,
     onToggleTech: (String) -> Unit,
     onLocateTech: (String) -> Unit,
-    onCreateCoAdminInvite: (String, String) -> Unit,
+    onCreateCoAdminInvite: (
+        String,
+        String,
+        com.example.admin.model.AdminPermissions,
+        String,
+        Double,
+        Double,
+        Double
+    ) -> Unit,
     onToggleInviteActive: (AdminCoAdminInvite) -> Unit,
     onDeleteInvite: (String) -> Unit,
     onSetCoAdminActive: (AdminMemberRecord, Boolean) -> Unit,
@@ -555,8 +498,8 @@ fun TeamTab(
     if (showNewInvite) {
         CoAdminInviteDialog(
             onDismiss = { showNewInvite = false },
-            onCreate = { name, pass ->
-                onCreateCoAdminInvite(name, pass)
+            onCreate = { name, pass, perms, area, lat, lng, radius ->
+                onCreateCoAdminInvite(name, pass, perms, area, lat, lng, radius)
                 createdPreview = name to pass
                 showNewInvite = false
             }
@@ -665,10 +608,19 @@ fun TeamTab(
                         if (state.coAdminInvites.isNotEmpty()) {
                             Text("Issued Co-Admin Logins", style = MaterialTheme.typography.labelMedium.copy(color = InkDark, fontWeight = FontWeight.Bold))
                             state.coAdminInvites.forEach { inv ->
+                                val permSummary = buildList {
+                                    if (inv.perms.canOrders) add("Orders")
+                                    if (inv.perms.canCatalog) add("Catalog")
+                                    if (inv.perms.canHome) add("Home")
+                                    if (inv.perms.canSupport) add("Support")
+                                    if (inv.perms.canExperts) add("Experts")
+                                    if (inv.perms.canMap) add("Map")
+                                }.joinToString(" • ").ifBlank { "Limited" }
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(inv.displayName, style = MaterialTheme.typography.labelLarge)
-                                        Text(if (inv.active) "Active invite" else "Paused", style = MaterialTheme.typography.labelSmall.copy(color = if (inv.active) EmeraldSuccess else SlateMuted))
+                                        Text("Zone: ${inv.areaName.ifBlank { "Assigned" }} (${inv.serviceRadiusKm.toInt()} km)", style = MaterialTheme.typography.labelSmall.copy(color = PurpleAccent))
+                                        Text(permSummary, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Switch(checked = inv.active, onCheckedChange = { onToggleInviteActive(inv) })
                                     IconButton(onClick = { onDeleteInvite(inv.inviteHash) }) {
@@ -683,7 +635,7 @@ fun TeamTab(
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(member.displayName, style = MaterialTheme.typography.labelLarge)
-                                        Text(member.email, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${member.email} • ${member.areaName.ifBlank { "Zone" }} (${member.serviceRadiusKm.toInt()} km)", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Switch(checked = member.active, onCheckedChange = { onSetCoAdminActive(member, !member.active) })
                                 }

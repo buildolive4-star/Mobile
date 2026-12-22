@@ -46,13 +46,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.auth.AruGoogleAuthScreen
+import com.example.auth.configureAppCheck
 import com.example.auth.firebaseAuthUserFlow
 import com.example.auth.signOutUser
+import com.example.data.AruContentRepository
 import com.example.data.AruFirestoreRepository
 import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
+import com.example.ui.components.WebRtcCallDialog
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
 import com.example.ui.screens.DiagnosisScreen
@@ -81,6 +84,8 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Configure Firebase App Check with launch intent before UI or Firebase operations.
+        configureAppCheck(this, intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -128,10 +133,11 @@ fun AruRootHost() {
 fun FixoraApp(user: FirebaseUser) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val repo = remember(user.uid) {
-        val db = FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
-        AruFirestoreRepository(db, Firebase.auth)
+    val db = remember(user.uid) {
+        FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
+    val repo = remember(user.uid) { AruFirestoreRepository(db, Firebase.auth) }
+    val contentRepo = remember(user.uid) { AruContentRepository(db, Firebase.auth) }
     val vm: FixoraViewModel = viewModel(
         key = user.uid,
         factory = viewModelFactory {
@@ -139,6 +145,7 @@ fun FixoraApp(user: FirebaseUser) {
                 FixoraViewModel(
                     appContext = context.applicationContext,
                     repo = repo,
+                    contentRepo = contentRepo,
                     uid = user.uid,
                     initialDisplayName = user.displayName,
                     initialEmail = user.email,
@@ -209,7 +216,8 @@ fun FixoraApp(user: FirebaseUser) {
                             onSearchChange = vm::setSearchQuery,
                             onSelectCategory = vm::setServiceCategory,
                             onOpenDiagnosis = { vm.openDiagnosis() },
-                            onBookService = { srvId -> vm.openBooking(serviceId = srvId) }
+                            onBookService = { srvId -> vm.openBooking(serviceId = srvId) },
+                            onSubmitCustomProblem = vm::submitCustomProblemBooking
                         )
 
                         FixoraTab.BOOKINGS -> BookingsScreen(
@@ -236,6 +244,8 @@ fun FixoraApp(user: FirebaseUser) {
                             onOpenBookings = { vm.selectTab(FixoraTab.BOOKINGS) },
                             onOpenTechnicians = { vm.openTechnicians() },
                             onSaveAddress = vm::saveUserAddress,
+                            onSaveProfileInfo = vm::updateProfileInfo,
+                            onSubmitExpertApp = vm::submitExpertApplication,
                             onTogglePush = vm::togglePushNotifications,
                             onToggleEta = vm::toggleLiveEtaAlerts,
                             onToggleWarrantySync = vm::toggleAutoWarrantySync,
@@ -290,6 +300,9 @@ fun FixoraApp(user: FirebaseUser) {
                         onRemovePhoto = vm::removeDraftPhoto,
                         onSelectFulfillment = vm::updateDraftFulfillment,
                         onAddressChange = vm::updateDraftAddressText,
+                        onCustomerNameChange = vm::updateDraftCustomerName,
+                        onCustomerPhoneChange = vm::updateDraftCustomerPhone,
+                        onAutofetchLocation = vm::autofetchCurrentLocation,
                         onSelectDate = vm::updateDraftDate,
                         onSelectSlot = vm::updateDraftSlot,
                         onProceedToPayment = vm::proceedToPayment
@@ -301,6 +314,10 @@ fun FixoraApp(user: FirebaseUser) {
                         onBack = vm::navigateBack,
                         onSelectPayment = vm::selectPaymentMethod,
                         onApplyCoupon = vm::applyCoupon,
+                        onCustomerNameChange = vm::updateDraftCustomerName,
+                        onCustomerPhoneChange = vm::updateDraftCustomerPhone,
+                        onAddressChange = vm::updateDraftAddressText,
+                        onAutofetchLocation = vm::autofetchCurrentLocation,
                         onConfirmPayment = vm::confirmPayment,
                         onTrackOrder = vm::finishPaymentAndTrack
                     )
@@ -323,6 +340,8 @@ fun FixoraApp(user: FirebaseUser) {
                         state = state,
                         onBack = vm::navigateBack,
                         onSendChat = vm::sendChatMessage,
+                        onSendAiMessage = vm::sendAiMessage,
+                        onStartExpertCall = vm::startExpertCall,
                         onSubmitComplaint = vm::submitComplaint,
                         onShowMessage = vm::showMessage
                     )
@@ -360,6 +379,21 @@ fun FixoraApp(user: FirebaseUser) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
             }
+        }
+
+        // Global incoming/active WebRTC expert audio call dialog
+        val callSession = state.activeCall
+        if (callSession != null) {
+            val isCaller = callSession.callerUid == vm.uid
+            WebRtcCallDialog(
+                session = callSession,
+                isCaller = isCaller,
+                onSendOffer = { sdp -> vm.sendCallOffer(callSession.callId, sdp) },
+                onSendAnswer = { sdp -> vm.sendCallAnswer(callSession.callId, sdp) },
+                onSendIce = { cand -> vm.sendCallIce(callSession.callId, isCaller, cand) },
+                onAcceptCall = { vm.acceptActiveCall(callSession.callId) },
+                onEndCall = { vm.endActiveCall(callSession.callId) }
+            )
         }
     }
 }

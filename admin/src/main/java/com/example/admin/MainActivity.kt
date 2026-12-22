@@ -42,13 +42,22 @@ import com.example.admin.auth.AdminGoogleAuthScreen
 import com.example.admin.auth.CoAdminUnlockScreen
 import com.example.admin.auth.adminAuthUserFlow
 import com.example.admin.auth.signOutAdmin
+import com.example.admin.data.AdminContentRepository
 import com.example.admin.data.AdminFirestoreRepository
+import com.example.admin.model.AdminAiConfig
 import com.example.admin.model.AdminBrand
 import com.example.admin.model.AdminCoAdminInvite
+import com.example.admin.model.AdminFaq
+import com.example.admin.model.AdminHomeBanner
+import com.example.admin.model.AdminLaptopProblem
 import com.example.admin.model.AdminLog
 import com.example.admin.model.AdminMemberRecord
 import com.example.admin.model.AdminModel
 import com.example.admin.model.AdminOffer
+import com.example.admin.model.AdminPermissions
+import com.example.admin.model.AdminQuickCategory
+import com.example.admin.model.AdminWarrantyOffer
+import com.example.admin.model.AdminWhyChooseUs
 import com.example.admin.model.AdminRole
 import com.example.admin.model.AdminService
 import com.example.admin.model.AdminStorefrontConfig
@@ -75,6 +84,7 @@ import kotlinx.coroutines.launch
 
 class AdminViewModel(
     private val repo: AdminFirestoreRepository,
+    private val contentRepo: AdminContentRepository,
     private val adminUid: String,
     private val initialDisplayName: String?,
     private val initialEmail: String?,
@@ -105,6 +115,7 @@ class AdminViewModel(
                     it.copy(
                         adminRole = snapshot.role,
                         adminDisplayName = snapshot.displayName.ifBlank { initialDisplayName.orEmpty() },
+                        myPermissions = snapshot.perms,
                         coAdminUnlockError = if (snapshot.role == AdminRole.PENDING_UNLOCK) it.coAdminUnlockError else null
                     )
                 }
@@ -182,6 +193,33 @@ class AdminViewModel(
         }
         operationalJobs += viewModelScope.launch {
             repo.observeStorefrontConfig().collect { cfg -> _state.update { it.copy(storefront = cfg) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeHomeBanners().collect { items -> _state.update { it.copy(homeBanners = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeQuickCategories().collect { items -> _state.update { it.copy(quickCategories = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeWhyChooseUs().collect { items -> _state.update { it.copy(whyChooseUs = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeLaptopProblems().collect { items -> _state.update { it.copy(laptopProblems = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeWarrantyOffers().collect { items -> _state.update { it.copy(warrantyOffers = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeFaqs().collect { items -> _state.update { it.copy(faqs = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeAiConfig().collect { cfg -> _state.update { it.copy(aiConfig = cfg) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeExpertApplications().collect { items -> _state.update { it.copy(expertApplications = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeCustomers().collect { items -> _state.update { it.copy(customers = items) } }
         }
     }
 
@@ -472,12 +510,20 @@ class AdminViewModel(
         }
     }
 
-    fun createCoAdminInvite(name: String, password: String) {
+    fun createCoAdminInvite(
+        name: String,
+        password: String,
+        perms: AdminPermissions,
+        areaName: String,
+        serviceLat: Double,
+        serviceLng: Double,
+        serviceRadiusKm: Double
+    ) {
         viewModelScope.launch {
-            val res = repo.createCoAdminInvite(name, password)
+            val res = repo.createCoAdminInvite(name, password, perms, areaName, serviceLat, serviceLng, serviceRadiusKm)
             _state.update {
                 it.copy(
-                    snackbarMessage = if (res.isSuccess) "Co-Admin login for '$name' created!"
+                    snackbarMessage = if (res.isSuccess) "Co-Admin login & zone for '$name' created!"
                     else "Failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
                 )
             }
@@ -537,12 +583,39 @@ class AdminViewModel(
         }
     }
 
-    fun resolveComplaint(complaintId: String) {
+    fun updateComplaint(id: String, status: String, location: String, note: String, approved: Boolean) {
         viewModelScope.launch {
-            val res = repo.resolveComplaint(complaintId)
+            val res = repo.updateComplaint(id, status, location, note, approved)
             _state.update {
                 it.copy(
-                    snackbarMessage = if (res.isSuccess) "$complaintId resolved!"
+                    snackbarMessage = if (res.isSuccess) "$id updated live!"
+                    else "Failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
+        }
+    }
+
+    fun saveBanner(item: AdminHomeBanner) = runContentAction("Banner saved live!") { contentRepo.upsertHomeBanner(item) }
+    fun deleteBanner(id: String) = runContentAction("Banner removed") { contentRepo.deleteHomeBanner(id) }
+    fun saveCategory(item: AdminQuickCategory) = runContentAction("Category saved live!") { contentRepo.upsertQuickCategory(item) }
+    fun deleteCategory(id: String) = runContentAction("Category removed") { contentRepo.deleteQuickCategory(id) }
+    fun saveWhy(item: AdminWhyChooseUs) = runContentAction("Highlight saved live!") { contentRepo.upsertWhyChooseUs(item) }
+    fun deleteWhy(id: String) = runContentAction("Highlight removed") { contentRepo.deleteWhyChooseUs(id) }
+    fun saveProblem(item: AdminLaptopProblem) = runContentAction("Problem saved live!") { contentRepo.upsertLaptopProblem(item) }
+    fun deleteProblem(id: String) = runContentAction("Problem removed") { contentRepo.deleteLaptopProblem(id) }
+    fun saveWarranty(item: AdminWarrantyOffer) = runContentAction("Warranty offer saved live!") { contentRepo.upsertWarrantyOffer(item) }
+    fun deleteWarranty(id: String) = runContentAction("Warranty offer removed") { contentRepo.deleteWarrantyOffer(id) }
+    fun saveFaq(item: AdminFaq) = runContentAction("FAQ saved live!") { contentRepo.upsertFaq(item) }
+    fun deleteFaq(id: String) = runContentAction("FAQ removed") { contentRepo.deleteFaq(id) }
+    fun saveAiConfig(cfg: AdminAiConfig) = runContentAction("AI prompts updated live!") { contentRepo.saveAiConfig(cfg) }
+    fun setExpertStatus(userId: String, status: String) = runContentAction("Expert marked $status") { contentRepo.setExpertStatus(userId, status) }
+
+    private fun runContentAction(successMsg: String, block: suspend () -> Result<Unit>) {
+        viewModelScope.launch {
+            val res = block()
+            _state.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) successMsg
                     else "Failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
                 )
             }
@@ -600,16 +673,18 @@ fun AdminAuthenticatedShell(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val repo = remember(user.uid) {
-        val db = FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
-        AdminFirestoreRepository(db, Firebase.auth)
+    val db = remember(user.uid) {
+        FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
+    val repo = remember(user.uid) { AdminFirestoreRepository(db, Firebase.auth) }
+    val contentRepo = remember(user.uid) { AdminContentRepository(db, Firebase.auth) }
     val vm: AdminViewModel = viewModel(
         key = user.uid,
         factory = viewModelFactory {
             initializer {
                 AdminViewModel(
                     repo = repo,
+                    contentRepo = contentRepo,
                     adminUid = user.uid,
                     initialDisplayName = user.displayName,
                     initialEmail = user.email,
@@ -677,8 +752,22 @@ fun AdminAuthenticatedShell(
                     onDeleteOffer = vm::deleteOffer,
                     onToggleOffer = vm::toggleOffer,
                     onReplyChat = vm::replyChat,
-                    onResolveComplaint = vm::resolveComplaint,
+                    onUpdateComplaint = vm::updateComplaint,
                     onSaveStorefront = vm::saveStorefrontConfig,
+                    onSaveBanner = vm::saveBanner,
+                    onDeleteBanner = vm::deleteBanner,
+                    onSaveCategory = vm::saveCategory,
+                    onDeleteCategory = vm::deleteCategory,
+                    onSaveWhy = vm::saveWhy,
+                    onDeleteWhy = vm::deleteWhy,
+                    onSaveProblem = vm::saveProblem,
+                    onDeleteProblem = vm::deleteProblem,
+                    onSaveWarranty = vm::saveWarranty,
+                    onDeleteWarranty = vm::deleteWarranty,
+                    onSaveFaq = vm::saveFaq,
+                    onDeleteFaq = vm::deleteFaq,
+                    onSaveAiConfig = vm::saveAiConfig,
+                    onSetExpertStatus = vm::setExpertStatus,
                     onCreateCoAdminInvite = vm::createCoAdminInvite,
                     onToggleInviteActive = vm::toggleInviteActive,
                     onDeleteInvite = vm::deleteInvite,

@@ -62,6 +62,9 @@ import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.SoftPink
 import com.example.ui.theme.VibrantOrange
+import androidx.compose.material.icons.rounded.Engineering
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import com.example.viewmodel.FixoraUiState
 
 @Composable
@@ -72,12 +75,27 @@ fun ProfileScreen(
     onOpenBookings: () -> Unit,
     onOpenTechnicians: () -> Unit,
     onSaveAddress: (String) -> Unit,
+    onSaveProfileInfo: (name: String, phone: String, address: String) -> Unit = { _, _, addr -> onSaveAddress(addr) },
+    onSubmitExpertApp: (
+        phone: String,
+        specialty: String,
+        experienceYears: Int,
+        bio: String,
+        areaName: String
+    ) -> Unit = { _, _, _, _, _ -> },
     onTogglePush: () -> Unit,
     onToggleEta: () -> Unit,
     onToggleWarrantySync: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    var nameInput by remember(state.userName) { mutableStateOf(state.userName) }
+    var phoneInput by remember(state.userPhone) { mutableStateOf(state.userPhone) }
     var addressInput by remember(state.savedAddressText) { mutableStateOf(state.savedAddressText) }
+    var expertPhone by remember(state.userPhone) { mutableStateOf(state.userPhone) }
+    var expertSpecialty by remember { mutableStateOf("") }
+    var expertYears by remember { mutableStateOf("2") }
+    var expertBio by remember { mutableStateOf("") }
+    var expertArea by remember(state.selectedLocation) { mutableStateOf(state.selectedLocation) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
@@ -247,21 +265,51 @@ fun ProfileScreen(
             }
         }
 
-        // Cloud Saved Address
+        // Cloud Synced Profile Details (Visible to ARU Admin)
         item {
             GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = PurpleAccent) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = PurpleAccent)
                         Spacer(Modifier.width(8.dp))
-                        Text("Doorstep Address (${state.selectedLocation})", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Text("My Profile & Doorstep Address", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                     }
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        modifier = Modifier.fillMaxWidth().testTag("profile_name_input"),
+                        label = { Text("Full Name") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFF7F6FC),
+                            unfocusedContainerColor = Color(0xFFF7F6FC),
+                            focusedBorderColor = PurpleAccent,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
+                    OutlinedTextField(
+                        value = phoneInput,
+                        onValueChange = { phoneInput = it },
+                        modifier = Modifier.fillMaxWidth().testTag("profile_phone_input"),
+                        label = { Text("Phone Number") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFF7F6FC),
+                            unfocusedContainerColor = Color(0xFFF7F6FC),
+                            focusedBorderColor = PurpleAccent,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
                     OutlinedTextField(
                         value = addressInput,
                         onValueChange = { addressInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Enter doorstep pickup / repair address...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("profile_address_input"),
+                        label = { Text("Doorstep Address (${state.selectedLocation})") },
+                        placeholder = { Text("House no, street, landmark...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                        minLines = 2,
+                        maxLines = 3,
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFFF7F6FC),
@@ -274,18 +322,132 @@ fun ProfileScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CreditCard, contentDescription = null, tint = VibrantOrange, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("UPI / Cash On Repair", style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.SemiBold))
+                            Text("Synced with ARU Admin", style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.SemiBold))
                         }
                         Surface(
                             color = PurpleAccent,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .height(48.dp)
-                                .clickable { onSaveAddress(addressInput) }
+                                .testTag("profile_save_info_button")
+                                .clickable { onSaveProfileInfo(nameInput, phoneInput, addressInput) }
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                                Text("Save Address", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                                Text("Save Profile", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Apply as Expert (Admin approves -> appears in Support WebRTC calls)
+        item {
+            val myApp = state.myExpertApp
+            GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = ElectricBlue) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.Engineering, contentDescription = null, tint = ElectricBlue)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Apply as Expert", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        }
+                        if (myApp != null) {
+                            val badgeColor = when (myApp.status.uppercase()) {
+                                "APPROVED" -> EmeraldSuccess
+                                "REJECTED" -> Color(0xFFDC2626)
+                                "PAUSED" -> VibrantOrange
+                                else -> ElectricBlue
+                            }
+                            Surface(color = badgeColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    myApp.status,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = badgeColor, fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (myApp != null) {
+                        Text(
+                            text = when (myApp.status.uppercase()) {
+                                "APPROVED" -> "You are APPROVED! Users can call you via WebRTC from Support -> Call Expert."
+                                "REJECTED" -> "Your previous application was rejected. You may submit an updated application."
+                                "PAUSED" -> "Your expert profile is currently paused by ARU Admin."
+                                else -> "Your application is pending ARU Admin approval."
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                        )
+                    } else {
+                        Text(
+                            "Join ARU as a verified laptop technician to receive in-app WebRTC support calls.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                        )
+                    }
+                    if (myApp == null || myApp.status.equals("REJECTED", ignoreCase = true)) {
+                        OutlinedTextField(
+                            value = expertPhone,
+                            onValueChange = { expertPhone = it },
+                            modifier = Modifier.fillMaxWidth().testTag("expert_phone_input"),
+                            label = { Text("Phone") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        OutlinedTextField(
+                            value = expertSpecialty,
+                            onValueChange = { expertSpecialty = it },
+                            modifier = Modifier.fillMaxWidth().testTag("expert_specialty_input"),
+                            label = { Text("Specialty (e.g., Motherboard, MacBook)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = expertYears,
+                                onValueChange = { expertYears = it.filter { ch -> ch.isDigit() } },
+                                modifier = Modifier.weight(0.4f),
+                                label = { Text("Yrs Exp") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            OutlinedTextField(
+                                value = expertArea,
+                                onValueChange = { expertArea = it },
+                                modifier = Modifier.weight(0.6f),
+                                label = { Text("Service Area") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = expertBio,
+                            onValueChange = { expertBio = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Short Bio") },
+                            minLines = 2,
+                            maxLines = 3,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Button(
+                            onClick = {
+                                onSubmitExpertApp(
+                                    expertPhone,
+                                    expertSpecialty,
+                                    expertYears.toIntOrNull() ?: 1,
+                                    expertBio,
+                                    expertArea
+                                )
+                            },
+                            enabled = expertPhone.isNotBlank() && expertSpecialty.isNotBlank(),
+                            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("expert_apply_submit_button")
+                        ) {
+                            Text("Submit Expert Application", color = PureWhiteInk, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

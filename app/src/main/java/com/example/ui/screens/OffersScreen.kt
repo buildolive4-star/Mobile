@@ -265,5 +265,80 @@ fun OffersScreen(
                 }
             }
         }
+
+        // Warranty Offers strictly from ARU Admin
+        item {
+            Text(
+                "Warranty Offers",
+                style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold)
+            )
+        }
+        if (state.warrantyOffers.isEmpty()) {
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                    Text(
+                        "No warranty offers published by ARU Admin yet.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(state.warrantyOffers, key = { it.id }) { wo ->
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("warranty_offer_${wo.id}"),
+                    shape = RoundedCornerShape(18.dp),
+                    highlightAccent = EmeraldSuccess
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (wo.imageUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = wo.imageUrl,
+                                contentDescription = wo.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(EmeraldSuccess.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = EmeraldSuccess)
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Surface(color = EmeraldSuccess.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    text = listOf(wo.badge, wo.durationLabel).filter { it.isNotBlank() }.joinToString(" • "),
+                                    style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            Text(wo.title, style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            if (wo.subtitle.isNotBlank()) {
+                                Text(wo.subtitle, style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                            }
+                        }
+                        Text(
+                            text = if (wo.price > 0) "₹${wo.price}" else "FREE",
+                            style = MaterialTheme.typography.titleMedium.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+            }
+        }
     }
 }

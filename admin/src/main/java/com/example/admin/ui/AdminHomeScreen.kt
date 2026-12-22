@@ -125,9 +125,31 @@ fun AdminHomeScreen(
     onDeleteOffer: (String) -> Unit,
     onToggleOffer: (String) -> Unit,
     onReplyChat: (String) -> Unit,
-    onResolveComplaint: (String) -> Unit,
+    onUpdateComplaint: (String, String, String, String, Boolean) -> Unit,
     onSaveStorefront: (AdminStorefrontConfig) -> Unit,
-    onCreateCoAdminInvite: (String, String) -> Unit,
+    onSaveBanner: (com.example.admin.model.AdminHomeBanner) -> Unit,
+    onDeleteBanner: (String) -> Unit,
+    onSaveCategory: (com.example.admin.model.AdminQuickCategory) -> Unit,
+    onDeleteCategory: (String) -> Unit,
+    onSaveWhy: (com.example.admin.model.AdminWhyChooseUs) -> Unit,
+    onDeleteWhy: (String) -> Unit,
+    onSaveProblem: (com.example.admin.model.AdminLaptopProblem) -> Unit,
+    onDeleteProblem: (String) -> Unit,
+    onSaveWarranty: (com.example.admin.model.AdminWarrantyOffer) -> Unit,
+    onDeleteWarranty: (String) -> Unit,
+    onSaveFaq: (com.example.admin.model.AdminFaq) -> Unit,
+    onDeleteFaq: (String) -> Unit,
+    onSaveAiConfig: (com.example.admin.model.AdminAiConfig) -> Unit,
+    onSetExpertStatus: (String, String) -> Unit,
+    onCreateCoAdminInvite: (
+        String,
+        String,
+        com.example.admin.model.AdminPermissions,
+        String,
+        Double,
+        Double,
+        Double
+    ) -> Unit,
     onToggleInviteActive: (AdminCoAdminInvite) -> Unit,
     onDeleteInvite: (String) -> Unit,
     onSetCoAdminActive: (AdminMemberRecord, Boolean) -> Unit
@@ -258,8 +280,22 @@ fun AdminHomeScreen(
                         onDeleteOffer = onDeleteOffer,
                         onToggleOffer = onToggleOffer,
                         onReplyChat = onReplyChat,
-                        onResolveComplaint = onResolveComplaint,
-                        onSaveStorefront = onSaveStorefront
+                        onUpdateComplaint = onUpdateComplaint,
+                        onSaveStorefront = onSaveStorefront,
+                        onSaveBanner = onSaveBanner,
+                        onDeleteBanner = onDeleteBanner,
+                        onSaveCategory = onSaveCategory,
+                        onDeleteCategory = onDeleteCategory,
+                        onSaveWhy = onSaveWhy,
+                        onDeleteWhy = onDeleteWhy,
+                        onSaveProblem = onSaveProblem,
+                        onDeleteProblem = onDeleteProblem,
+                        onSaveWarranty = onSaveWarranty,
+                        onDeleteWarranty = onDeleteWarranty,
+                        onSaveFaq = onSaveFaq,
+                        onDeleteFaq = onDeleteFaq,
+                        onSaveAiConfig = onSaveAiConfig,
+                        onSetExpertStatus = onSetExpertStatus
                     )
                     AdminTab.TEAM -> TeamTab(
                         state = state,
@@ -295,7 +331,17 @@ fun AdminHomeScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                AdminTab.entries.forEach { tab ->
+                val visibleTabs = remember(state.adminRole, state.myPermissions) {
+                    AdminTab.entries.filter { t ->
+                        when (t) {
+                            AdminTab.DASHBOARD, AdminTab.TEAM -> true
+                            AdminTab.ORDERS -> state.can { it.canOrders }
+                            AdminTab.MAP -> state.can { it.canMap }
+                            AdminTab.CATALOG -> state.can { it.canCatalog || it.canHome || it.canSupport || it.canExperts }
+                        }
+                    }
+                }
+                visibleTabs.forEach { tab ->
                     val selected = tab == state.tab
                     val icon = when (tab) {
                         AdminTab.DASHBOARD -> Icons.Rounded.Dashboard
@@ -603,7 +649,18 @@ private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTe
                 Text("Move any engineer GPS stop — updates ARU User tracking live", style = MaterialTheme.typography.labelSmall)
             }
         }
-        item { AdminDispatchMap(state.technicians, state.bookings, tech?.id, onSelectTech, height = 310.dp) }
+        item {
+            AdminDispatchMap(
+                technicians = state.technicians,
+                bookings = state.bookings,
+                selectedTechId = tech?.id,
+                onSelectTech = onSelectTech,
+                coAdminInvites = state.coAdminInvites,
+                coAdmins = state.coAdmins,
+                showCoAdminAreas = state.isSuperAdmin,
+                height = 330.dp
+            )
+        }
         item {
             if (tech == null) {
                 AdminCard(modifier = Modifier.fillMaxWidth()) {

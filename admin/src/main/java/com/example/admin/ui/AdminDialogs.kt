@@ -814,19 +814,42 @@ fun TechnicianEditorDialog(
 @Composable
 fun CoAdminInviteDialog(
     onDismiss: () -> Unit,
-    onCreate: (name: String, password: String) -> Unit
+    onCreate: (
+        name: String,
+        password: String,
+        perms: com.example.admin.model.AdminPermissions,
+        areaName: String,
+        serviceLat: Double,
+        serviceLng: Double,
+        serviceRadiusKm: Double
+    ) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var canOrders by remember { mutableStateOf(true) }
+    var canCatalog by remember { mutableStateOf(true) }
+    var canSupport by remember { mutableStateOf(true) }
+    var canExperts by remember { mutableStateOf(true) }
+    var canMap by remember { mutableStateOf(true) }
+    var canHome by remember { mutableStateOf(false) }
+    var areaName by remember { mutableStateOf("Jaipur Zone") }
+    var radiusText by remember { mutableStateOf("10") }
+    var serviceLat by remember { mutableStateOf(26.9124) }
+    var serviceLng by remember { mutableStateOf(75.7873) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Create Co-Admin Login") },
+        title = { Text("Create Co-Admin Login & Zone") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    "Give this Name and Password to your Co-Admin. Once they sign into ARU Admin with their Google account and enter these credentials, they get full Admin access.",
+                    "Share Name & Password with your Co-Admin. Choose exact permissions and tap the map to set their service zone.",
                     style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)
                 )
                 OutlinedTextField(
@@ -852,11 +875,85 @@ fun CoAdminInviteDialog(
                     },
                     modifier = Modifier.fillMaxWidth().testTag("invite_password_input")
                 )
+                Text("Permissions Access", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = InkDark))
+                PermToggleRow("Orders & Bookings", canOrders) { canOrders = it }
+                PermToggleRow("Services / Brands / Models / Deals", canCatalog) { canCatalog = it }
+                PermToggleRow("Home Banners / Categories / Why Us", canHome) { canHome = it }
+                PermToggleRow("Support, FAQs, AI Prompts & Complaints", canSupport) { canSupport = it }
+                PermToggleRow("Experts & Customer Profiles", canExperts) { canExperts = it }
+                PermToggleRow("Live Dispatch Map", canMap) { canMap = it }
+                Text("Service Area (Tap map to pin)", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = InkDark))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = areaName,
+                        onValueChange = { areaName = it },
+                        label = { Text("Area Name") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1.4f)
+                    )
+                    OutlinedTextField(
+                        value = radiusText,
+                        onValueChange = { radiusText = it.filter(Char::isDigit) },
+                        label = { Text("Radius km") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(0.8f)
+                    )
+                }
+                val radiusKm = (radiusText.toDoubleOrNull() ?: 10.0).coerceIn(1.0, 200.0)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier.fillMaxWidth().height(180.dp)
+                ) {
+                    AdminLeafletMapView(
+                        markers = listOf(
+                            AdminLeafletMarker(
+                                id = "zone_preview",
+                                lat = serviceLat,
+                                lng = serviceLng,
+                                title = areaName.ifBlank { "Service Zone" },
+                                subtitle = "${radiusKm.toInt()} km radius",
+                                colorHex = "#7C3AED",
+                                radiusMeters = radiusKm * 1000.0
+                            )
+                        ),
+                        centerLat = serviceLat,
+                        centerLng = serviceLng,
+                        zoom = 10,
+                        onMapTap = { lat, lng ->
+                            serviceLat = lat
+                            serviceLng = lng
+                        }
+                    )
+                }
+                Text(
+                    String.format(Locale.US, "Pinned: %.4f, %.4f (%d km)", serviceLat, serviceLng, radiusKm.toInt()),
+                    style = MaterialTheme.typography.labelSmall.copy(color = PurpleAccent)
+                )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onCreate(name.trim(), password.trim()) },
+                onClick = {
+                    val radiusKm = (radiusText.toDoubleOrNull() ?: 10.0).coerceIn(1.0, 200.0)
+                    onCreate(
+                        name.trim(),
+                        password.trim(),
+                        com.example.admin.model.AdminPermissions(
+                            canOrders = canOrders,
+                            canCatalog = canCatalog,
+                            canSupport = canSupport,
+                            canExperts = canExperts,
+                            canMap = canMap,
+                            canHome = canHome
+                        ),
+                        areaName.trim().ifBlank { "Assigned Zone" },
+                        serviceLat,
+                        serviceLng,
+                        radiusKm
+                    )
+                },
                 enabled = name.trim().isNotEmpty() && password.trim().length >= 4,
                 colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
                 modifier = Modifier.testTag("create_invite_confirm_button")
@@ -868,4 +965,16 @@ fun CoAdminInviteDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+@Composable
+private fun PermToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(color = InkDark), modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
 }

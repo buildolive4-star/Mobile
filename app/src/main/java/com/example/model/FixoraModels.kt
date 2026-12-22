@@ -170,7 +170,13 @@ data class BookingDraft(
     val problemDescription: String = "",
     val photoUris: List<String> = emptyList(),
     val fulfillment: ServiceFulfillment = ServiceFulfillment.DOORSTEP,
+    val customerName: String = "",
+    val customerPhone: String = "",
+    val customerLat: Double = 0.0,
+    val customerLng: Double = 0.0,
     val customAddress: String = "",
+    val isCustomProblem: Boolean = false,
+    val selectedProblems: List<String> = emptyList(),
     val dateIndex: Int = 0,
     val timeSlot: String = "11:30 AM",
     val appliedCouponCode: String? = null,
@@ -214,6 +220,12 @@ data class LaptopBooking(
     val destLng: Double = 77.6245,
     val addressArea: String = "",
     val addressText: String = "",
+    val customerName: String = "",
+    val customerPhone: String = "",
+    val customerLat: Double = 0.0,
+    val customerLng: Double = 0.0,
+    val isCustomProblem: Boolean = false,
+    val selectedProblems: List<String> = emptyList(),
     val problemNote: String = "",
     val issueImageUrls: List<String> = emptyList()
 )
@@ -296,6 +308,9 @@ data class SupportComplaint(
     val id: String,
     val subject: String,
     val status: String,
+    val adminLocation: String = "",
+    val adminNote: String = "",
+    val approved: Boolean = false,
     val updatedAgo: String
 )
 
@@ -312,4 +327,74 @@ data class AppNotification(
     val body: String,
     val timeAgo: String,
     val isUnread: Boolean
+)
+
+data class HomeBanner(
+    val id: String,
+    val title: String = "",
+    val subtitle: String = "",
+    val mediaType: String = "IMAGE",
+    val mediaUrl: String,
+    val ctaLabel: String = "",
+    val order: Int = 0
+)
+
+data class QuickCategoryItem(
+    val id: String,
+    val name: String,
+    val subtitle: String = "",
+    val iconUrl: String = "",
+    val targetKind: String = "SCREEN",
+    val order: Int = 0
+)
+
+data class WhyChooseItem(
+    val id: String,
+    val title: String,
+    val subtitle: String = "",
+    val imageUrl: String = "",
+    val order: Int = 0
+)
+
+data class DynamicLaptopProblem(
+    val id: String,
+    val title: String,
+    val description: String = "",
+    val severityTag: String = "Medium",
+    val estimatedTime: String = "45 min",
+    val estimatedCost: Int = 0,
+    val linkedServiceKind: String = "SCREEN",
+    val fixPoints: List<String> = emptyList(),
+    val hotspotZone: String = "screen"
+)
+
+data class WarrantyOffer(
+    val id: String,
+    val title: String,
+    val subtitle: String = "",
+    val badge: String = "WARRANTY",
+    val durationLabel: String = "",
+    val price: Int = 0,
+    val imageUrl: String = ""
+)
+
+data class AiConfigCloud(
+    val enabled: Boolean = true,
+    val welcomeMessage: String = "Namaste! Main ARU AI Support hoon. Apni laptop problem pucho!",
+    val systemPrompts: List<String> = emptyList()
+)
+
+data class ExpertProfile(
+    val userId: String,
+    val displayName: String,
+    val email: String = "",
+    val phone: String = "",
+    val specialty: String = "",
+    val experienceYears: Int = 0,
+    val bio: String = "",
+    val areaName: String = "",
+    val lat: Double = 26.9124,
+    val lng: Double = 75.7873,
+    val photoUrl: String = "",
+    val status: String = "PENDING"
 )

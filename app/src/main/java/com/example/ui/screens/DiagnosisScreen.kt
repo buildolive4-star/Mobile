@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
@@ -270,6 +271,73 @@ fun DiagnosisScreen(
                         }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+
+            if (state.dynamicProblems.isNotEmpty()) {
+                item {
+                    Text(
+                        "More Admin-Added Problems (${state.dynamicProblems.size})",
+                        style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
+                    )
+                }
+                items(state.dynamicProblems, key = { it.id }) { dp ->
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("diag_dynamic_problem_${dp.id}"),
+                        shape = RoundedCornerShape(16.dp),
+                        onClick = {
+                            val kind = runCatching { LaptopServiceKind.valueOf(dp.linkedServiceKind) }
+                                .getOrDefault(LaptopServiceKind.SCREEN)
+                            onBookFix(kind, dp.title)
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(dp.title, style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                if (dp.description.isNotBlank()) {
+                                    Text(dp.description, style = MaterialTheme.typography.bodySmall.copy(color = MistText), maxLines = 2)
+                                }
+                            }
+                            Text(
+                                if (dp.estimatedCost > 0) "₹${dp.estimatedCost}" else "Quote",
+                                style = MaterialTheme.typography.labelMedium.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("diag_custom_problem_button"),
+                    shape = RoundedCornerShape(16.dp),
+                    highlightAccent = ElectricBlue,
+                    onClick = { onBookFix(LaptopServiceKind.SCREEN, "Custom Laptop Problem") }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Rounded.Build, contentDescription = "Custom problem", tint = ElectricBlue)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Custom Problem", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            Text("Didn't find your issue? Book a custom diagnosis.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                        }
+                        Text("Book →", style = MaterialTheme.typography.labelMedium.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                    }
                 }
             }
         }

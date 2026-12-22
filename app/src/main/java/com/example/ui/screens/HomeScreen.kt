@@ -40,6 +40,11 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,22 +59,25 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.model.BookingStatus
+import com.example.model.HomeBanner
 import com.example.model.LaptopBrand
 import com.example.model.LaptopService
 import com.example.model.OfferItem
 import com.example.model.QuickActionItem
+import com.example.model.QuickCategoryItem
+import com.example.model.WhyChooseItem
+import kotlinx.coroutines.delay
 import com.example.ui.components.BrandTile3D
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.InteractiveLaptop3D
-import com.example.ui.components.PulsingStatusDot
 import com.example.ui.components.tactileClickable
 import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
@@ -132,9 +140,6 @@ fun HomeScreen(
         }
     }
     val serviceRows = remember(filteredServices) { filteredServices.chunked(2) }
-    val activeBooking = remember(state.bookings) {
-        state.bookings.firstOrNull { it.status == BookingStatus.ACTIVE }
-    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -298,140 +303,16 @@ fun HomeScreen(
             )
         }
 
-        // 3. Clean Editorial Hero Banner (Nano Banana artwork, high contrast, zero clutter)
+        // 3. 16:9 Auto-Sliding Hero Carousel (Images or Cloudinary 3D GLB, slides every 3s)
         item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(166.dp),
-                shape = RoundedCornerShape(22.dp),
-                shadowElevation = 4.dp,
-                color = Color(0xFF071746)
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Image(
-                        painter = painterResource(R.drawable.img_aur_hero_banner_v2_1797757378033),
-                        contentDescription = "ARU laptop care banner",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    0.0f to Color(0xEB051238),
-                                    0.50f to Color(0x880A2368),
-                                    1.0f to Color.Transparent
-                                )
-                            )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth(0.64f)) {
-                            Text(
-                                text = state.storeTagline.ifBlank { "Doorstep Laptop Care" },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = Color(0xFF7DD3FC),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Your Laptop,\nGood as New.",
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = 25.sp
-                                )
-                            )
-                        }
-
-                        Surface(
-                            color = PureWhiteInk,
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .testTag("hero_book_repair_button")
-                                .tactileClickable(
-                                    rippleColor = ElectricBlue.copy(alpha = 0.2f),
-                                    scaleDown = 0.94f,
-                                    strongHaptic = true,
-                                    onClick = { onOpenBooking(null) }
-                                )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "Book Repair",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = Color(0xFF0F172A),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = Color(0xFF0F172A),
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            HomeHeroCarousel16x9(
+                banners = state.homeBanners,
+                storeTagline = state.storeTagline,
+                onBookClick = { onOpenBooking(null) }
+            )
         }
 
-        // 4. Compact Live Tracking Banner (only when active booking exists)
-        if (activeBooking != null) {
-            item {
-                GlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home_live_booking_ribbon"),
-                    shape = RoundedCornerShape(16.dp),
-                    onClick = { onOpenActiveTracking(activeBooking.bookingId) }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            PulsingStatusDot(color = EmeraldSuccess, sizeDp = 8.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = activeBooking.laptopName,
-                                    style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${activeBooking.statusLabel} • ${activeBooking.etaText}",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText),
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                        Text(
-                            "Track →",
-                            style = MaterialTheme.typography.labelMedium.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold)
-                        )
-                    }
-                }
-            }
-        }
-
-        // 5. Clean 3x2 Quick Services
+        // 4. Clean 3x2 Quick Services (dynamic 1:1 icons from Admin when available + Custom option)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
@@ -440,10 +321,56 @@ fun HomeScreen(
                     actionLabel = if (state.activeServices.isNotEmpty()) "All ${state.activeServices.size}" else "Catalog",
                     onAction = onOpenServices
                 )
-                QuickActionGrid(
-                    items = state.quickActions,
-                    onActionClick = onQuickAction
-                )
+                if (state.quickCategories.isNotEmpty()) {
+                    DynamicQuickCategoryGrid(
+                        items = state.quickCategories,
+                        onItemClick = { cat ->
+                            val matched = state.activeServices.firstOrNull {
+                                it.kind.name.equals(cat.targetKind, ignoreCase = true) ||
+                                    it.category.equals(cat.name, ignoreCase = true)
+                            }
+                            if (matched != null) onOpenBooking(matched.id) else onOpenServices()
+                        }
+                    )
+                } else {
+                    QuickActionGrid(
+                        items = state.quickActions,
+                        onActionClick = onQuickAction
+                    )
+                }
+                Surface(
+                    color = ElectricBlue.copy(alpha = 0.08f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_custom_problem_shortcut")
+                        .tactileClickable(scaleDown = 0.97f, onClick = onOpenServices)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.Build, contentDescription = "Custom issue", tint = ElectricBlue, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Custom Problem? Upload 1–4 photos",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = "Open →",
+                            style = MaterialTheme.typography.labelMedium.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
             }
         }
 
@@ -720,14 +647,18 @@ fun HomeScreen(
             }
         }
 
-        // 11. Trust Grid
+        // 11. Trust Grid / Admin-Managed "Why Choose Us"
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
-                    eyebrow = "The ARU Promise",
+                    eyebrow = "Why Choose Us",
                     title = "ARU Quality Promise"
                 )
-                TrustGrid()
+                if (state.whyChooseUs.isNotEmpty()) {
+                    DynamicWhyChooseGrid(items = state.whyChooseUs)
+                } else {
+                    TrustGrid()
+                }
             }
         }
     }
@@ -819,6 +750,384 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeroCarousel16x9(
+    banners: List<HomeBanner>,
+    storeTagline: String,
+    onBookClick: () -> Unit
+) {
+    if (banners.isEmpty()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f),
+            shape = RoundedCornerShape(22.dp),
+            shadowElevation = 4.dp,
+            color = Color(0xFF071746)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Image(
+                    painter = painterResource(R.drawable.img_aur_hero_banner_v2_1797757378033),
+                    contentDescription = "ARU laptop care banner",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to Color(0xEB051238),
+                                0.50f to Color(0x880A2368),
+                                1.0f to Color.Transparent
+                            )
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth(0.64f)) {
+                        Text(
+                            text = storeTagline.ifBlank { "Doorstep Laptop Care" },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color(0xFF7DD3FC),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Your Laptop,\nGood as New.",
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 25.sp
+                            )
+                        )
+                    }
+                    Surface(
+                        color = PureWhiteInk,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .testTag("hero_book_repair_button")
+                            .tactileClickable(
+                                rippleColor = ElectricBlue.copy(alpha = 0.2f),
+                                scaleDown = 0.94f,
+                                strongHaptic = true,
+                                onClick = onBookClick
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Book Repair",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = Color(0xFF0F172A),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val pagerState = rememberPagerState(pageCount = { banners.size })
+    LaunchedEffect(banners.size) {
+        if (banners.size <= 1) return@LaunchedEffect
+        while (true) {
+            delay(3000L)
+            val next = (pagerState.currentPage + 1) % banners.size
+            pagerState.animateScrollToPage(next)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(22.dp))
+                .testTag("home_hero_carousel")
+        ) { page ->
+            val banner = banners[page]
+            val isGlb = banner.mediaType.equals("GLB_3D", ignoreCase = true) ||
+                banner.mediaUrl.lowercase().contains(".glb")
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFF071746)
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (isGlb) {
+                        GamingLaptopGlbViewer(
+                            modifier = Modifier.fillMaxSize(),
+                            height = 200.dp,
+                            glbUrl = banner.mediaUrl,
+                            autoRotate = true,
+                            interactive = true,
+                            showHintBadge = false,
+                            accentColor = ElectricBlue
+                        )
+                    } else {
+                        AsyncImage(
+                            model = banner.mediaUrl,
+                            contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    if (!isGlb && (banner.title.isNotBlank() || banner.subtitle.isNotBlank() || banner.ctaLabel.isNotBlank())) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        0.0f to Color(0xD9051238),
+                                        0.55f to Color(0x660A2368),
+                                        1.0f to Color.Transparent
+                                    )
+                                )
+                        )
+                    }
+                    if (banner.title.isNotBlank() || banner.subtitle.isNotBlank() || banner.ctaLabel.isNotBlank()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth(0.72f)) {
+                                if (banner.subtitle.isNotBlank()) {
+                                    Text(
+                                        text = banner.subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = Color(0xFF7DD3FC),
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (banner.title.isNotBlank()) {
+                                    Text(
+                                        text = banner.title,
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            color = PureWhiteInk,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (banner.ctaLabel.isNotBlank()) {
+                                Surface(
+                                    color = PureWhiteInk,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .testTag("hero_book_repair_button")
+                                        .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onBookClick)
+                                ) {
+                                    Text(
+                                        text = banner.ctaLabel,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            color = Color(0xFF0F172A),
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (isGlb) {
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                text = "3D",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (banners.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                banners.indices.forEach { idx ->
+                    val active = pagerState.currentPage == idx
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(if (active) 18.dp else 6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (active) ElectricBlue else Color(0xFFD1D5DB))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DynamicQuickCategoryGrid(
+    items: List<QuickCategoryItem>,
+    onItemClick: (QuickCategoryItem) -> Unit
+) {
+    val rows = remember(items) { items.chunked(3) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rowItems.forEach { item ->
+                    GlassCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_cat_${item.id}"),
+                        shape = RoundedCornerShape(16.dp),
+                        onClick = { onItemClick(item) }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (item.iconUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = item.iconUrl,
+                                    contentDescription = item.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(ElectricBlue.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.Build, contentDescription = item.name, tint = ElectricBlue, modifier = Modifier.size(24.dp))
+                                }
+                            }
+                            Text(
+                                text = item.name,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                            if (item.subtitle.isNotBlank()) {
+                                Text(
+                                    text = item.subtitle,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DynamicWhyChooseGrid(items: List<WhyChooseItem>) {
+    val rows = remember(items) { items.chunked(2) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { item ->
+                    GlassCard(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (item.imageUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = item.imageUrl,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
+                            }
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (item.subtitle.isNotBlank()) {
+                                Text(
+                                    text = item.subtitle,
+                                    style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

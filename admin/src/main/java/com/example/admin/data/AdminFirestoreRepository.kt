@@ -8,6 +8,7 @@ import com.example.admin.model.AdminComplaint
 import com.example.admin.model.AdminMemberRecord
 import com.example.admin.model.AdminModel
 import com.example.admin.model.AdminOffer
+import com.example.admin.model.AdminPermissions
 import com.example.admin.model.AdminRole
 import com.example.admin.model.AdminService
 import com.example.admin.model.AdminStorefrontConfig
@@ -41,7 +42,8 @@ data class AdminStreamResult<T>(
 
 data class AdminAccessSnapshot(
     val role: AdminRole,
-    val displayName: String = ""
+    val displayName: String = "",
+    val perms: AdminPermissions = AdminPermissions()
 )
 
 class AdminFirestoreRepository(
@@ -57,9 +59,18 @@ class AdminFirestoreRepository(
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
+    private fun readPerms(doc: DocumentSnapshot): AdminPermissions = AdminPermissions(
+        canOrders = doc.getBoolean("canOrders") ?: true,
+        canCatalog = doc.getBoolean("canCatalog") ?: true,
+        canSupport = doc.getBoolean("canSupport") ?: true,
+        canExperts = doc.getBoolean("canExperts") ?: true,
+        canMap = doc.getBoolean("canMap") ?: true,
+        canHome = doc.getBoolean("canHome") ?: true
+    )
+
     fun observeMyAdminAccess(uid: String, email: String?, emailVerified: Boolean): Flow<AdminAccessSnapshot> {
         if (email.equals(SUPER_ADMIN_EMAIL, ignoreCase = true) && emailVerified) {
-            return flowOf(AdminAccessSnapshot(role = AdminRole.SUPER_ADMIN, displayName = "Super Admin"))
+            return flowOf(AdminAccessSnapshot(role = AdminRole.SUPER_ADMIN, displayName = "Super Admin", perms = AdminPermissions()))
         }
         return db.collection("admins").document(uid)
             .snapshots(MetadataChanges.EXCLUDE)
@@ -68,7 +79,8 @@ class AdminFirestoreRepository(
                 if (active) {
                     AdminAccessSnapshot(
                         role = AdminRole.CO_ADMIN,
-                        displayName = doc.getString("displayName").orEmpty().ifBlank { "Co-Admin" }
+                        displayName = doc.getString("displayName").orEmpty().ifBlank { "Co-Admin" },
+                        perms = readPerms(doc)
                     )
                 } else {
                     AdminAccessSnapshot(role = AdminRole.PENDING_UNLOCK)
@@ -96,6 +108,12 @@ class AdminFirestoreRepository(
                     "role" to "CO_ADMIN",
                     "inviteHash" to inviteHash,
                     "active" to true,
+                    "canOrders" to true,
+                    "canCatalog" to true,
+                    "canSupport" to true,
+                    "canExperts" to true,
+                    "canMap" to true,
+                    "canHome" to true,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -104,14 +122,22 @@ class AdminFirestoreRepository(
         } catch (e: Exception) {
             val unwrapped = unwrapAdminFirestoreException(e)
             if (unwrapped?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                Result.failure(IllegalStateException("Invalid Co-Admin Name/Password, or access was revoked by Super Admin."))
+                Result.failure(IllegalStateException("Invalid Co-Admin Name/Password, restricted permissions, or access revoked by Super Admin."))
             } else {
                 Result.failure(handleAdminFirestoreError(e, AdminOpType.CREATE, "admins/$uid"))
             }
         }
     }
 
-    suspend fun createCoAdminInvite(name: String, password: String): Result<AdminCoAdminInvite> {
+    suspend fun createCoAdminInvite(
+        name: String,
+        password: String,
+        perms: AdminPermissions,
+        areaName: String,
+        serviceLat: Double,
+        serviceLng: Double,
+        serviceRadiusKm: Double
+    ): Result<AdminCoAdminInvite> {
         runCatching { requireAdminAuth() }.getOrElse { return Result.failure(it) }
         val cleanName = name.trim().take(80)
         val cleanPassword = password.trim()
@@ -119,11 +145,17 @@ class AdminFirestoreRepository(
             return Result.failure(IllegalArgumentException("Name and password (min 4 chars) required"))
         }
         val inviteHash = hashCoAdminCredential(cleanName, cleanPassword)
+        val safeRadius = serviceRadiusKm.coerceIn(1.0, 500.0)
         val invite = AdminCoAdminInvite(
             inviteHash = inviteHash,
             displayName = cleanName,
             active = true,
-            createdByEmail = SUPER_ADMIN_EMAIL
+            createdByEmail = SUPER_ADMIN_EMAIL,
+            perms = perms,
+            areaName = areaName.trim().take(120),
+            serviceLat = serviceLat,
+            serviceLng = serviceLng,
+            serviceRadiusKm = safeRadius
         )
         return try {
             db.collection("co_admin_invites").document(inviteHash).set(
@@ -132,6 +164,16 @@ class AdminFirestoreRepository(
                     "displayName" to cleanName,
                     "active" to true,
                     "createdByEmail" to SUPER_ADMIN_EMAIL,
+                    "canOrders" to perms.canOrders,
+                    "canCatalog" to perms.canCatalog,
+                    "canSupport" to perms.canSupport,
+                    "canExperts" to perms.canExperts,
+                    "canMap" to perms.canMap,
+                    "canHome" to perms.canHome,
+                    "areaName" to invite.areaName,
+                    "serviceLat" to serviceLat,
+                    "serviceLng" to serviceLng,
+                    "serviceRadiusKm" to safeRadius,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -152,7 +194,12 @@ class AdminFirestoreRepository(
                         inviteHash = doc.id,
                         displayName = name,
                         active = doc.getBoolean("active") ?: true,
-                        createdByEmail = doc.getString("createdByEmail") ?: SUPER_ADMIN_EMAIL
+                        createdByEmail = doc.getString("createdByEmail") ?: SUPER_ADMIN_EMAIL,
+                        perms = readPerms(doc),
+                        areaName = doc.getString("areaName").orEmpty(),
+                        serviceLat = doc.getDouble("serviceLat") ?: 26.9124,
+                        serviceLng = doc.getDouble("serviceLng") ?: 75.7873,
+                        serviceRadiusKm = doc.getDouble("serviceRadiusKm") ?: 10.0
                     )
                 }.sortedBy { it.displayName.lowercase(Locale.ROOT) }
             }
@@ -173,7 +220,12 @@ class AdminFirestoreRepository(
                         displayName = name,
                         role = doc.getString("role") ?: "CO_ADMIN",
                         inviteHash = doc.getString("inviteHash").orEmpty(),
-                        active = doc.getBoolean("active") ?: true
+                        active = doc.getBoolean("active") ?: true,
+                        perms = readPerms(doc),
+                        areaName = doc.getString("areaName").orEmpty(),
+                        serviceLat = doc.getDouble("serviceLat") ?: 26.9124,
+                        serviceLng = doc.getDouble("serviceLng") ?: 75.7873,
+                        serviceRadiusKm = doc.getDouble("serviceRadiusKm") ?: 10.0
                     )
                 }.sortedBy { it.displayName.lowercase(Locale.ROOT) }
             }
@@ -194,6 +246,16 @@ class AdminFirestoreRepository(
                     "displayName" to invite.displayName,
                     "active" to !invite.active,
                     "createdByEmail" to invite.createdByEmail,
+                    "canOrders" to invite.perms.canOrders,
+                    "canCatalog" to invite.perms.canCatalog,
+                    "canSupport" to invite.perms.canSupport,
+                    "canExperts" to invite.perms.canExperts,
+                    "canMap" to invite.perms.canMap,
+                    "canHome" to invite.perms.canHome,
+                    "areaName" to invite.areaName,
+                    "serviceLat" to invite.serviceLat,
+                    "serviceLng" to invite.serviceLng,
+                    "serviceRadiusKm" to invite.serviceRadiusKm.coerceIn(1.0, 500.0),
                     "createdAt" to createdAt,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -228,6 +290,16 @@ class AdminFirestoreRepository(
                     "role" to member.role,
                     "inviteHash" to member.inviteHash,
                     "active" to active,
+                    "canOrders" to member.perms.canOrders,
+                    "canCatalog" to member.perms.canCatalog,
+                    "canSupport" to member.perms.canSupport,
+                    "canExperts" to member.perms.canExperts,
+                    "canMap" to member.perms.canMap,
+                    "canHome" to member.perms.canHome,
+                    "areaName" to member.areaName,
+                    "serviceLat" to member.serviceLat,
+                    "serviceLng" to member.serviceLng,
+                    "serviceRadiusKm" to member.serviceRadiusKm.coerceIn(1.0, 500.0),
                     "createdAt" to createdAt,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -240,38 +312,50 @@ class AdminFirestoreRepository(
 
     fun observeAllBookings(): Flow<AdminStreamResult<AdminBooking>> =
         db.collection("bookings")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { snap ->
-                val list = snap.documents.mapNotNull { doc ->
-                    val serviceName = doc.getString("serviceName") ?: return@mapNotNull null
-                    @Suppress("UNCHECKED_CAST")
-                    val imgs = (doc.get("issueImageUrls") as? List<*>)
-                        ?.mapNotNull { it as? String }
-                        ?.filter { it.isNotBlank() }
-                        ?: emptyList()
-                    AdminBooking(
-                        bookingId = doc.id,
-                        userId = doc.getString("userId").orEmpty(),
-                        serviceName = serviceName,
-                        laptopName = doc.getString("laptopName") ?: "Laptop",
-                        technicianId = doc.getString("technicianId") ?: "unassigned",
-                        price = doc.getLong("price")?.toInt() ?: 0,
-                        status = doc.getString("status") ?: "PENDING",
-                        statusLabel = doc.getString("statusLabel") ?: "Pending",
-                        etaText = doc.getString("etaText") ?: "25 min",
-                        progress = doc.getDouble("progress")?.toFloat() ?: 0.2f,
-                        destX = doc.getDouble("destX")?.toFloat() ?: 0.68f,
-                        destY = doc.getDouble("destY")?.toFloat() ?: 0.36f,
-                        destLat = doc.getDouble("destLat") ?: 12.9352,
-                        destLng = doc.getDouble("destLng") ?: 77.6245,
-                        addressArea = doc.getString("addressArea") ?: "Bengaluru",
-                        addressText = doc.getString("addressText").orEmpty(),
-                        problemNote = doc.getString("problemNote").orEmpty(),
-                        issueImageUrls = imgs,
-                        milestonesJson = doc.getString("milestonesJson") ?: "[]"
-                    )
-                }
+                val list = snap.documents
+                    .sortedByDescending { doc ->
+                        doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                    }
+                    .mapNotNull { doc ->
+                        val serviceName = doc.getString("serviceName") ?: return@mapNotNull null
+                        @Suppress("UNCHECKED_CAST")
+                        val imgs = (doc.get("issueImageUrls") as? List<*>)
+                            ?.mapNotNull { it as? String }
+                            ?.filter { it.isNotBlank() }
+                            ?: emptyList()
+                        val selectedProbs = (doc.get("selectedProblems") as? List<*>)
+                            ?.mapNotNull { it as? String }
+                            ?: emptyList()
+                        AdminBooking(
+                            bookingId = doc.id,
+                            userId = doc.getString("userId").orEmpty(),
+                            customerName = doc.getString("customerName").orEmpty(),
+                            customerPhone = doc.getString("customerPhone").orEmpty(),
+                            customerLat = doc.getDouble("customerLat") ?: 0.0,
+                            customerLng = doc.getDouble("customerLng") ?: 0.0,
+                            serviceName = serviceName,
+                            laptopName = doc.getString("laptopName") ?: "Laptop",
+                            technicianId = doc.getString("technicianId") ?: "unassigned",
+                            price = doc.getLong("price")?.toInt() ?: 0,
+                            status = doc.getString("status") ?: "PENDING",
+                            statusLabel = doc.getString("statusLabel") ?: "Pending",
+                            etaText = doc.getString("etaText") ?: "25 min",
+                            progress = doc.getDouble("progress")?.toFloat() ?: 0.2f,
+                            destX = doc.getDouble("destX")?.toFloat() ?: 0.68f,
+                            destY = doc.getDouble("destY")?.toFloat() ?: 0.36f,
+                            destLat = doc.getDouble("destLat") ?: 26.9124,
+                            destLng = doc.getDouble("destLng") ?: 75.7873,
+                            addressArea = doc.getString("addressArea") ?: "Service Area",
+                            addressText = doc.getString("addressText").orEmpty(),
+                            problemNote = doc.getString("problemNote").orEmpty(),
+                            issueImageUrls = imgs,
+                            isCustomProblem = doc.getBoolean("isCustomProblem") ?: false,
+                            selectedProblems = selectedProbs,
+                            milestonesJson = doc.getString("milestonesJson") ?: "[]"
+                        )
+                    }
                 AdminStreamResult(list, permissionDenied = false)
             }
             .catch { e ->
@@ -397,20 +481,23 @@ class AdminFirestoreRepository(
 
     fun observeSupportChats(): Flow<List<AdminChatMsg>> =
         db.collection("support_messages")
-            .orderBy("createdAt", Query.Direction.ASCENDING)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    val text = doc.getString("text") ?: return@mapNotNull null
-                    val ts = doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()
-                    AdminChatMsg(
-                        id = doc.id,
-                        userId = doc.getString("userId").orEmpty(),
-                        text = text,
-                        isFromUser = doc.getBoolean("fromUser") ?: true,
-                        time = doc.getString("timeLabel") ?: formatTime(ts)
-                    )
-                }
+                snap.documents
+                    .sortedBy { doc ->
+                        doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                    }
+                    .mapNotNull { doc ->
+                        val text = doc.getString("text") ?: return@mapNotNull null
+                        val ts = doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()
+                        AdminChatMsg(
+                            id = doc.id,
+                            userId = doc.getString("userId").orEmpty(),
+                            text = text,
+                            isFromUser = doc.getBoolean("fromUser") ?: true,
+                            time = doc.getString("timeLabel") ?: formatTime(ts)
+                        )
+                    }
             }
             .catch { e ->
                 handleAdminFirestoreError(e, AdminOpType.LIST, "support_messages")
@@ -419,19 +506,25 @@ class AdminFirestoreRepository(
 
     fun observeComplaints(): Flow<List<AdminComplaint>> =
         db.collection("support_complaints")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    val subject = doc.getString("subject") ?: return@mapNotNull null
-                    AdminComplaint(
-                        id = doc.id,
-                        userId = doc.getString("userId").orEmpty(),
-                        subject = subject,
-                        status = doc.getString("status") ?: "Open • Assigned",
-                        updatedAgo = doc.getString("updatedAgo") ?: "Just now"
-                    )
-                }
+                snap.documents
+                    .sortedByDescending { doc ->
+                        doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                    }
+                    .mapNotNull { doc ->
+                        val subject = doc.getString("subject") ?: return@mapNotNull null
+                        AdminComplaint(
+                            id = doc.id,
+                            userId = doc.getString("userId").orEmpty(),
+                            subject = subject,
+                            status = doc.getString("status") ?: "Open • Assigned",
+                            adminLocation = doc.getString("adminLocation").orEmpty(),
+                            adminNote = doc.getString("adminNote").orEmpty(),
+                            approved = doc.getBoolean("approved") ?: false,
+                            updatedAgo = doc.getString("updatedAgo") ?: "Just now"
+                        )
+                    }
             }
             .catch { e ->
                 handleAdminFirestoreError(e, AdminOpType.LIST, "support_complaints")
@@ -445,8 +538,10 @@ class AdminFirestoreRepository(
                 if (!doc.exists()) {
                     AdminStorefrontConfig()
                 } else {
-                    @Suppress("UNCHECKED_CAST")
                     val areas = (doc.get("serviceAreas") as? List<*>)
+                        ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: emptyList()
+                    val waList = (doc.get("whatsappNumbers") as? List<*>)
                         ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
                         ?: emptyList()
                     AdminStorefrontConfig(
@@ -454,6 +549,9 @@ class AdminFirestoreRepository(
                         tagline = doc.getString("tagline")?.ifBlank { null } ?: "Doorstep Laptop Care",
                         supportPhone = doc.getString("supportPhone").orEmpty(),
                         whatsappNumber = doc.getString("whatsappNumber").orEmpty(),
+                        whatsappNumbers = waList,
+                        gstImageUrl = doc.getString("gstImageUrl").orEmpty(),
+                        customProblemFee = doc.getLong("customProblemFee")?.toInt() ?: 199,
                         serviceAreas = areas
                     )
                 }
@@ -468,7 +566,10 @@ class AdminFirestoreRepository(
         val cleanName = cfg.storeName.trim().ifBlank { "ARU" }.take(60)
         val cleanTagline = cfg.tagline.trim().take(140)
         val cleanPhone = cfg.supportPhone.trim().take(30)
-        val cleanWa = cfg.whatsappNumber.filter { it.isDigit() }.take(30)
+        val cleanWaList = cfg.whatsappNumbers.map { it.trim() }.filter { it.isNotBlank() }.take(12)
+        val cleanWaPrimary = cfg.whatsappNumber.filter { it.isDigit() }.ifBlank {
+            cleanWaList.firstOrNull()?.substringAfter("|", "")?.filter { it.isDigit() }.orEmpty()
+        }.take(30)
         val cleanAreas = cfg.serviceAreas.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(20)
         return try {
             db.collection("app_settings").document("storefront").set(
@@ -476,7 +577,10 @@ class AdminFirestoreRepository(
                     "storeName" to cleanName,
                     "tagline" to cleanTagline,
                     "supportPhone" to cleanPhone,
-                    "whatsappNumber" to cleanWa,
+                    "whatsappNumber" to cleanWaPrimary,
+                    "whatsappNumbers" to cleanWaList,
+                    "gstImageUrl" to sanitizeUrl(cfg.gstImageUrl),
+                    "customProblemFee" to cfg.customProblemFee.coerceIn(0, 50000),
                     "serviceAreas" to cleanAreas,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -838,12 +942,21 @@ class AdminFirestoreRepository(
         }
     }
 
-    suspend fun resolveComplaint(complaintId: String): Result<Unit> {
+    suspend fun updateComplaint(
+        complaintId: String,
+        status: String,
+        adminLocation: String,
+        adminNote: String,
+        approved: Boolean
+    ): Result<Unit> {
         runCatching { requireAdminAuth() }.getOrElse { return Result.failure(it) }
         return try {
             db.collection("support_complaints").document(complaintId).update(
                 mapOf(
-                    "status" to "Resolved by Admin",
+                    "status" to status.trim().ifBlank { "Reviewed by Admin" }.take(80),
+                    "adminLocation" to adminLocation.trim().take(140),
+                    "adminNote" to adminNote.trim().take(400),
+                    "approved" to approved,
                     "updatedAgo" to "Just now",
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -853,6 +966,9 @@ class AdminFirestoreRepository(
             Result.failure(handleAdminFirestoreError(e, AdminOpType.UPDATE, "support_complaints/$complaintId"))
         }
     }
+
+    suspend fun resolveComplaint(complaintId: String): Result<Unit> =
+        updateComplaint(complaintId, "Resolved by Admin", "Resolved", "Closed by admin", true)
 
     private fun sanitizeUrl(raw: String): String {
         val clean = raw.trim().take(600)

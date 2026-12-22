@@ -73,6 +73,16 @@ import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.example.viewmodel.FixoraUiState
 
 @Composable
@@ -82,13 +92,25 @@ fun PaymentScreen(
     onBack: () -> Unit,
     onSelectPayment: (String) -> Unit,
     onApplyCoupon: (String) -> Unit,
+    onCustomerNameChange: (String) -> Unit = {},
+    onCustomerPhoneChange: (String) -> Unit = {},
+    onAddressChange: (String) -> Unit = {},
+    onAutofetchLocation: () -> Unit = {},
     onConfirmPayment: () -> Unit,
     onTrackOrder: () -> Unit
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
     val confirmedId = state.paymentConfirmedBookingId
     val (subtotal, discount, total) = estimate
     var couponText by remember { mutableStateOf(state.bookingDraft.appliedCouponCode ?: "") }
+    val locLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) onAutofetchLocation()
+    }
 
     AnimatedContent(targetState = confirmedId != null, label = "payment_state") { isConfirmed ->
         if (isConfirmed) {
@@ -233,9 +255,79 @@ fun PaymentScreen(
                         }
                     }
 
+                    // Customer Details & Autofetch Location before payment
+                    item {
+                        GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), highlightAccent = ElectricBlue) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Contact & Location", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                    Surface(
+                                        color = ElectricBlue.copy(alpha = 0.12f),
+                                        shape = RoundedCornerShape(50),
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .testTag("payment_autofetch_location_button")
+                                            .clickable {
+                                                val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                                val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                                if (fine || coarse) onAutofetchLocation()
+                                                else locLauncher.launch(
+                                                    arrayOf(
+                                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                                    )
+                                                )
+                                            }
+                                    ) {
+                                        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Rounded.MyLocation, contentDescription = "Autofetch location", tint = ElectricBlue, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                if (state.isFetchingLocation) "Fetching..." else "Autofetch",
+                                                style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                                            )
+                                        }
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value = state.bookingDraft.customerName,
+                                    onValueChange = onCustomerNameChange,
+                                    modifier = Modifier.fillMaxWidth().testTag("payment_name_input"),
+                                    leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(18.dp)) },
+                                    placeholder = { Text("Full Name") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                OutlinedTextField(
+                                    value = state.bookingDraft.customerPhone,
+                                    onValueChange = onCustomerPhoneChange,
+                                    modifier = Modifier.fillMaxWidth().testTag("payment_phone_input"),
+                                    leadingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(18.dp)) },
+                                    placeholder = { Text("Phone Number") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                OutlinedTextField(
+                                    value = state.bookingDraft.customAddress,
+                                    onValueChange = onAddressChange,
+                                    modifier = Modifier.fillMaxWidth().testTag("payment_address_input"),
+                                    leadingIcon = { Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(18.dp)) },
+                                    placeholder = { Text("Full Doorstep Address") },
+                                    minLines = 2,
+                                    maxLines = 3,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                            }
+                        }
+                    }
+
                     item {
                         Text(
-                            "Payment Methods",
+                            "Payment Method (Razorpay Ready / On Service)",
                             style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
                         )
                     }
@@ -329,7 +421,7 @@ fun PaymentScreen(
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         FixoraPrimaryButton(
-                            text = if (state.isSubmittingBooking) "Uploading Photos & Sending..." else "Confirm Booking • ₹$total",
+                            text = if (state.isSubmittingBooking) "Uploading Photos & Sending..." else "Submit Booking • ₹$total (Pending Verification)",
                             onClick = { if (!state.isSubmittingBooking) onConfirmPayment() },
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "payment_confirm_button"

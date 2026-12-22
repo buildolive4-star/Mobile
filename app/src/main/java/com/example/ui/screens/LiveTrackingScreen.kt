@@ -55,7 +55,8 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.LaptopServiceArtwork3D
 import com.example.ui.components.PulsingStatusDot
 import com.example.ui.components.RatingPill
-import com.example.ui.components.SingleOrderTrackingMap
+import com.example.ui.components.LeafletMapView
+import com.example.ui.components.LeafletMarker
 import com.example.ui.components.quickAccentForService
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
@@ -174,14 +175,51 @@ fun LiveTrackingScreen(
                 }
             }
 
-            // Live Interactive City Tracking Map (when technician is assigned)
+            // Live Interactive Leaflet OpenStreetMap Tracking
             if (tech != null) {
                 item {
-                    SingleOrderTrackingMap(
-                        booking = booking,
-                        technician = tech,
-                        height = 220.dp
-                    )
+                    val destLat = if (booking.customerLat != 0.0) booking.customerLat else booking.destLat
+                    val destLng = if (booking.customerLng != 0.0) booking.customerLng else booking.destLng
+                    val techLat = if (tech.lat != 0.0) tech.lat else destLat + 0.015
+                    val techLng = if (tech.lng != 0.0) tech.lng else destLng + 0.015
+                    val markers = remember(tech, destLat, destLng, booking.laptopName) {
+                        listOf(
+                            LeafletMarker(
+                                id = "tech_${tech.id}",
+                                lat = techLat,
+                                lng = techLng,
+                                title = tech.name,
+                                subtitle = "Engineer • ${booking.etaText}",
+                                colorHex = "#2563EB"
+                            ),
+                            LeafletMarker(
+                                id = "dest_${booking.bookingId}",
+                                lat = destLat,
+                                lng = destLng,
+                                title = booking.laptopName,
+                                subtitle = booking.addressText.ifBlank { booking.addressArea },
+                                colorHex = "#10B981"
+                            )
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(230.dp)
+                            .testTag("tracking_leaflet_map")
+                    ) {
+                        LeafletMapView(
+                            markers = markers,
+                            routePoints = listOf(techLat to techLng, destLat to destLng),
+                            centerLat = (techLat + destLat) / 2.0,
+                            centerLng = (techLng + destLng) / 2.0,
+                            zoom = 13,
+                            interactive = true,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
                 // Assigned Technician Card

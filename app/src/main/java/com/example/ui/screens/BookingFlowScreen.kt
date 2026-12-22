@@ -69,6 +69,13 @@ import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.example.viewmodel.FixoraUiState
 
 @Composable
@@ -84,6 +91,9 @@ fun BookingFlowScreen(
     onRemovePhoto: (String) -> Unit,
     onSelectFulfillment: (ServiceFulfillment) -> Unit,
     onAddressChange: (String) -> Unit,
+    onCustomerNameChange: (String) -> Unit = {},
+    onCustomerPhoneChange: (String) -> Unit = {},
+    onAutofetchLocation: () -> Unit = {},
     onSelectDate: (Int) -> Unit,
     onSelectSlot: (String) -> Unit,
     onProceedToPayment: () -> Unit
@@ -98,11 +108,18 @@ fun BookingFlowScreen(
     }
     val (subtotal, discount, total) = estimate
 
-    // Zero-permission Android Photo Picker
+    val context = LocalContext.current
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(4)
     ) { uris ->
         onPhotosPicked(uris.map { it.toString() })
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) onAutofetchLocation()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -392,10 +409,77 @@ fun BookingFlowScreen(
                 }
             }
 
-            // Pickup / Visit address editor + quick saved chip
+            // Pre-payment Customer Details + GPS Location Autofetch
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Pickup / Visit Address (${state.selectedLocation})", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Your Details & Address", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Surface(
+                            color = ElectricBlue.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("booking_autofetch_location_button")
+                                .clickable {
+                                    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                    if (fine || coarse) {
+                                        onAutofetchLocation()
+                                    } else {
+                                        locationPermissionLauncher.launch(
+                                            arrayOf(
+                                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                                Manifest.permission.ACCESS_COARSE_LOCATION
+                                            )
+                                        )
+                                    }
+                                }
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.MyLocation, contentDescription = "Autofetch location", tint = ElectricBlue, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    if (state.isFetchingLocation) "Fetching..." else "Autofetch",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = draft.customerName,
+                        onValueChange = onCustomerNameChange,
+                        modifier = Modifier.fillMaxWidth().testTag("booking_customer_name_input"),
+                        leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null, tint = ElectricBlue) },
+                        placeholder = { Text("Full Name", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            focusedBorderColor = ElectricBlue,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
+                    OutlinedTextField(
+                        value = draft.customerPhone,
+                        onValueChange = onCustomerPhoneChange,
+                        modifier = Modifier.fillMaxWidth().testTag("booking_customer_phone_input"),
+                        leadingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null, tint = ElectricBlue) },
+                        placeholder = { Text("Phone Number", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            focusedBorderColor = ElectricBlue,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
                     if (state.savedAddressText.isNotBlank() && draft.customAddress != state.savedAddressText) {
                         Surface(
                             color = ElectricBlue.copy(alpha = 0.08f),

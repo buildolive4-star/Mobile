@@ -54,6 +54,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
+import coil.compose.AsyncImage
+import com.example.data.AiChatUiState
+import com.example.model.ExpertProfile
 import com.example.ui.components.FixoraTopBar
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlowingTagChip
@@ -73,14 +85,35 @@ fun SupportScreen(
     state: FixoraUiState,
     onBack: () -> Unit,
     onSendChat: (String) -> Unit,
+    onSendAiMessage: (String) -> Unit = {},
+    onStartExpertCall: (ExpertProfile) -> Unit = {},
     onSubmitComplaint: (String) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     var chatInput by remember { mutableStateOf("") }
+    var aiInput by remember { mutableStateOf("") }
+    var chatTab by remember { mutableStateOf(if (state.aiConfig.enabled) "AI" else "ADMIN") }
     var complaintInput by remember { mutableStateOf("") }
     var expandedFaqId by remember { mutableStateOf<String?>(state.faqs.firstOrNull()?.id) }
+    var showWhatsAppDialog by remember { mutableStateOf(false) }
+    var showExpertsDialog by remember { mutableStateOf(false) }
+    var showGstPreview by remember { mutableStateOf(false) }
+
+    val whatsappEntries = remember(state.whatsappNumbers, state.whatsappNumber) {
+        val list = state.whatsappNumbers.mapNotNull { raw ->
+            val parts = raw.split("|", limit = 2)
+            val label = if (parts.size == 2) parts[0].trim().ifBlank { "WhatsApp" } else "ARU Support"
+            val num = (if (parts.size == 2) parts[1] else parts[0]).filter { it.isDigit() }
+            if (num.isNotBlank()) label to num else null
+        }
+        if (list.isNotEmpty()) list
+        else {
+            val single = state.whatsappNumber.filter { it.isDigit() }
+            if (single.isNotBlank()) listOf("ARU Support" to single) else emptyList()
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         FixoraTopBar(
@@ -94,33 +127,38 @@ fun SupportScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Instant Support Actions
+            // Instant Support Actions (Multi-WhatsApp + WebRTC Expert Call)
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val waDigits = state.whatsappNumber.filter { it.isDigit() }
-                    val callDigits = state.supportPhone.trim()
                     Surface(
                         modifier = Modifier
                             .weight(1f)
                             .testTag("support_whatsapp_button")
                             .clickable {
-                                if (waDigits.isNotBlank()) {
-                                    val msg = Uri.encode("Hi ${state.storeName.ifBlank { "ARU" }} Support")
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waDigits?text=$msg"))
-                                    runCatching { context.startActivity(intent) }
-                                } else {
-                                    onShowMessage("WhatsApp number not added by Admin yet")
+                                when {
+                                    whatsappEntries.size > 1 -> showWhatsAppDialog = true
+                                    whatsappEntries.size == 1 -> {
+                                        val digits = whatsappEntries.first().second
+                                        val msg = Uri.encode("Hi ${state.storeName.ifBlank { "ARU" }} Support")
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits?text=$msg")))
+                                        }
+                                    }
+                                    else -> onShowMessage("WhatsApp numbers not added by Admin yet")
                                 }
                             },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (waDigits.isNotBlank()) EmeraldSuccess else SlateMuted
+                        color = if (whatsappEntries.isNotEmpty()) EmeraldSuccess else SlateMuted
                     ) {
                         Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = "WhatsApp support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Column {
                                 Text("WhatsApp", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
-                                Text(if (waDigits.isNotBlank()) "Direct chat" else "Not set yet", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                                Text(
+                                    if (whatsappEntries.isNotEmpty()) "${whatsappEntries.size} number(s)" else "Not set yet",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f))
+                                )
                             }
                         }
                     }
@@ -129,85 +167,200 @@ fun SupportScreen(
                             .weight(1f)
                             .testTag("support_call_button")
                             .clickable {
-                                if (callDigits.isNotBlank()) {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$callDigits"))
-                                    runCatching { context.startActivity(intent) }
+                                if (state.approvedExperts.isNotEmpty() || state.supportPhone.isNotBlank()) {
+                                    showExpertsDialog = true
                                 } else {
-                                    onShowMessage("Support phone not added by Admin yet")
+                                    onShowMessage("No approved experts online yet")
                                 }
                             },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (callDigits.isNotBlank()) ElectricBlue else SlateMuted
+                        color = if (state.approvedExperts.isNotEmpty() || state.supportPhone.isNotBlank()) ElectricBlue else SlateMuted
                     ) {
                         Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Call, contentDescription = "Call support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Call, contentDescription = "Call expert", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Column {
                                 Text("Call Expert", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
-                                Text(if (callDigits.isNotBlank()) callDigits else "Not set yet", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                                Text(
+                                    if (state.approvedExperts.isNotEmpty()) "${state.approvedExperts.size} WebRTC ready"
+                                    else state.supportPhone.ifBlank { "Not set yet" },
+                                    style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f))
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Live Chat Panel
+            // Live Support Chat with AI Assistant + Admin Support Tabs
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), highlightAccent = ElectricBlue) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = ElectricBlue)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Live Support Chat", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                        }
-                        state.chatMessages.takeLast(4).forEach { msg ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = if (msg.isFromUser) Arrangement.End else Arrangement.Start
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), highlightAccent = if (chatTab == "AI") PurpleAccent else ElectricBlue) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                color = if (chatTab == "AI") PurpleAccent else Color(0xFFF3F1FC),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("support_tab_ai")
+                                    .clickable { chatTab = "AI" }
                             ) {
-                                Surface(
-                                    color = if (msg.isFromUser) ElectricBlue else Color(0xFFF3F1FC),
-                                    shape = RoundedCornerShape(14.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Text(
-                                        msg.text,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = if (msg.isFromUser) PureWhiteInk else PremiumWhite
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                    )
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "AI Assistant", tint = if (chatTab == "AI") PureWhiteInk else PurpleAccent, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("AI Assistant", style = MaterialTheme.typography.labelMedium.copy(color = if (chatTab == "AI") PureWhiteInk else PremiumWhite, fontWeight = FontWeight.Bold))
+                                }
+                            }
+                            Surface(
+                                color = if (chatTab == "ADMIN") ElectricBlue else Color(0xFFF3F1FC),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("support_tab_admin")
+                                    .clickable { chatTab = "ADMIN" }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(Icons.Rounded.SupportAgent, contentDescription = "Admin Support", tint = if (chatTab == "ADMIN") PureWhiteInk else ElectricBlue, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Admin Chat", style = MaterialTheme.typography.labelMedium.copy(color = if (chatTab == "ADMIN") PureWhiteInk else PremiumWhite, fontWeight = FontWeight.Bold))
                                 }
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = chatInput,
-                                onValueChange = { chatInput = it },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("support_chat_input"),
-                                placeholder = { Text("Ask about warranty, screen, booking...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = Color(0xFFF7F6FC),
-                                    unfocusedContainerColor = Color(0xFFF7F6FC),
-                                    focusedBorderColor = ElectricBlue,
-                                    unfocusedBorderColor = GlassBorder
+
+                        if (chatTab == "AI") {
+                            Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
+                                Text(
+                                    text = state.aiConfig.welcomeMessage.ifBlank { "Namaste! Ask me any laptop repair question." },
+                                    style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                 )
-                            )
-                            Surface(
-                                color = ElectricBlue,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.testTag("support_send_chat_button")
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        onSendChat(chatInput)
-                                        chatInput = ""
-                                    }
+                            }
+                            state.aiTurns.forEach { turn ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = if (turn.isFromUser) Arrangement.End else Arrangement.Start
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = PureWhiteInk)
+                                    Surface(
+                                        color = if (turn.isFromUser) PurpleAccent else Color(0xFFF3F1FC),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Text(
+                                            turn.text,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                color = if (turn.isFromUser) PureWhiteInk else PremiumWhite
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            when (val aiState = state.aiChatState) {
+                                AiChatUiState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PurpleAccent)
+                                    Text("Thinking...", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                }
+                                is AiChatUiState.Streaming -> Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
+                                    Text(aiState.partialText, style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                }
+                                is AiChatUiState.Error -> Surface(color = Color(0xFFFEF2F2), shape = RoundedCornerShape(12.dp)) {
+                                    Text(aiState.message, style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFB91C1C)), modifier = Modifier.padding(10.dp))
+                                }
+                                AiChatUiState.Idle -> Unit
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = aiInput,
+                                    onValueChange = { aiInput = it },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("support_ai_input"),
+                                    placeholder = { Text("Ask AI about repair, price, issue...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = Color(0xFFF7F6FC),
+                                        unfocusedContainerColor = Color(0xFFF7F6FC),
+                                        focusedBorderColor = PurpleAccent,
+                                        unfocusedBorderColor = GlassBorder
+                                    )
+                                )
+                                Surface(
+                                    color = PurpleAccent,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.testTag("support_send_ai_button")
+                                ) {
+                                    IconButton(
+                                        enabled = state.aiChatState !is AiChatUiState.Loading && state.aiChatState !is AiChatUiState.Streaming,
+                                        onClick = {
+                                            onSendAiMessage(aiInput)
+                                            aiInput = ""
+                                        }
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send to AI", tint = PureWhiteInk)
+                                    }
+                                }
+                            }
+                        } else {
+                            state.chatMessages.takeLast(6).forEach { msg ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = if (msg.isFromUser) Arrangement.End else Arrangement.Start
+                                ) {
+                                    Surface(
+                                        color = if (msg.isFromUser) ElectricBlue else Color(0xFFF3F1FC),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Text(
+                                            msg.text,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                color = if (msg.isFromUser) PureWhiteInk else PremiumWhite
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = chatInput,
+                                    onValueChange = { chatInput = it },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("support_chat_input"),
+                                    placeholder = { Text("Message ARU Admin support...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = Color(0xFFF7F6FC),
+                                        unfocusedContainerColor = Color(0xFFF7F6FC),
+                                        focusedBorderColor = ElectricBlue,
+                                        unfocusedBorderColor = GlassBorder
+                                    )
+                                )
+                                Surface(
+                                    color = ElectricBlue,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.testTag("support_send_chat_button")
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            onSendChat(chatInput)
+                                            chatInput = ""
+                                        }
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = PureWhiteInk)
+                                    }
                                 }
                             }
                         }
@@ -262,20 +415,72 @@ fun SupportScreen(
                                 border = BorderStroke(1.dp, GlassBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("${cmp.id} • ${cmp.subject}", style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                        Text(cmp.updatedAgo, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("${cmp.id} • ${cmp.subject}", style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                            Text(cmp.updatedAgo, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                        }
+                                        GlowingTagChip(
+                                            label = cmp.status,
+                                            accent = if (cmp.status.contains("Resolved", ignoreCase = true) || cmp.approved) EmeraldSuccess else VibrantOrange
+                                        )
                                     }
-                                    GlowingTagChip(
-                                        label = cmp.status,
-                                        accent = if (cmp.status.contains("Resolved")) EmeraldSuccess else VibrantOrange
-                                    )
+                                    if (cmp.approved) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Approved", tint = EmeraldSuccess, modifier = Modifier.size(14.dp))
+                                            Text("Approved by Admin", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.SemiBold))
+                                        }
+                                    }
+                                    if (cmp.adminLocation.isNotBlank()) {
+                                        Text("Current Location: ${cmp.adminLocation}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue))
+                                    }
+                                    if (cmp.adminNote.isNotBlank()) {
+                                        Text("Admin Note: ${cmp.adminNote}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                                    }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Optional GST Certificate Image uploaded by Admin
+            if (state.gstImageUrl.isNotBlank()) {
+                item {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("support_gst_card"),
+                        shape = RoundedCornerShape(18.dp),
+                        highlightAccent = ElectricBlue,
+                        onClick = { showGstPreview = true }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            AsyncImage(
+                                model = state.gstImageUrl,
+                                contentDescription = "GST Certificate",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(Icons.Rounded.Receipt, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
+                                    Text("GST Certificate", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                }
+                                Text("Tap to view full verification document", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                             }
                         }
                     }
@@ -327,6 +532,131 @@ fun SupportScreen(
                                 modifier = Modifier.padding(top = 6.dp)
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showWhatsAppDialog) {
+        AlertDialog(
+            onDismissRequest = { showWhatsAppDialog = false },
+            title = { Text("Choose WhatsApp Support") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    whatsappEntries.forEach { (label, digits) ->
+                        Surface(
+                            color = EmeraldSuccess.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, EmeraldSuccess.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showWhatsAppDialog = false
+                                    val msg = Uri.encode("Hi ${state.storeName.ifBlank { "ARU" }} ($label)")
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits?text=$msg")))
+                                    }
+                                }
+                        ) {
+                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = label, tint = EmeraldSuccess)
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(label, style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                    Text("+$digits", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showWhatsAppDialog = false }) { Text("Close") }
+            }
+        )
+    }
+
+    if (showExpertsDialog) {
+        AlertDialog(
+            onDismissRequest = { showExpertsDialog = false },
+            title = { Text("Call an Approved Expert") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.approvedExperts.isEmpty()) {
+                        Text("No experts are online for WebRTC calling yet.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                    } else {
+                        state.approvedExperts.forEach { exp ->
+                            Surface(
+                                color = ElectricBlue.copy(alpha = 0.08f),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("support_expert_${exp.userId}")
+                                    .clickable {
+                                        showExpertsDialog = false
+                                        onStartExpertCall(exp)
+                                    }
+                            ) {
+                                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (exp.photoUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = exp.photoUrl,
+                                            contentDescription = exp.displayName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(40.dp).clip(CircleShape)
+                                        )
+                                    } else {
+                                        Icon(Icons.Rounded.SupportAgent, contentDescription = exp.displayName, tint = ElectricBlue)
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(exp.displayName, style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                        Text(
+                                            listOf(exp.specialty, "${exp.experienceYears}y exp", exp.areaName).filter { it.isNotBlank() }.joinToString(" • "),
+                                            style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                                        )
+                                    }
+                                    Icon(Icons.Rounded.Call, contentDescription = "Start WebRTC call", tint = ElectricBlue)
+                                }
+                            }
+                        }
+                    }
+                    if (state.supportPhone.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                showExpertsDialog = false
+                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${state.supportPhone.trim()}"))) }
+                            }
+                        ) {
+                            Text("Or dial support desk: ${state.supportPhone}")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExpertsDialog = false }) { Text("Close") }
+            }
+        )
+    }
+
+    if (showGstPreview && state.gstImageUrl.isNotBlank()) {
+        Dialog(onDismissRequest = { showGstPreview = false }) {
+            Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("GST Certificate", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    AsyncImage(
+                        model = state.gstImageUrl,
+                        contentDescription = "Full GST certificate",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(360.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    TextButton(onClick = { showGstPreview = false }, modifier = Modifier.align(Alignment.End)) {
+                        Text("Close")
                     }
                 }
             }

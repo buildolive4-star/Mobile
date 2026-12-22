@@ -4,9 +4,15 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AiChatUiState
+import com.example.data.AiSupportTurn
+import com.example.data.AruAiSupportRepository
+import com.example.data.AruContentRepository
 import com.example.data.AruFirestoreRepository
 import com.example.data.ImgBbUploader
+import com.example.data.LocationAutofetchHelper
 import com.example.data.UserProfileCloud
+import com.example.model.AiConfigCloud
 import com.example.model.AppNotification
 import com.example.model.BookingDraft
 import com.example.model.BookingStatus
@@ -28,10 +34,17 @@ import com.example.model.SavedLaptop
 import com.example.model.ServiceFulfillment
 import com.example.model.SupportChatMessage
 import com.example.model.SupportComplaint
+import com.example.model.DynamicLaptopProblem
+import com.example.model.ExpertProfile
+import com.example.model.HomeBanner
+import com.example.model.QuickCategoryItem
 import com.example.model.SupportFaq
 import com.example.model.Technician
 import com.example.model.TrackingMilestone
 import com.example.model.WarrantyCertificate
+import com.example.model.WarrantyOffer
+import com.example.model.WhyChooseItem
+import com.example.ui.components.WebRtcCallSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,9 +57,15 @@ data class FixoraUiState(
     val storeTagline: String = "Doorstep Laptop Care",
     val supportPhone: String = "",
     val whatsappNumber: String = "",
+    val whatsappNumbers: List<String> = emptyList(),
+    val gstImageUrl: String = "",
+    val customProblemFee: Int = 199,
     val serviceAreas: List<String> = emptyList(),
     val selectedLocation: String = "",
     val savedAddressText: String = "",
+    val savedLat: Double = 0.0,
+    val savedLng: Double = 0.0,
+    val isFetchingLocation: Boolean = false,
     val searchQuery: String = "",
     val selectedServiceCategory: String = "All",
     val selectedBrandId: String = "",
@@ -57,15 +76,26 @@ data class FixoraUiState(
     val paymentConfirmedBookingId: String? = null,
     val isSubmittingBooking: Boolean = false,
     val quickActions: List<QuickActionItem> = FixoraSeedData.quickActions,
+    val homeBanners: List<HomeBanner> = emptyList(),
+    val quickCategories: List<QuickCategoryItem> = emptyList(),
+    val whyChooseUs: List<WhyChooseItem> = emptyList(),
+    val dynamicProblems: List<DynamicLaptopProblem> = emptyList(),
+    val warrantyOffers: List<WarrantyOffer> = emptyList(),
     val services: List<LaptopService> = emptyList(),
     val brands: List<LaptopBrand> = emptyList(),
     val models: List<LaptopModel> = emptyList(),
     val problems: List<LaptopProblemInfo> = FixoraSeedData.laptopProblems,
     val technicians: List<Technician> = emptyList(),
+    val approvedExperts: List<ExpertProfile> = emptyList(),
+    val myExpertApp: ExpertProfile? = null,
+    val activeCall: WebRtcCallSession? = null,
+    val aiConfig: AiConfigCloud = AiConfigCloud(),
+    val aiTurns: List<AiSupportTurn> = emptyList(),
+    val aiChatState: AiChatUiState = AiChatUiState.Idle,
     val bookings: List<LaptopBooking> = emptyList(),
     val offers: List<OfferItem> = emptyList(),
     val paymentOptions: List<PaymentOption> = FixoraSeedData.paymentOptions,
-    val faqs: List<SupportFaq> = FixoraSeedData.faqs,
+    val faqs: List<SupportFaq> = emptyList(),
     val complaints: List<SupportComplaint> = emptyList(),
     val chatMessages: List<SupportChatMessage> = emptyList(),
     val notificationsReadAt: Long = 0L,
@@ -74,7 +104,7 @@ data class FixoraUiState(
     val userName: String = "ARU Customer",
     val userEmail: String = "",
     val userPhotoUrl: String? = null,
-    val userPhone: String = "Verified Account",
+    val userPhone: String = "",
     val pushNotificationsEnabled: Boolean = true,
     val liveEtaAlertsEnabled: Boolean = true,
     val autoWarrantySyncEnabled: Boolean = true,
@@ -161,18 +191,23 @@ data class FixoraUiState(
 class FixoraViewModel(
     private val appContext: Context,
     private val repo: AruFirestoreRepository,
-    private val uid: String,
+    private val contentRepo: AruContentRepository,
+    val uid: String,
     initialDisplayName: String?,
     initialEmail: String?,
     initialPhotoUrl: String? = null
 ) : ViewModel() {
 
+    private val aiRepo = AruAiSupportRepository()
     private val resolvedName = initialDisplayName?.trim()?.ifBlank { null } ?: "ARU Customer"
+    private val resolvedEmail = initialEmail.orEmpty()
+    private val resolvedPhotoUrl = initialPhotoUrl.orEmpty()
     private val _uiState = MutableStateFlow(
         FixoraUiState(
             userName = resolvedName,
-            userEmail = initialEmail ?: "",
-            userPhotoUrl = initialPhotoUrl
+            userEmail = resolvedEmail,
+            userPhotoUrl = initialPhotoUrl,
+            bookingDraft = BookingDraft(customerName = resolvedName)
         )
     )
     val uiState: StateFlow<FixoraUiState> = _uiState.asStateFlow()
@@ -183,7 +218,7 @@ class FixoraViewModel(
 
     private fun startCloudObservers() {
         viewModelScope.launch {
-            repo.ensureUserProfile(resolvedName)
+            repo.ensureUserProfile(resolvedName, resolvedEmail, resolvedPhotoUrl)
         }
         viewModelScope.launch {
             repo.observeUserBookings(uid).collect { cloudBookings ->
@@ -267,10 +302,45 @@ class FixoraViewModel(
                         storeTagline = cfg.tagline,
                         supportPhone = cfg.supportPhone,
                         whatsappNumber = cfg.whatsappNumber,
+                        whatsappNumbers = cfg.whatsappNumbers,
+                        gstImageUrl = cfg.gstImageUrl,
+                        customProblemFee = cfg.customProblemFee,
                         serviceAreas = cfg.serviceAreas,
                         selectedLocation = nextLocation
                     )
                 }
+            }
+        }
+        viewModelScope.launch {
+            contentRepo.observeHomeBanners().collect { list -> _uiState.update { it.copy(homeBanners = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeQuickCategories().collect { list -> _uiState.update { it.copy(quickCategories = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeWhyChooseUs().collect { list -> _uiState.update { it.copy(whyChooseUs = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeLaptopProblems().collect { list -> _uiState.update { it.copy(dynamicProblems = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeWarrantyOffers().collect { list -> _uiState.update { it.copy(warrantyOffers = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeFaqs().collect { list -> _uiState.update { it.copy(faqs = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeAiConfig().collect { cfg -> _uiState.update { it.copy(aiConfig = cfg) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeApprovedExperts().collect { list -> _uiState.update { it.copy(approvedExperts = list) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeMyExpertApplication(uid).collect { app -> _uiState.update { it.copy(myExpertApp = app) } }
+        }
+        viewModelScope.launch {
+            contentRepo.observeMyActiveCalls(uid).collect { calls ->
+                _uiState.update { it.copy(activeCall = calls.firstOrNull()) }
             }
         }
         viewModelScope.launch {
@@ -279,16 +349,25 @@ class FixoraViewModel(
                     _uiState.update {
                         it.copy(
                             userName = profile.displayName,
+                            userEmail = profile.email.ifBlank { it.userEmail },
+                            userPhone = profile.phone.ifBlank { it.userPhone },
+                            userPhotoUrl = profile.photoUrl.ifBlank { it.userPhotoUrl },
                             loyaltyPoints = profile.loyaltyPoints,
                             primeActive = profile.primeActive,
                             pushNotificationsEnabled = profile.pushNotificationsEnabled,
                             liveEtaAlertsEnabled = profile.liveEtaAlertsEnabled,
                             autoWarrantySyncEnabled = profile.autoWarrantySyncEnabled,
                             savedAddressText = profile.savedAddress,
+                            savedLat = profile.lat,
+                            savedLng = profile.lng,
                             selectedLocation = profile.cityName.ifBlank { it.selectedLocation },
-                            bookingDraft = if (it.bookingDraft.customAddress.isBlank() && profile.savedAddress.isNotBlank()) {
-                                it.bookingDraft.copy(customAddress = profile.savedAddress)
-                            } else it.bookingDraft
+                            bookingDraft = it.bookingDraft.copy(
+                                customerName = it.bookingDraft.customerName.ifBlank { profile.displayName },
+                                customerPhone = it.bookingDraft.customerPhone.ifBlank { profile.phone },
+                                customAddress = it.bookingDraft.customAddress.ifBlank { profile.savedAddress },
+                                customerLat = if (it.bookingDraft.customerLat != 0.0) it.bookingDraft.customerLat else profile.lat,
+                                customerLng = if (it.bookingDraft.customerLng != 0.0) it.bookingDraft.customerLng else profile.lng
+                            )
                         )
                     }
                 }
@@ -302,13 +381,18 @@ class FixoraViewModel(
                 UserProfileCloud(
                     userId = uid,
                     displayName = state.userName,
+                    email = state.userEmail,
+                    phone = state.userPhone,
+                    photoUrl = state.userPhotoUrl.orEmpty(),
                     loyaltyPoints = state.loyaltyPoints,
                     primeActive = state.primeActive,
                     pushNotificationsEnabled = state.pushNotificationsEnabled,
                     liveEtaAlertsEnabled = state.liveEtaAlertsEnabled,
                     autoWarrantySyncEnabled = state.autoWarrantySyncEnabled,
                     savedAddress = state.savedAddressText,
-                    cityName = state.selectedLocation
+                    cityName = state.selectedLocation,
+                    lat = state.savedLat,
+                    lng = state.savedLng
                 )
             )
         }
@@ -484,6 +568,63 @@ class FixoraViewModel(
         _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(customAddress = address)) }
     }
 
+    fun updateDraftCustomerName(name: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(customerName = name)) }
+    }
+
+    fun updateDraftCustomerPhone(phone: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(customerPhone = phone)) }
+    }
+
+    fun updateProfileInfo(name: String, phone: String, address: String) {
+        _uiState.update {
+            it.copy(
+                userName = name.trim().ifBlank { it.userName },
+                userPhone = phone.trim().take(30),
+                savedAddressText = address.trim().take(260),
+                bookingDraft = it.bookingDraft.copy(
+                    customerName = name.trim().ifBlank { it.userName },
+                    customerPhone = phone.trim().take(30),
+                    customAddress = address.trim().take(260)
+                ),
+                snackbarMessage = "Profile synced to cloud"
+            )
+        }
+        pushProfileToCloud()
+    }
+
+    fun autofetchCurrentLocation() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFetchingLocation = true) }
+            val res = LocationAutofetchHelper.fetchCurrentAddress(appContext)
+            res.onSuccess { fetched ->
+                _uiState.update {
+                    it.copy(
+                        isFetchingLocation = false,
+                        savedAddressText = fetched.addressLine,
+                        selectedLocation = fetched.areaName,
+                        savedLat = fetched.lat,
+                        savedLng = fetched.lng,
+                        bookingDraft = it.bookingDraft.copy(
+                            customAddress = fetched.addressLine,
+                            customerLat = fetched.lat,
+                            customerLng = fetched.lng
+                        ),
+                        snackbarMessage = "Location detected: ${fetched.areaName}"
+                    )
+                }
+                pushProfileToCloud()
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isFetchingLocation = false,
+                        snackbarMessage = err.localizedMessage ?: "Enable GPS to autofetch location"
+                    )
+                }
+            }
+        }
+    }
+
     fun addDraftPhotos(uris: List<String>) {
         if (uris.isEmpty()) return
         _uiState.update { state ->
@@ -657,10 +798,16 @@ class FixoraViewModel(
                 ),
                 destX = dx,
                 destY = dy,
-                destLat = 12.93 + (dy * 0.05),
-                destLng = 77.59 + (dx * 0.07),
+                destLat = if (draft.customerLat != 0.0) draft.customerLat else 26.9124,
+                destLng = if (draft.customerLng != 0.0) draft.customerLng else 75.7873,
                 addressArea = state.selectedLocation.ifBlank { "Service Area" },
                 addressText = finalAddress,
+                customerName = draft.customerName.trim().ifBlank { state.userName },
+                customerPhone = draft.customerPhone.trim().ifBlank { state.userPhone },
+                customerLat = draft.customerLat,
+                customerLng = draft.customerLng,
+                isCustomProblem = draft.isCustomProblem,
+                selectedProblems = draft.selectedProblems,
                 problemNote = draft.problemDescription.trim(),
                 issueImageUrls = uploadedUrls
             )
@@ -786,6 +933,188 @@ class FixoraViewModel(
                 )
             }
         }
+    }
+
+    fun submitCustomProblemBooking(
+        selectedProblems: List<String>,
+        description: String,
+        photoUris: List<String>,
+        laptopName: String
+    ) {
+        val state = _uiState.value
+        if (state.isSubmittingBooking) return
+        val fee = state.customProblemFee.coerceAtLeast(0)
+        val suffix = (System.currentTimeMillis() % 90000L + 10000L).toInt()
+        val newId = "CUS-2026-$suffix"
+        _uiState.update {
+            it.copy(
+                isSubmittingBooking = true,
+                snackbarMessage = if (photoUris.isNotEmpty()) "Uploading ${photoUris.size} photo(s)..." else "Submitting custom problem..."
+            )
+        }
+        viewModelScope.launch {
+            val uploaded = mutableListOf<String>()
+            for (raw in photoUris.take(4)) {
+                if (raw.startsWith("https://")) {
+                    uploaded.add(raw)
+                } else {
+                    val res = ImgBbUploader.uploadImage(appContext, Uri.parse(raw))
+                    if (res.isFailure) {
+                        _uiState.update {
+                            it.copy(
+                                isSubmittingBooking = false,
+                                snackbarMessage = res.exceptionOrNull()?.localizedMessage ?: "Photo upload failed"
+                            )
+                        }
+                        return@launch
+                    }
+                    uploaded.add(res.getOrThrow())
+                }
+            }
+            val booking = LaptopBooking(
+                bookingId = newId,
+                serviceName = "Custom Problem Assessment",
+                serviceKind = LaptopServiceKind.SCREEN,
+                laptopName = laptopName.trim().ifBlank { "Custom Laptop" },
+                brandName = "Custom",
+                technicianId = "unassigned",
+                price = fee,
+                discount = 0,
+                status = BookingStatus.PENDING,
+                statusLabel = "Custom Issue • Razorpay Ready",
+                etaText = "Admin reviewing",
+                progress = 0.15f,
+                scheduledLabel = "Flexible / Call first",
+                paymentLabel = "Pending Verification (₹$fee • Razorpay Ready)",
+                milestones = listOf(
+                    TrackingMilestone("Custom Problem Sent", "Photos & details sent to ARU Admin", "Just now", true, false),
+                    TrackingMilestone("Quote & Verification", "Admin confirms repair cost", "Pending", false, true),
+                    TrackingMilestone("Engineer Assignment", "Technician assigned to your area", "Upcoming", false, false)
+                ),
+                destLat = state.savedLat.takeIf { it != 0.0 } ?: 26.9124,
+                destLng = state.savedLng.takeIf { it != 0.0 } ?: 75.7873,
+                addressArea = state.selectedLocation.ifBlank { "Service Area" },
+                addressText = state.savedAddressText,
+                customerName = state.userName,
+                customerPhone = state.userPhone,
+                customerLat = state.savedLat,
+                customerLng = state.savedLng,
+                isCustomProblem = true,
+                selectedProblems = selectedProblems,
+                problemNote = description.trim(),
+                issueImageUrls = uploaded
+            )
+            val res = repo.createBooking(booking, "custom_problem")
+            _uiState.update {
+                it.copy(
+                    isSubmittingBooking = false,
+                    snackbarMessage = if (res.isSuccess) "Custom problem $newId sent to Admin!"
+                    else "Submit failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
+        }
+    }
+
+    fun sendAiMessage(userText: String) {
+        val clean = userText.trim()
+        if (clean.isEmpty()) return
+        val historyBefore = _uiState.value.aiTurns
+        _uiState.update {
+            it.copy(
+                aiTurns = it.aiTurns + AiSupportTurn(true, clean),
+                aiChatState = AiChatUiState.Loading
+            )
+        }
+        viewModelScope.launch {
+            val state = _uiState.value
+            val result = aiRepo.streamReply(
+                storeName = state.storeName,
+                adminPrompts = state.aiConfig.systemPrompts,
+                history = historyBefore,
+                userMessage = clean,
+                onPartial = { partial ->
+                    _uiState.update { it.copy(aiChatState = AiChatUiState.Streaming(partial)) }
+                }
+            )
+            result.onSuccess { reply ->
+                _uiState.update {
+                    it.copy(
+                        aiTurns = it.aiTurns + AiSupportTurn(false, reply),
+                        aiChatState = AiChatUiState.Idle
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        aiChatState = AiChatUiState.Error(
+                            err.localizedMessage ?: "AI support is temporarily unavailable. Try again."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun submitExpertApplication(
+        phone: String,
+        specialty: String,
+        experienceYears: Int,
+        bio: String,
+        areaName: String
+    ) {
+        val state = _uiState.value
+        viewModelScope.launch {
+            val res = contentRepo.submitExpertApplication(
+                displayName = state.userName,
+                email = state.userEmail,
+                phone = phone,
+                specialty = specialty,
+                experienceYears = experienceYears,
+                bio = bio,
+                areaName = areaName.ifBlank { state.selectedLocation },
+                lat = state.savedLat.takeIf { it != 0.0 } ?: 26.9124,
+                lng = state.savedLng.takeIf { it != 0.0 } ?: 75.7873,
+                photoUrl = state.userPhotoUrl.orEmpty()
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Expert application submitted! Awaiting Admin approval."
+                    else "Failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
+        }
+    }
+
+    fun startExpertCall(expert: ExpertProfile) {
+        val state = _uiState.value
+        viewModelScope.launch {
+            val res = contentRepo.createCallSession(state.userName, expert.userId, expert.displayName)
+            res.onFailure { err ->
+                _uiState.update {
+                    it.copy(snackbarMessage = err.localizedMessage ?: "Could not start WebRTC call")
+                }
+            }
+        }
+    }
+
+    fun sendCallOffer(callId: String, sdpJson: String) {
+        viewModelScope.launch { contentRepo.sendOfferSdp(callId, sdpJson) }
+    }
+
+    fun sendCallAnswer(callId: String, sdpJson: String) {
+        viewModelScope.launch { contentRepo.sendAnswerSdp(callId, sdpJson) }
+    }
+
+    fun sendCallIce(callId: String, isCaller: Boolean, candidateJson: String) {
+        viewModelScope.launch { contentRepo.appendIceCandidate(callId, isCaller, candidateJson) }
+    }
+
+    fun acceptActiveCall(callId: String) {
+        viewModelScope.launch { contentRepo.updateCallStatus(callId, "ACCEPTED") }
+    }
+
+    fun endActiveCall(callId: String) {
+        viewModelScope.launch { contentRepo.updateCallStatus(callId, "ENDED") }
     }
 
     fun showMessage(message: String) {

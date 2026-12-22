@@ -6,7 +6,7 @@ enum class AdminTab(val label: String) {
     DASHBOARD("Overview"),
     ORDERS("Orders"),
     MAP("Live Map"),
-    CATALOG("Catalog"),
+    CATALOG("Control"),
     TEAM("Team")
 }
 
@@ -18,12 +18,25 @@ enum class AdminRole {
 }
 
 enum class CatalogSection(val label: String) {
+    HOME("Home"),
     SERVICES("Services"),
     BRANDS("Brands"),
     MODELS("Models"),
-    OFFERS("Offers"),
-    SUPPORT("Support")
+    OFFERS("Deals"),
+    WARRANTY("Warranty"),
+    PROBLEMS("Problems"),
+    SUPPORT("Support & AI"),
+    EXPERTS("Experts")
 }
+
+data class AdminPermissions(
+    val canOrders: Boolean = true,
+    val canCatalog: Boolean = true,
+    val canSupport: Boolean = true,
+    val canExperts: Boolean = true,
+    val canMap: Boolean = true,
+    val canHome: Boolean = true
+)
 
 data class CityHubPreset(
     val name: String,
@@ -35,23 +48,27 @@ data class CityHubPreset(
 
 object AdminHubPresets {
     val hubs = listOf(
-        CityHubPreset("Indiranagar Hub", 0.56f, 0.34f, 12.9719, 77.6412),
-        CityHubPreset("MG Road Hub", 0.24f, 0.29f, 12.9756, 77.6066),
-        CityHubPreset("Koramangala Hub", 0.62f, 0.66f, 12.9352, 77.6245),
-        CityHubPreset("HSR Sector 2", 0.42f, 0.72f, 12.9116, 77.6389),
-        CityHubPreset("Whitefield Lab", 0.80f, 0.45f, 12.9698, 77.7499),
-        CityHubPreset("Domlur Central", 0.44f, 0.44f, 12.9610, 77.6387)
+        CityHubPreset("Jaipur Hub", 0.50f, 0.45f, 26.9124, 75.7873),
+        CityHubPreset("Delhi Central", 0.44f, 0.28f, 28.6139, 77.2090),
+        CityHubPreset("Mumbai West", 0.26f, 0.62f, 19.0760, 72.8777),
+        CityHubPreset("Bengaluru Hub", 0.52f, 0.72f, 12.9716, 77.5946),
+        CityHubPreset("Hyderabad Hub", 0.56f, 0.60f, 17.3850, 78.4867),
+        CityHubPreset("Pune Hub", 0.34f, 0.64f, 18.5204, 73.8567)
     )
 }
 
 data class AdminBooking(
     val bookingId: String,
     val userId: String = "",
+    val customerName: String = "",
+    val customerPhone: String = "",
+    val customerLat: Double = 0.0,
+    val customerLng: Double = 0.0,
     val serviceName: String,
     val laptopName: String,
     val technicianId: String,
     val price: Int,
-    val status: String, // PENDING, ACTIVE, COMPLETED, CANCELLED
+    val status: String,
     val statusLabel: String,
     val etaText: String,
     val progress: Float,
@@ -63,6 +80,8 @@ data class AdminBooking(
     val addressText: String = "",
     val problemNote: String = "",
     val issueImageUrls: List<String> = emptyList(),
+    val isCustomProblem: Boolean = false,
+    val selectedProblems: List<String> = emptyList(),
     val milestonesJson: String = "[]"
 )
 
@@ -81,9 +100,9 @@ data class AdminTechnician(
     val skills: List<String> = listOf("Laptop", "Diagnostics"),
     val mapX: Float = 0.50f,
     val mapY: Float = 0.45f,
-    val lat: Double = 12.9716,
-    val lng: Double = 77.5946,
-    val areaName: String = "Indiranagar Hub"
+    val lat: Double = 26.9124,
+    val lng: Double = 75.7873,
+    val areaName: String = "Central Hub"
 )
 
 data class AdminService(
@@ -139,11 +158,109 @@ data class AdminOffer(
     val imageUrl: String = ""
 )
 
+data class AdminHomeBanner(
+    val id: String,
+    val title: String = "",
+    val subtitle: String = "",
+    val mediaType: String = "IMAGE", // IMAGE or GLB_3D
+    val mediaUrl: String,
+    val ctaLabel: String = "Book Now",
+    val order: Int = 0,
+    val enabled: Boolean = true
+)
+
+data class AdminQuickCategory(
+    val id: String,
+    val name: String,
+    val subtitle: String = "",
+    val iconUrl: String = "",
+    val targetKind: String = "SCREEN",
+    val order: Int = 0,
+    val enabled: Boolean = true
+)
+
+data class AdminWhyChooseUs(
+    val id: String,
+    val title: String,
+    val subtitle: String = "",
+    val imageUrl: String = "",
+    val order: Int = 0,
+    val enabled: Boolean = true
+)
+
+data class AdminLaptopProblem(
+    val id: String,
+    val title: String,
+    val description: String = "",
+    val severityTag: String = "Medium",
+    val estimatedTime: String = "45 min",
+    val estimatedCost: Int = 499,
+    val linkedServiceKind: String = "SCREEN",
+    val fixPoints: List<String> = emptyList(),
+    val hotspotZone: String = "screen",
+    val enabled: Boolean = true
+)
+
+data class AdminWarrantyOffer(
+    val id: String,
+    val title: String,
+    val subtitle: String = "",
+    val badge: String = "WARRANTY",
+    val durationLabel: String = "6 Months",
+    val price: Int = 0,
+    val imageUrl: String = "",
+    val enabled: Boolean = true
+)
+
+data class AdminFaq(
+    val id: String,
+    val question: String,
+    val answer: String,
+    val order: Int = 0,
+    val enabled: Boolean = true
+)
+
+data class AdminAiConfig(
+    val enabled: Boolean = true,
+    val welcomeMessage: String = "Namaste! Main ARU AI Support hoon. Apni laptop problem pucho!",
+    val systemPrompts: List<String> = emptyList()
+)
+
+data class AdminExpertApplication(
+    val userId: String,
+    val displayName: String,
+    val email: String = "",
+    val phone: String = "",
+    val specialty: String = "",
+    val experienceYears: Int = 1,
+    val bio: String = "",
+    val areaName: String = "",
+    val lat: Double = 26.9124,
+    val lng: Double = 75.7873,
+    val photoUrl: String = "",
+    val status: String = "PENDING"
+)
+
+data class AdminCustomerProfile(
+    val userId: String,
+    val displayName: String,
+    val email: String = "",
+    val phone: String = "",
+    val savedAddress: String = "",
+    val cityName: String = "",
+    val photoUrl: String = ""
+)
+
 data class AdminCoAdminInvite(
     val inviteHash: String,
     val displayName: String,
     val active: Boolean,
-    val createdByEmail: String
+    val createdByEmail: String,
+    val perms: AdminPermissions = AdminPermissions(),
+    val areaName: String = "",
+    val serviceLat: Double = 26.9124,
+    val serviceLng: Double = 75.7873,
+    val serviceRadiusKm: Double = 10.0
 )
 
 data class AdminMemberRecord(
@@ -152,7 +269,12 @@ data class AdminMemberRecord(
     val displayName: String,
     val role: String,
     val inviteHash: String,
-    val active: Boolean
+    val active: Boolean,
+    val perms: AdminPermissions = AdminPermissions(),
+    val areaName: String = "",
+    val serviceLat: Double = 26.9124,
+    val serviceLng: Double = 75.7873,
+    val serviceRadiusKm: Double = 10.0
 )
 
 data class AdminComplaint(
@@ -160,6 +282,9 @@ data class AdminComplaint(
     val userId: String = "",
     val subject: String,
     val status: String,
+    val adminLocation: String = "",
+    val adminNote: String = "",
+    val approved: Boolean = false,
     val updatedAgo: String
 )
 
@@ -183,12 +308,15 @@ data class AdminStorefrontConfig(
     val tagline: String = "Doorstep Laptop Care",
     val supportPhone: String = "",
     val whatsappNumber: String = "",
+    val whatsappNumbers: List<String> = emptyList(), // "Label|Number"
+    val gstImageUrl: String = "",
+    val customProblemFee: Int = 199,
     val serviceAreas: List<String> = emptyList()
 )
 
 data class AdminUiState(
     val tab: AdminTab = AdminTab.DASHBOARD,
-    val catalogSection: CatalogSection = CatalogSection.SERVICES,
+    val catalogSection: CatalogSection = CatalogSection.HOME,
     val orderFilter: String = "All",
     val selectedTechId: String? = null,
     val isConnectedToUserApp: Boolean = false,
@@ -197,15 +325,25 @@ data class AdminUiState(
     val adminEmail: String = "",
     val adminDisplayName: String = "",
     val adminRole: AdminRole = AdminRole.CHECKING,
+    val myPermissions: AdminPermissions = AdminPermissions(),
     val isUnlockingCoAdmin: Boolean = false,
     val coAdminUnlockError: String? = null,
     val storefront: AdminStorefrontConfig = AdminStorefrontConfig(),
+    val aiConfig: AdminAiConfig = AdminAiConfig(),
     val bookings: List<AdminBooking> = emptyList(),
     val technicians: List<AdminTechnician> = emptyList(),
     val services: List<AdminService> = emptyList(),
     val brands: List<AdminBrand> = emptyList(),
     val models: List<AdminModel> = emptyList(),
     val offers: List<AdminOffer> = emptyList(),
+    val homeBanners: List<AdminHomeBanner> = emptyList(),
+    val quickCategories: List<AdminQuickCategory> = emptyList(),
+    val whyChooseUs: List<AdminWhyChooseUs> = emptyList(),
+    val laptopProblems: List<AdminLaptopProblem> = emptyList(),
+    val warrantyOffers: List<AdminWarrantyOffer> = emptyList(),
+    val faqs: List<AdminFaq> = emptyList(),
+    val expertApplications: List<AdminExpertApplication> = emptyList(),
+    val customers: List<AdminCustomerProfile> = emptyList(),
     val coAdminInvites: List<AdminCoAdminInvite> = emptyList(),
     val coAdmins: List<AdminMemberRecord> = emptyList(),
     val complaints: List<AdminComplaint> = emptyList(),
@@ -219,6 +357,9 @@ data class AdminUiState(
 
     val isAdminAuthorized: Boolean
         get() = adminRole == AdminRole.SUPER_ADMIN || adminRole == AdminRole.CO_ADMIN
+
+    fun can(check: (AdminPermissions) -> Boolean): Boolean =
+        isSuperAdmin || check(myPermissions)
 
     val todayRevenue: Int
         get() = bookings.filter { it.status == "ACTIVE" || it.status == "COMPLETED" }.sumOf { it.price }

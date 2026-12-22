@@ -34,13 +34,18 @@ import java.util.Locale
 data class UserProfileCloud(
     val userId: String,
     val displayName: String,
+    val email: String = "",
+    val phone: String = "",
+    val photoUrl: String = "",
     val loyaltyPoints: Int,
     val primeActive: Boolean,
     val pushNotificationsEnabled: Boolean,
     val liveEtaAlertsEnabled: Boolean,
     val autoWarrantySyncEnabled: Boolean,
     val savedAddress: String = "",
-    val cityName: String = ""
+    val cityName: String = "",
+    val lat: Double = 0.0,
+    val lng: Double = 0.0
 )
 
 data class StorefrontConfigCloud(
@@ -48,6 +53,9 @@ data class StorefrontConfigCloud(
     val tagline: String = "Doorstep Laptop Care",
     val supportPhone: String = "",
     val whatsappNumber: String = "",
+    val whatsappNumbers: List<String> = emptyList(),
+    val gstImageUrl: String = "",
+    val customProblemFee: Int = 199,
     val serviceAreas: List<String> = emptyList()
 )
 
@@ -85,11 +93,17 @@ class AruFirestoreRepository(
                     val areas = (doc.get("serviceAreas") as? List<*>)
                         ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
                         ?: emptyList()
+                    val waList = (doc.get("whatsappNumbers") as? List<*>)
+                        ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: emptyList()
                     StorefrontConfigCloud(
                         storeName = doc.getString("storeName")?.ifBlank { null } ?: "ARU",
                         tagline = doc.getString("tagline")?.ifBlank { null } ?: "Doorstep Laptop Care",
                         supportPhone = doc.getString("supportPhone").orEmpty(),
                         whatsappNumber = doc.getString("whatsappNumber").orEmpty(),
+                        whatsappNumbers = waList,
+                        gstImageUrl = doc.getString("gstImageUrl").orEmpty(),
+                        customProblemFee = doc.getLong("customProblemFee")?.toInt() ?: 199,
                         serviceAreas = areas
                     )
                 }
@@ -273,6 +287,9 @@ class AruFirestoreRepository(
                             id = doc.id,
                             subject = subject,
                             status = doc.getString("status") ?: "Open • Assigned",
+                            adminLocation = doc.getString("adminLocation").orEmpty(),
+                            adminNote = doc.getString("adminNote").orEmpty(),
+                            approved = doc.getBoolean("approved") ?: false,
                             updatedAgo = doc.getString("updatedAgo") ?: "Just now"
                         )
                     }
@@ -290,13 +307,18 @@ class AruFirestoreRepository(
                 else UserProfileCloud(
                     userId = doc.getString("userId") ?: uid,
                     displayName = doc.getString("displayName") ?: "ARU Customer",
+                    email = doc.getString("email").orEmpty(),
+                    phone = doc.getString("phone").orEmpty(),
+                    photoUrl = doc.getString("photoUrl").orEmpty(),
                     loyaltyPoints = doc.getLong("loyaltyPoints")?.toInt() ?: 0,
                     primeActive = doc.getBoolean("primeActive") ?: false,
                     pushNotificationsEnabled = doc.getBoolean("pushNotificationsEnabled") ?: true,
                     liveEtaAlertsEnabled = doc.getBoolean("liveEtaAlertsEnabled") ?: true,
                     autoWarrantySyncEnabled = doc.getBoolean("autoWarrantySyncEnabled") ?: true,
                     savedAddress = doc.getString("savedAddress") ?: "",
-                    cityName = doc.getString("cityName") ?: ""
+                    cityName = doc.getString("cityName") ?: "",
+                    lat = doc.getDouble("lat") ?: 0.0,
+                    lng = doc.getDouble("lng") ?: 0.0
                 )
             }
             .catch { e ->
@@ -304,17 +326,25 @@ class AruFirestoreRepository(
                 emit(null)
             }
 
-    suspend fun ensureUserProfile(displayName: String): Result<Unit> {
+    suspend fun ensureUserProfile(
+        displayName: String,
+        email: String = "",
+        photoUrl: String = ""
+    ): Result<Unit> {
         val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
         val ref = db.collection("users").document(uid)
         return try {
             val snap = ref.get().await()
+            val safePhoto = photoUrl.trim().take(700).takeIf { it.startsWith("https://") }.orEmpty()
             if (!snap.exists()) {
                 val safeName = displayName.trim().ifBlank { "ARU Customer" }.take(120)
                 ref.set(
                     mapOf(
                         "userId" to uid,
                         "displayName" to safeName,
+                        "email" to email.trim().take(160),
+                        "phone" to "",
+                        "photoUrl" to safePhoto,
                         "loyaltyPoints" to 0,
                         "primeActive" to false,
                         "pushNotificationsEnabled" to true,
@@ -322,9 +352,20 @@ class AruFirestoreRepository(
                         "autoWarrantySyncEnabled" to true,
                         "savedAddress" to "",
                         "cityName" to (FixoraSeedData.locations.firstOrNull() ?: ""),
+                        "lat" to 0.0,
+                        "lng" to 0.0,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
+                ).await()
+            } else if (email.isNotBlank() || safePhoto.isNotBlank()) {
+                ref.set(
+                    mapOf(
+                        "email" to email.trim().take(160),
+                        "photoUrl" to safePhoto,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ),
+                    SetOptions.merge()
                 ).await()
             }
             Result.success(Unit)
@@ -336,17 +377,23 @@ class AruFirestoreRepository(
     suspend fun updateUserProfileFields(profile: UserProfileCloud): Result<Unit> {
         val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
         return try {
+            val safePhoto = profile.photoUrl.trim().take(700).takeIf { it.startsWith("https://") }.orEmpty()
             db.collection("users").document(uid).set(
                 mapOf(
                     "userId" to uid,
                     "displayName" to profile.displayName.trim().ifBlank { "ARU Customer" }.take(120),
+                    "email" to profile.email.trim().take(160),
+                    "phone" to profile.phone.trim().take(30),
+                    "photoUrl" to safePhoto,
                     "loyaltyPoints" to profile.loyaltyPoints.coerceIn(0, 1_000_000),
                     "primeActive" to profile.primeActive,
                     "pushNotificationsEnabled" to profile.pushNotificationsEnabled,
                     "liveEtaAlertsEnabled" to profile.liveEtaAlertsEnabled,
                     "autoWarrantySyncEnabled" to profile.autoWarrantySyncEnabled,
-                    "savedAddress" to profile.savedAddress.trim().take(220),
+                    "savedAddress" to profile.savedAddress.trim().take(260),
                     "cityName" to profile.cityName.trim().take(80),
+                    "lat" to profile.lat,
+                    "lng" to profile.lng,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ),
                 SetOptions.merge()
@@ -362,6 +409,10 @@ class AruFirestoreRepository(
         return try {
             val payload = mapOf(
                 "userId" to uid,
+                "customerName" to booking.customerName.trim().take(120),
+                "customerPhone" to booking.customerPhone.trim().take(30),
+                "customerLat" to booking.customerLat,
+                "customerLng" to booking.customerLng,
                 "serviceId" to serviceId.ifBlank { "custom" }.take(80),
                 "serviceName" to booking.serviceName.ifBlank { "Laptop Repair" }.take(120),
                 "serviceKind" to booking.serviceKind.name.take(40),
@@ -381,9 +432,11 @@ class AruFirestoreRepository(
                 "destLat" to booking.destLat,
                 "destLng" to booking.destLng,
                 "addressArea" to booking.addressArea.ifBlank { "City Center" }.take(120),
-                "addressText" to booking.addressText.take(220),
-                "problemNote" to booking.problemNote.take(400),
+                "addressText" to booking.addressText.take(260),
+                "problemNote" to booking.problemNote.take(500),
                 "issueImageUrls" to booking.issueImageUrls.take(5),
+                "isCustomProblem" to booking.isCustomProblem,
+                "selectedProblems" to booking.selectedProblems.take(15),
                 "milestonesJson" to serializeMilestones(booking.milestones),
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -488,6 +541,12 @@ class AruFirestoreRepository(
             destLng = doc.getDouble("destLng") ?: 77.6245,
             addressArea = doc.getString("addressArea") ?: "City Center",
             addressText = doc.getString("addressText") ?: "",
+            customerName = doc.getString("customerName").orEmpty(),
+            customerPhone = doc.getString("customerPhone").orEmpty(),
+            customerLat = doc.getDouble("customerLat") ?: 0.0,
+            customerLng = doc.getDouble("customerLng") ?: 0.0,
+            isCustomProblem = doc.getBoolean("isCustomProblem") ?: false,
+            selectedProblems = (doc.get("selectedProblems") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
             problemNote = doc.getString("problemNote") ?: "",
             issueImageUrls = issueImages
         )
