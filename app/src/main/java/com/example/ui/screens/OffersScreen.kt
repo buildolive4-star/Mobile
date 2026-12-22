@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.OfferItem
 import com.example.ui.components.FixoraSectionHeader
@@ -58,9 +59,7 @@ import com.example.viewmodel.FixoraUiState
 fun OffersScreen(
     state: FixoraUiState,
     onApplyOffer: (OfferItem) -> Unit,
-    onRedeemPoints: (Int, String) -> Unit,
-    onTogglePrime: () -> Unit,
-    onCopyReferral: () -> Unit
+    onTogglePrime: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -107,16 +106,15 @@ fun OffersScreen(
                                     .border(1.5.dp, Color(0xFFFDE047), CircleShape)
                             )
                         }
+                        val completedCount = state.bookings.count { it.status == com.example.model.BookingStatus.COMPLETED }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(
                                 color = Color.White.copy(alpha = 0.22f),
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .tactileClickable(scaleDown = 0.95f, onClick = { onRedeemPoints(300, "₹300 Cleaning Voucher") })
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    "300 pts • Free Clean",
+                                    "$completedCount Completed Repairs",
                                     style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
                                 )
@@ -124,12 +122,10 @@ fun OffersScreen(
                             Surface(
                                 color = Color.White.copy(alpha = 0.22f),
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .tactileClickable(scaleDown = 0.95f, onClick = { onRedeemPoints(600, "₹500 Repair Voucher") })
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    "600 pts • ₹500 Off",
+                                    "${state.activeOffers.size} Live Admin Deals",
                                     style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
                                 )
@@ -172,29 +168,26 @@ fun OffersScreen(
             }
         }
 
-        // Referral & Student Banner Row
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Active Featured Deal Card (live from Admin only)
+        if (state.activeOffers.isNotEmpty()) {
+            item {
+                val featuredOffer = state.activeOffers.first()
                 GlassCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    onClick = onCopyReferral
+                    onClick = { onApplyOffer(featuredOffer) }
                 ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = VibrantOrange, modifier = Modifier.size(20.dp))
-                        Text("Refer & Earn ₹400", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
-                        Text("Code: FIXAARAV", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
-                    }
-                }
-                GlassCard(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    onClick = { state.offers.find { it.code == "STUDENT25" }?.let(onApplyOffer) }
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.School, contentDescription = null, tint = SoftPink, modifier = Modifier.size(20.dp))
-                        Text("Student 25% Off", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
-                        Text("Tap for STUDENT25", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = VibrantOrange, modifier = Modifier.size(22.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(featuredOffer.title, style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                            Text("Tap to apply ${featuredOffer.code} • Min order ₹${featuredOffer.minOrder}", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                        }
+                        Icon(Icons.Rounded.School, contentDescription = null, tint = SoftPink, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -202,6 +195,18 @@ fun OffersScreen(
 
         item {
             Text("Coupons & AMC Plans", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+        }
+
+        if (state.activeOffers.isEmpty()) {
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                    Text(
+                        "No active promo offers published by ARU Admin right now.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
         }
 
         items(state.activeOffers, key = { it.id }) { offer ->
@@ -221,6 +226,17 @@ fun OffersScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    if (offer.imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = offer.imageUrl,
+                            contentDescription = offer.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Surface(
                             color = Color.White.copy(alpha = 0.24f),

@@ -109,7 +109,7 @@ fun ServicesScreen(
                         )
                     )
                     Text(
-                        text = "All 12 Repairs",
+                        text = if (state.activeServices.isNotEmpty()) "${state.activeServices.size} Live Repairs" else "Service Catalog",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             color = PremiumWhite,
                             fontWeight = FontWeight.Bold
@@ -307,9 +307,15 @@ fun ServicesScreen(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("No matching services", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                        Text(
+                            text = if (state.activeServices.isEmpty()) "Waiting for ARU Admin catalog" else "No matching services",
+                            style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold)
+                        )
                         Spacer(Modifier.height(4.dp))
-                        Text("Try clearing search or picking 'All'", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                        Text(
+                            text = if (state.activeServices.isEmpty()) "Services uploaded in ARU Admin will appear here live." else "Try clearing search or picking 'All'",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                        )
                     }
                 }
             }

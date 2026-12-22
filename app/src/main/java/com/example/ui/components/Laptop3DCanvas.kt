@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -42,8 +43,8 @@ import com.example.ui.theme.SoftPink
 import com.example.ui.theme.VibrantOrange
 
 /**
- * Interactive drag-to-rotate 3D Laptop Canvas with Front/Back flip, finish tinting,
- * and glowing interactive diagnostic hotspot overlay for all 10 LaptopProblemKind zones.
+ * Interactive persistent-rotation 3D Laptop Canvas with full 360° drag rotation,
+ * studio pedestal glow, dual hinge barrels, backlit keyboard, and fault zone sonar callouts.
  */
 @Composable
 fun InteractiveLaptop3D(
@@ -54,27 +55,33 @@ fun InteractiveLaptop3D(
     accentColor: Color = ElectricBlue,
     showBackSide: Boolean = false,
     highlightedProblem: LaptopProblemKind? = null,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    resetTrigger: Int = 0
 ) {
-    var dragYaw by remember { mutableFloatStateOf(0f) }
-    var dragPitch by remember { mutableFloatStateOf(0f) }
+    var dragYaw by remember { mutableFloatStateOf(-12f) }
+    var dragPitch by remember { mutableFloatStateOf(-6f) }
+
+    LaunchedEffect(resetTrigger, showBackSide) {
+        dragYaw = -12f
+        dragPitch = -6f
+    }
 
     val flipTarget = if (showBackSide) 180f else 0f
     val animatedYaw by animateFloatAsState(
         targetValue = flipTarget + dragYaw,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 240f),
         label = "laptop_yaw"
     )
     val animatedPitch by animateFloatAsState(
         targetValue = dragPitch,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 320f),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f),
         label = "laptop_pitch"
     )
 
     val infinite = rememberInfiniteTransition(label = "laptop_float")
     val floatY by infinite.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
+        initialValue = -4f,
+        targetValue = 4f,
         animationSpec = infiniteRepeatable(
             animation = tween(2600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -95,24 +102,17 @@ fun InteractiveLaptop3D(
     val gestureMod = if (interactive) {
         Modifier.pointerInput(Unit) {
             detectDragGestures(
-                onDragEnd = {
-                    dragYaw = 0f
-                    dragPitch = 0f
-                },
-                onDragCancel = {
-                    dragYaw = 0f
-                    dragPitch = 0f
-                },
                 onDrag = { change, dragAmount ->
                     change.consume()
-                    dragYaw = (dragYaw + dragAmount.x * 0.35f).coerceIn(-38f, 38f)
-                    dragPitch = (dragPitch - dragAmount.y * 0.25f).coerceIn(-18f, 18f)
+                    dragYaw = (dragYaw + dragAmount.x * 0.45f).coerceIn(-1800f, 1800f)
+                    dragPitch = (dragPitch - dragAmount.y * 0.30f).coerceIn(-28f, 30f)
                 }
             )
         }
     } else Modifier
 
-    val isShowingBack = ((animatedYaw % 360f) + 360f) % 360f in 90f..270f
+    val normalizedYaw = ((animatedYaw % 360f) + 360f) % 360f
+    val isShowingBack = normalizedYaw in 90f..270f
 
     Box(
         modifier = modifier
@@ -128,7 +128,7 @@ fun InteractiveLaptop3D(
                     translationY = floatY * density
                     rotationY = if (isShowingBack) animatedYaw - 180f else animatedYaw
                     rotationX = animatedPitch
-                    cameraDistance = 14f * density
+                    cameraDistance = 16f * density
                 }
         ) {
             val w = size.width
@@ -138,17 +138,19 @@ fun InteractiveLaptop3D(
             // Studio platform halo beneath laptop
             drawOval(
                 brush = Brush.radialGradient(
-                    colors = listOf(accentColor.copy(alpha = 0.26f), PurpleAccent.copy(alpha = 0.12f), Color.Transparent),
+                    colors = listOf(accentColor.copy(alpha = 0.28f), PurpleAccent.copy(alpha = 0.14f), Color.Transparent),
                     center = Offset(cx, h * 0.87f),
-                    radius = w * 0.42f
+                    radius = w * 0.44f
                 ),
-                topLeft = Offset(w * 0.12f, h * 0.78f),
-                size = Size(w * 0.76f, h * 0.18f)
+                topLeft = Offset(w * 0.10f, h * 0.77f),
+                size = Size(w * 0.80f, h * 0.18f)
             )
             drawOval(
-                brush = Brush.horizontalGradient(listOf(Color.Transparent, accentColor.copy(alpha = 0.55f), NeonCyan.copy(alpha = 0.55f), Color.Transparent)),
-                topLeft = Offset(w * 0.18f, h * 0.83f),
-                size = Size(w * 0.64f, h * 0.08f),
+                brush = Brush.horizontalGradient(
+                    listOf(Color.Transparent, accentColor.copy(alpha = 0.58f), NeonCyan.copy(alpha = 0.58f), Color.Transparent)
+                ),
+                topLeft = Offset(w * 0.16f, h * 0.83f),
+                size = Size(w * 0.68f, h * 0.08f),
                 style = Stroke(width = 2.5f)
             )
 
@@ -157,11 +159,11 @@ fun InteractiveLaptop3D(
                 val lidW = w * 0.68f
                 val lidH = h * 0.58f
                 val lx = cx - lidW / 2f
-                val ly = h * 0.18f
+                val ly = h * 0.16f
 
                 drawRoundRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(lidColor, Color.White.copy(alpha = 0.75f), lidColor.copy(alpha = 0.9f)),
+                        colors = listOf(lidColor, Color.White.copy(alpha = 0.82f), lidColor.copy(alpha = 0.92f)),
                         start = Offset(lx, ly),
                         end = Offset(lx + lidW, ly + lidH)
                     ),
@@ -170,26 +172,26 @@ fun InteractiveLaptop3D(
                     cornerRadius = CornerRadius(24f)
                 )
                 drawRoundRect(
-                    color = accentColor.copy(alpha = 0.4f),
+                    color = accentColor.copy(alpha = 0.42f),
                     topLeft = Offset(lx, ly),
                     size = Size(lidW, lidH),
                     cornerRadius = CornerRadius(24f),
                     style = Stroke(width = 3f)
                 )
-                // Signature metallic hinge bar
+                // Signature dual hinge bar
                 drawRoundRect(
                     color = Color(0xFF1E293B),
                     topLeft = Offset(lx + lidW * 0.08f, ly + lidH - 8f),
                     size = Size(lidW * 0.84f, 18f),
                     cornerRadius = CornerRadius(9f)
                 )
-                // Air vents
-                for (i in 0..8) {
+                // Thermal exhaust vents
+                for (i in 0..9) {
                     drawLine(
-                        color = Color(0xFF475569).copy(alpha = 0.55f),
-                        start = Offset(lx + lidW * (0.20f + i * 0.07f), ly + lidH + 14f),
-                        end = Offset(lx + lidW * (0.20f + i * 0.07f), ly + lidH + 22f),
-                        strokeWidth = 3f
+                        color = accentColor.copy(alpha = 0.55f),
+                        start = Offset(lx + lidW * (0.17f + i * 0.072f), ly + lidH + 14f),
+                        end = Offset(lx + lidW * (0.17f + i * 0.072f), ly + lidH + 22f),
+                        strokeWidth = 3.2f
                     )
                 }
                 // Luminous emblem circle
@@ -199,7 +201,7 @@ fun InteractiveLaptop3D(
                     center = Offset(cx, ly + lidH * 0.46f)
                 )
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = Color.White.copy(alpha = 0.88f),
                     radius = lidH * 0.05f,
                     center = Offset(cx, ly + lidH * 0.46f)
                 )
@@ -208,7 +210,7 @@ fun InteractiveLaptop3D(
                 val screenW = w * 0.66f
                 val screenH = h * 0.52f
                 val sx = cx - screenW / 2f
-                val sy = h * 0.12f
+                val sy = h * 0.10f
 
                 // Outer lid bevel
                 drawRoundRect(
@@ -243,32 +245,52 @@ fun InteractiveLaptop3D(
                     lineTo(sx + screenW * 0.06f, sy + screenH - 14f)
                     close()
                 }
-                drawPath(sheenPath, color = Color.White.copy(alpha = 0.16f))
+                drawPath(sheenPath, color = Color.White.copy(alpha = 0.18f))
                 // Mini camera notch dot
                 drawCircle(Color(0xFF38BDF8), radius = 3.5f, center = Offset(cx, sy + 8f))
 
+                // Twin precision hinge barrels
+                drawRoundRect(
+                    color = Color(0xFF1E293B),
+                    topLeft = Offset(sx + screenW * 0.10f, sy + screenH + 1f),
+                    size = Size(screenW * 0.16f, 6f),
+                    cornerRadius = CornerRadius(4f)
+                )
+                drawRoundRect(
+                    color = Color(0xFF1E293B),
+                    topLeft = Offset(sx + screenW * 0.74f, sy + screenH + 1f),
+                    size = Size(screenW * 0.16f, 6f),
+                    cornerRadius = CornerRadius(4f)
+                )
+
                 // Lower keyboard deck (trapezoid 3D perspective)
-                val deckTopY = sy + screenH + 4f
-                val deckBotY = deckTopY + h * 0.20f
+                val deckTopY = sy + screenH + 5f
+                val deckBotY = deckTopY + h * 0.21f
                 val deckPath = Path().apply {
                     moveTo(sx - 8f, deckTopY)
                     lineTo(sx + screenW + 8f, deckTopY)
-                    lineTo(sx + screenW + w * 0.10f, deckBotY)
-                    lineTo(sx - w * 0.10f, deckBotY)
+                    lineTo(sx + screenW + w * 0.105f, deckBotY)
+                    lineTo(sx - w * 0.105f, deckBotY)
                     close()
                 }
                 drawPath(
                     path = deckPath,
                     brush = Brush.verticalGradient(listOf(deckColor, Color.White, lidColor))
                 )
-                // Front metallic lip
+                // Front metallic lip + RGB underglow strip
                 drawRoundRect(
                     brush = Brush.horizontalGradient(listOf(lidColor, Color.White, lidColor)),
-                    topLeft = Offset(sx - w * 0.10f, deckBotY - 2f),
-                    size = Size(screenW + w * 0.20f, h * 0.036f),
+                    topLeft = Offset(sx - w * 0.105f, deckBotY - 2f),
+                    size = Size(screenW + w * 0.21f, h * 0.038f),
                     cornerRadius = CornerRadius(10f)
                 )
-                // Keyboard rows
+                drawLine(
+                    brush = Brush.horizontalGradient(listOf(Color.Transparent, accentColor, NeonCyan, Color.Transparent)),
+                    start = Offset(sx, deckBotY + h * 0.034f),
+                    end = Offset(sx + screenW, deckBotY + h * 0.034f),
+                    strokeWidth = 3f
+                )
+                // Backlit keyboard rows
                 for (r in 0..2) {
                     val rowT = (r + 1) / 4.8f
                     val rowY = deckTopY + (deckBotY - deckTopY) * rowT
@@ -279,45 +301,57 @@ fun InteractiveLaptop3D(
                     val startX = sx + rowInset + 6f
                     for (c in 0 until cols) {
                         drawRoundRect(
-                            color = Color(0xFF1E293B).copy(alpha = 0.85f),
+                            color = Color(0xFF1E293B).copy(alpha = 0.88f),
                             topLeft = Offset(startX + c * (kw + 4f), rowY),
-                            size = Size(kw, h * 0.022f),
+                            size = Size(kw, h * 0.023f),
                             cornerRadius = CornerRadius(3f)
+                        )
+                        drawLine(
+                            color = accentColor.copy(alpha = 0.40f),
+                            start = Offset(startX + c * (kw + 4f) + 2f, rowY + h * 0.021f),
+                            end = Offset(startX + c * (kw + 4f) + kw - 2f, rowY + h * 0.021f),
+                            strokeWidth = 1.4f
                         )
                     }
                 }
-                // Trackpad
+                // Precision glass trackpad
                 drawRoundRect(
                     color = Color(0xFF94A3B8).copy(alpha = 0.45f),
-                    topLeft = Offset(cx - w * 0.11f, deckBotY - h * 0.055f),
-                    size = Size(w * 0.22f, h * 0.042f),
+                    topLeft = Offset(cx - w * 0.115f, deckBotY - h * 0.056f),
+                    size = Size(w * 0.23f, h * 0.044f),
                     cornerRadius = CornerRadius(6f)
+                )
+                drawRoundRect(
+                    color = accentColor.copy(alpha = 0.35f),
+                    topLeft = Offset(cx - w * 0.115f, deckBotY - h * 0.056f),
+                    size = Size(w * 0.23f, h * 0.044f),
+                    cornerRadius = CornerRadius(6f),
+                    style = Stroke(width = 1.5f)
                 )
             }
 
-            // Interactive Problem Hotspot Highlight!
+            // Interactive Problem Hotspot Highlight
             if (highlightedProblem != null) {
                 val (hx, hy, hotColor) = when (highlightedProblem) {
-                    LaptopProblemKind.BROKEN_SCREEN -> Triple(cx, h * 0.36f, ElectricBlue)
-                    LaptopProblemKind.KEYBOARD -> Triple(cx, h * 0.72f, PurpleAccent)
-                    LaptopProblemKind.BATTERY -> Triple(w * 0.30f, h * 0.76f, EmeraldSuccess)
-                    LaptopProblemKind.NOT_STARTING -> Triple(w * 0.74f, h * 0.67f, VibrantOrange)
-                    LaptopProblemKind.HEATING -> Triple(cx, h * 0.64f, VibrantOrange)
-                    LaptopProblemKind.SLOW -> Triple(w * 0.62f, h * 0.72f, NeonCyan)
-                    LaptopProblemKind.BLUE_SCREEN -> Triple(cx, h * 0.38f, ElectricBlue)
-                    LaptopProblemKind.WIFI -> Triple(w * 0.68f, h * 0.22f, NeonCyan)
-                    LaptopProblemKind.SOUND -> Triple(w * 0.24f, h * 0.69f, SoftPink)
-                    LaptopProblemKind.MOTHERBOARD -> Triple(cx, h * 0.70f, SoftPink)
+                    LaptopProblemKind.BROKEN_SCREEN -> Triple(cx, h * 0.34f, ElectricBlue)
+                    LaptopProblemKind.KEYBOARD -> Triple(cx, h * 0.71f, PurpleAccent)
+                    LaptopProblemKind.BATTERY -> Triple(w * 0.30f, h * 0.75f, EmeraldSuccess)
+                    LaptopProblemKind.NOT_STARTING -> Triple(w * 0.74f, h * 0.66f, VibrantOrange)
+                    LaptopProblemKind.HEATING -> Triple(cx, h * 0.63f, VibrantOrange)
+                    LaptopProblemKind.SLOW -> Triple(w * 0.62f, h * 0.71f, NeonCyan)
+                    LaptopProblemKind.BLUE_SCREEN -> Triple(cx, h * 0.36f, ElectricBlue)
+                    LaptopProblemKind.WIFI -> Triple(w * 0.68f, h * 0.21f, NeonCyan)
+                    LaptopProblemKind.SOUND -> Triple(w * 0.24f, h * 0.68f, SoftPink)
+                    LaptopProblemKind.MOTHERBOARD -> Triple(cx, h * 0.69f, SoftPink)
                 }
 
-                // Pulsing sonar rings
                 drawCircle(
-                    color = hotColor.copy(alpha = 0.38f * (1f - pulse)),
-                    radius = w * (0.06f + 0.07f * pulse),
+                    color = hotColor.copy(alpha = 0.42f * (1f - pulse)),
+                    radius = w * (0.06f + 0.075f * pulse),
                     center = Offset(hx, hy)
                 )
                 drawCircle(
-                    color = hotColor.copy(alpha = 0.25f),
+                    color = hotColor.copy(alpha = 0.28f),
                     radius = w * 0.065f,
                     center = Offset(hx, hy)
                 )

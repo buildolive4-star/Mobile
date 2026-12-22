@@ -57,7 +57,8 @@ fun drawableForLaptopService(kind: LaptopServiceKind): Int = when (kind) {
 }
 
 /**
- * Photorealistic 3D studio hardware image container for all 12 laptop repair services.
+ * Photorealistic 3D studio hardware image container for all laptop repair services.
+ * Uses Admin-uploaded ImgBB URL when provided, falling back cleanly to bundled studio artwork.
  */
 @Composable
 fun LaptopServiceArtwork3D(
@@ -65,7 +66,8 @@ fun LaptopServiceArtwork3D(
     primaryColor: Color,
     secondaryColor: Color,
     modifier: Modifier = Modifier,
-    size: Dp = 56.dp
+    size: Dp = 56.dp,
+    imageUrl: String = ""
 ) {
     val shape = RoundedCornerShape(size * 0.24f)
     Box(
@@ -77,12 +79,21 @@ fun LaptopServiceArtwork3D(
             .border(1.dp, Color.White.copy(alpha = 0.85f), shape),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(drawableForLaptopService(kind)),
-            contentDescription = kind.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
+        if (imageUrl.isNotBlank()) {
+            coil.compose.AsyncImage(
+                model = imageUrl,
+                contentDescription = kind.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Image(
+                painter = painterResource(drawableForLaptopService(kind)),
+                contentDescription = kind.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

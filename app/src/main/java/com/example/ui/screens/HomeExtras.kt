@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.model.LaptopService
 import com.example.model.OfferItem
 import com.example.model.QuickActionItem
@@ -180,12 +181,21 @@ fun LaptopServiceGridCard(
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFF4F6FA))
             ) {
-                Image(
-                    painter = painterResource(drawableForLaptopService(service.kind)),
-                    contentDescription = service.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (service.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = service.imageUrl,
+                        contentDescription = service.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(drawableForLaptopService(service.kind)),
+                        contentDescription = service.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 Surface(
                     color = Color.White.copy(alpha = 0.94f),
                     shape = RoundedCornerShape(50),
@@ -386,7 +396,18 @@ fun OfferMiniCarouselCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
-                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(16.dp))
+                    if (offer.imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = offer.imageUrl,
+                            contentDescription = offer.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    } else {
+                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(16.dp))
+                    }
                 }
                 Text(
                     text = offer.title,
@@ -428,10 +449,10 @@ private data class TrustBadge(val title: String, val subtitle: String, val icon:
 @Composable
 fun TrustGrid(modifier: Modifier = Modifier) {
     val badges = listOf(
-        TrustBadge("Verified Engineers", "Background-checked", Icons.Rounded.VerifiedUser, ElectricBlue),
+        TrustBadge("Verified Engineers", "Assigned by Admin", Icons.Rounded.VerifiedUser, ElectricBlue),
         TrustBadge("OEM Parts", "Serial-verified spares", Icons.Rounded.Memory, PurpleAccent),
-        TrustBadge("45-Min Arrival", "Doorstep ESD kit", Icons.Rounded.LocalShipping, VibrantOrange),
-        TrustBadge("24-Mo Warranty", "Digital service cover", Icons.Rounded.Shield, EmeraldSuccess)
+        TrustBadge("Doorstep Service", "Home or office ESD kit", Icons.Rounded.LocalShipping, VibrantOrange),
+        TrustBadge("Service Warranty", "Digital warranty cover", Icons.Rounded.Shield, EmeraldSuccess)
     )
     val rows = badges.chunked(2)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -31,7 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +43,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.AruGoogleAuthScreen
+import com.example.auth.firebaseAuthUserFlow
+import com.example.auth.signOutUser
+import com.example.data.AruFirestoreRepository
 import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
@@ -62,6 +72,11 @@ import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.FixoraTheme
 import com.example.ui.theme.PremiumWhite
 import com.example.viewmodel.FixoraViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,21 +87,68 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             FixoraTheme {
-                FixoraApp()
+                AruRootHost()
             }
         }
     }
 }
 
 @Composable
-fun FixoraApp(vm: FixoraViewModel = viewModel()) {
+fun AruRootHost() {
+    var showSplash by remember { mutableStateOf(true) }
+    val authUser by remember { firebaseAuthUserFlow() }
+        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        FixoraAmbientCanvas(
+            glowIntensity = if (showSplash) 1.15f else 0.78f,
+            showParticles = showSplash
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+        ) {
+            if (showSplash) {
+                SplashScreen(onFinished = { showSplash = false })
+            } else if (authUser == null) {
+                AruGoogleAuthScreen()
+            } else {
+                val signedInUser = authUser!!
+                key(signedInUser.uid) {
+                    FixoraApp(user = signedInUser)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FixoraApp(user: FirebaseUser) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repo = remember(user.uid) {
+        val db = FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+        AruFirestoreRepository(db, Firebase.auth)
+    }
+    val vm: FixoraViewModel = viewModel(
+        key = user.uid,
+        factory = viewModelFactory {
+            initializer {
+                FixoraViewModel(
+                    appContext = context.applicationContext,
+                    repo = repo,
+                    uid = user.uid,
+                    initialDisplayName = user.displayName,
+                    initialEmail = user.email,
+                    initialPhotoUrl = user.photoUrl?.toString()
+                )
+            }
+        }
+    )
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-
-    LaunchedEffect(Unit) {
-        vm.bindSync(context)
-    }
 
     LaunchedEffect(state.snackbarMessage) {
         val msg = state.snackbarMessage
@@ -97,99 +159,92 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
     }
 
     val destination = state.currentDestination
-    val isSplash = destination is FixoraDestination.Splash
     val showBottomBar = destination is FixoraDestination.MainShell
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Airy light-lavender animated studio ambient canvas
-        FixoraAmbientCanvas(
-            glowIntensity = if (isSplash) 1.15f else 0.78f,
-            showParticles = isSplash
-        )
+        AnimatedContent(
+            targetState = destination,
+            transitionSpec = {
+                val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
+                if (isTabSwitch) {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                } else {
+                    (slideInHorizontally(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
+                        (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(150)))
+                }
+            },
+            label = "fixora_nav"
+        ) { dest ->
+            when (dest) {
+                FixoraDestination.Splash -> {
+                    SplashScreen(onFinished = vm::finishSplash)
+                }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars)
-        ) {
-            AnimatedContent(
-                targetState = destination,
-                transitionSpec = {
-                    val isFromSplash = initialState is FixoraDestination.Splash
-                    val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
-                    when {
-                        isFromSplash -> (scaleIn(tween(260), initialScale = 0.94f) + fadeIn(tween(220))) togetherWith fadeOut(tween(150))
-                        isTabSwitch -> fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                        else -> (slideInHorizontally(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
-                            (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(150)))
+                is FixoraDestination.MainShell -> {
+                    when (dest.tab) {
+                        FixoraTab.HOME -> HomeScreen(
+                            state = state,
+                            onSelectLocation = vm::setLocation,
+                            onMarkNotificationsRead = vm::markAllNotificationsRead,
+                            onSearchChange = vm::setSearchQuery,
+                            onOpenServices = { vm.selectTab(FixoraTab.SERVICES) },
+                            onOpenBrands = { vm.navigateTo(FixoraDestination.LaptopBrands) },
+                            onOpenBrandModels = vm::openBrandModels,
+                            onOpenDiagnosis = { vm.openDiagnosis() },
+                            onOpenBooking = { srvId -> vm.openBooking(serviceId = srvId) },
+                            onQuickAction = vm::openBookingForQuickAction,
+                            onOpenTechnicians = { vm.openTechnicians() },
+                            onOpenSupport = vm::openSupport,
+                            onOpenOffers = { vm.selectTab(FixoraTab.OFFERS) },
+                            onOpenProfile = { vm.selectTab(FixoraTab.PROFILE) },
+                            onApplyOffer = { off ->
+                                vm.applyCoupon(off.code)
+                                vm.openBooking()
+                            },
+                            onOpenActiveTracking = vm::openLiveTracking
+                        )
+
+                        FixoraTab.SERVICES -> ServicesScreen(
+                            state = state,
+                            onSearchChange = vm::setSearchQuery,
+                            onSelectCategory = vm::setServiceCategory,
+                            onOpenDiagnosis = { vm.openDiagnosis() },
+                            onBookService = { srvId -> vm.openBooking(serviceId = srvId) }
+                        )
+
+                        FixoraTab.BOOKINGS -> BookingsScreen(
+                            state = state,
+                            onSelectFilter = vm::setBookingFilter,
+                            onTrackRepair = vm::openLiveTracking,
+                            onCancelBooking = vm::cancelBooking,
+                            onBookNew = { vm.openBooking() }
+                        )
+
+                        FixoraTab.OFFERS -> OffersScreen(
+                            state = state,
+                            onApplyOffer = { off ->
+                                vm.applyCoupon(off.code)
+                                vm.openBooking()
+                            },
+                            onTogglePrime = vm::togglePrime
+                        )
+
+                        FixoraTab.PROFILE -> ProfileScreen(
+                            state = state,
+                            onOpenSavedLaptop = vm::openModelDetail,
+                            onOpenSupport = vm::openSupport,
+                            onOpenBookings = { vm.selectTab(FixoraTab.BOOKINGS) },
+                            onOpenTechnicians = { vm.openTechnicians() },
+                            onSaveAddress = vm::saveUserAddress,
+                            onTogglePush = vm::togglePushNotifications,
+                            onToggleEta = vm::toggleLiveEtaAlerts,
+                            onToggleWarrantySync = vm::toggleAutoWarrantySync,
+                            onSignOut = {
+                                scope.launch { signOutUser(context) }
+                            }
+                        )
                     }
-                },
-                label = "fixora_nav"
-            ) { dest ->
-                when (dest) {
-                    FixoraDestination.Splash -> {
-                        SplashScreen(onFinished = vm::finishSplash)
-                    }
-
-                    is FixoraDestination.MainShell -> {
-                        when (dest.tab) {
-                            FixoraTab.HOME -> HomeScreen(
-                                state = state,
-                                onSelectLocation = vm::setLocation,
-                                onMarkNotificationsRead = vm::markAllNotificationsRead,
-                                onSearchChange = vm::setSearchQuery,
-                                onOpenServices = { vm.selectTab(FixoraTab.SERVICES) },
-                                onOpenBrands = { vm.navigateTo(FixoraDestination.LaptopBrands) },
-                                onOpenBrandModels = vm::openBrandModels,
-                                onOpenDiagnosis = { vm.openDiagnosis() },
-                                onOpenBooking = { srvId -> vm.openBooking(serviceId = srvId) },
-                                onOpenTechnicians = { vm.openTechnicians() },
-                                onOpenSupport = vm::openSupport,
-                                onOpenOffers = { vm.selectTab(FixoraTab.OFFERS) },
-                                onOpenProfile = { vm.selectTab(FixoraTab.PROFILE) },
-                                onApplyOffer = { off -> vm.applyCoupon(off.code) },
-                                onOpenActiveTracking = vm::openLiveTracking
-                            )
-
-                            FixoraTab.SERVICES -> ServicesScreen(
-                                state = state,
-                                onSearchChange = vm::setSearchQuery,
-                                onSelectCategory = vm::setServiceCategory,
-                                onOpenDiagnosis = { vm.openDiagnosis() },
-                                onBookService = { srvId -> vm.openBooking(serviceId = srvId) }
-                            )
-
-                            FixoraTab.BOOKINGS -> BookingsScreen(
-                                state = state,
-                                onSelectFilter = vm::setBookingFilter,
-                                onTrackRepair = vm::openLiveTracking,
-                                onCancelBooking = vm::cancelBooking,
-                                onBookNew = { vm.openBooking() }
-                            )
-
-                            FixoraTab.OFFERS -> OffersScreen(
-                                state = state,
-                                onApplyOffer = { off ->
-                                    vm.applyCoupon(off.code)
-                                    vm.openBooking()
-                                },
-                                onRedeemPoints = vm::redeemPoints,
-                                onTogglePrime = vm::togglePrime,
-                                onCopyReferral = { vm.showMessage("Referral code FIXAARAV copied!") }
-                            )
-
-                            FixoraTab.PROFILE -> ProfileScreen(
-                                state = state,
-                                onOpenSavedLaptop = vm::openModelDetail,
-                                onOpenSupport = vm::openSupport,
-                                onOpenBookings = { vm.selectTab(FixoraTab.BOOKINGS) },
-                                onOpenTechnicians = { vm.openTechnicians() },
-                                onTogglePush = vm::togglePushNotifications,
-                                onToggleEta = vm::toggleLiveEtaAlerts,
-                                onToggleWarrantySync = vm::toggleAutoWarrantySync
-                            )
-                        }
-                    }
+                }
 
                     FixoraDestination.LaptopBrands -> LaptopBrandsScreen(
                         state = state,
@@ -218,8 +273,8 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                         state = state,
                         onBack = vm::navigateBack,
                         onSelectProblem = vm::selectProblem,
-                        onBookFix = { srvId, note ->
-                            vm.openBooking(serviceId = srvId, modelId = dest.modelId, note = note)
+                        onBookFix = { kind, note ->
+                            vm.openBookingForServiceKind(kind = kind, note = note)
                         }
                     )
 
@@ -229,11 +284,12 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                         onBack = vm::navigateBack,
                         onSelectService = vm::updateDraftService,
                         onSelectModel = vm::updateDraftModel,
+                        onCustomLaptopChange = vm::updateDraftCustomLaptopName,
                         onDescriptionChange = vm::updateDraftDescription,
                         onPhotosPicked = vm::addDraftPhotos,
                         onRemovePhoto = vm::removeDraftPhoto,
                         onSelectFulfillment = vm::updateDraftFulfillment,
-                        onSelectAddress = vm::updateDraftAddress,
+                        onAddressChange = vm::updateDraftAddressText,
                         onSelectDate = vm::updateDraftDate,
                         onSelectSlot = vm::updateDraftSlot,
                         onProceedToPayment = vm::proceedToPayment
@@ -267,11 +323,11 @@ fun FixoraApp(vm: FixoraViewModel = viewModel()) {
                         state = state,
                         onBack = vm::navigateBack,
                         onSendChat = vm::sendChatMessage,
-                        onSubmitComplaint = vm::submitComplaint
+                        onSubmitComplaint = vm::submitComplaint,
+                        onShowMessage = vm::showMessage
                     )
                 }
             }
-        }
 
         // Persistent floating bottom nav across main tabs
         if (showBottomBar) {

@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.components.FixoraTopBar
 import com.example.ui.components.GlassCard
@@ -82,6 +83,17 @@ fun TechnicianProfileScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (state.technicians.isEmpty()) {
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Text("No engineers added yet", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            Spacer(Modifier.height(4.dp))
+                            Text("Verified technicians added by ARU Admin appear here immediately.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                        }
+                    }
+                }
+            }
             items(state.technicians, key = { it.id }) { tech ->
                 val isHighlighted = tech.id == selectedTechId
                 GlassCard(
@@ -110,12 +122,21 @@ fun TechnicianProfileScreen(
                                     .clip(RoundedCornerShape(18.dp))
                                     .border(2.dp, Brush.linearGradient(listOf(tech.accentStart, tech.accentEnd)), RoundedCornerShape(18.dp))
                             ) {
-                                Image(
-                                    painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
-                                    contentDescription = tech.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                if (tech.imageUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = tech.imageUrl,
+                                        contentDescription = tech.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Image(
+                                        painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
+                                        contentDescription = tech.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -166,30 +187,32 @@ fun TechnicianProfileScreen(
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Surface(
-                                    color = tech.accentStart.copy(alpha = 0.12f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, tech.accentStart.copy(alpha = 0.35f)),
-                                    modifier = Modifier
-                                        .height(44.dp)
-                                        .testTag("tech_call_${tech.id}")
-                                        .clickable {
-                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
-                                            runCatching { context.startActivity(intent) }
-                                        }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                if (tech.phone.isNotBlank()) {
+                                    Surface(
+                                        color = tech.accentStart.copy(alpha = 0.12f),
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, tech.accentStart.copy(alpha = 0.35f)),
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .testTag("tech_call_${tech.id}")
+                                            .clickable {
+                                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
+                                                runCatching { context.startActivity(intent) }
+                                            }
                                     ) {
-                                        Icon(Icons.Rounded.Call, contentDescription = "Call ${tech.name}", tint = tech.accentStart, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = tech.accentStart, fontWeight = FontWeight.Bold))
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Rounded.Call, contentDescription = "Call ${tech.name}", tint = tech.accentStart, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = tech.accentStart, fontWeight = FontWeight.Bold))
+                                        }
                                     }
                                 }
                                 Box(
                                     modifier = Modifier
-                                        .height(44.dp)
+                                        .height(48.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(Brush.linearGradient(listOf(tech.accentStart, tech.accentEnd)))
                                         .clickable(onClick = onBookWithTech)

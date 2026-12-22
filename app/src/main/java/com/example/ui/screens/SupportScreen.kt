@@ -23,9 +23,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.ReportProblem
@@ -73,7 +73,8 @@ fun SupportScreen(
     state: FixoraUiState,
     onBack: () -> Unit,
     onSendChat: (String) -> Unit,
-    onSubmitComplaint: (String) -> Unit
+    onSubmitComplaint: (String) -> Unit,
+    onShowMessage: (String) -> Unit
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -96,23 +97,30 @@ fun SupportScreen(
             // Instant Support Actions
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val waDigits = state.whatsappNumber.filter { it.isDigit() }
+                    val callDigits = state.supportPhone.trim()
                     Surface(
                         modifier = Modifier
                             .weight(1f)
                             .testTag("support_whatsapp_button")
                             .clickable {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/919820112233?text=Hi%20AUR%20Support"))
-                                runCatching { context.startActivity(intent) }
+                                if (waDigits.isNotBlank()) {
+                                    val msg = Uri.encode("Hi ${state.storeName.ifBlank { "ARU" }} Support")
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waDigits?text=$msg"))
+                                    runCatching { context.startActivity(intent) }
+                                } else {
+                                    onShowMessage("WhatsApp number not added by Admin yet")
+                                }
                             },
                         shape = RoundedCornerShape(16.dp),
-                        color = EmeraldSuccess
+                        color = if (waDigits.isNotBlank()) EmeraldSuccess else SlateMuted
                     ) {
                         Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = "WhatsApp support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Column {
                                 Text("WhatsApp", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
-                                Text("Instant reply", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                                Text(if (waDigits.isNotBlank()) "Direct chat" else "Not set yet", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
                             }
                         }
                     }
@@ -121,18 +129,22 @@ fun SupportScreen(
                             .weight(1f)
                             .testTag("support_call_button")
                             .clickable {
-                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+919820112233"))
-                                runCatching { context.startActivity(intent) }
+                                if (callDigits.isNotBlank()) {
+                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$callDigits"))
+                                    runCatching { context.startActivity(intent) }
+                                } else {
+                                    onShowMessage("Support phone not added by Admin yet")
+                                }
                             },
                         shape = RoundedCornerShape(16.dp),
-                        color = ElectricBlue
+                        color = if (callDigits.isNotBlank()) ElectricBlue else SlateMuted
                     ) {
                         Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Call, contentDescription = "Call support", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Column {
                                 Text("Call Expert", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
-                                Text("24×7 Toll-free", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
+                                Text(if (callDigits.isNotBlank()) callDigits else "Not set yet", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
                             }
                         }
                     }

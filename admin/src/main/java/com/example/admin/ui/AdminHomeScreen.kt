@@ -36,29 +36,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Navigation
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,16 +65,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.admin.R
 import com.example.admin.model.AdminBooking
-import com.example.admin.model.AdminSeed
+import com.example.admin.model.AdminBrand
+import com.example.admin.model.AdminCoAdminInvite
+import com.example.admin.model.AdminMemberRecord
+import com.example.admin.model.AdminModel
+import com.example.admin.model.AdminOffer
+import com.example.admin.model.AdminService
+import com.example.admin.model.AdminStorefrontConfig
 import com.example.admin.model.AdminTab
+import com.example.admin.model.AdminTechnician
 import com.example.admin.model.AdminUiState
+import com.example.admin.model.CatalogSection
 import com.example.admin.theme.AdminCard
 import com.example.admin.theme.CoralAlert
 import com.example.admin.theme.ElectricBlue
@@ -97,20 +100,37 @@ import com.example.admin.theme.VibrantOrange
 fun AdminHomeScreen(
     state: AdminUiState,
     onSelectTab: (AdminTab) -> Unit,
+    onSelectCatalogSection: (CatalogSection) -> Unit,
     onRefreshSync: () -> Unit,
     onOpenUserApp: () -> Unit,
+    onSignOut: () -> Unit,
     onFilterOrders: (String) -> Unit,
     onAssignTech: (String, String) -> Unit,
     onAdvanceOrder: (String) -> Unit,
     onCancelOrder: (String) -> Unit,
     onSelectTech: (String) -> Unit,
     onMoveTech: (String) -> Unit,
+    onSaveTech: (AdminTechnician) -> Unit,
+    onDeleteTech: (String) -> Unit,
     onToggleTech: (String) -> Unit,
+    onSaveService: (AdminService) -> Unit,
+    onDeleteService: (String) -> Unit,
     onAdjustPrice: (String, Int) -> Unit,
     onToggleService: (String) -> Unit,
+    onSaveBrand: (AdminBrand) -> Unit,
+    onDeleteBrand: (String) -> Unit,
+    onSaveModel: (AdminModel) -> Unit,
+    onDeleteModel: (String) -> Unit,
+    onSaveOffer: (AdminOffer) -> Unit,
+    onDeleteOffer: (String) -> Unit,
     onToggleOffer: (String) -> Unit,
     onReplyChat: (String) -> Unit,
-    onResolveComplaint: (String) -> Unit
+    onResolveComplaint: (String) -> Unit,
+    onSaveStorefront: (AdminStorefrontConfig) -> Unit,
+    onCreateCoAdminInvite: (String, String) -> Unit,
+    onToggleInviteActive: (AdminCoAdminInvite) -> Unit,
+    onDeleteInvite: (String) -> Unit,
+    onSetCoAdminActive: (AdminMemberRecord, Boolean) -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -119,7 +139,6 @@ fun AdminHomeScreen(
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Bar
             Surface(color = PureWhite, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -140,22 +159,35 @@ fun AdminHomeScreen(
                         )
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("ARU Admin", style = MaterialTheme.typography.titleMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("ARU Admin", style = MaterialTheme.typography.titleMedium)
+                                Surface(
+                                    color = if (state.isSuperAdmin) Color(0xFFEEF2FF) else Color(0xFFF3E8FF),
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(
+                                        text = if (state.isSuperAdmin) "SUPER ADMIN" else "CO-ADMIN",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = if (state.isSuperAdmin) ElectricBlue else PurpleAccent,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.sp
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(if (state.isConnectedToUserApp) EmeraldSuccess else VibrantOrange)
-                                )
+                                val dotColor = if (state.isConnectedToUserApp) EmeraldSuccess else VibrantOrange
+                                val statusText = if (state.isConnectedToUserApp) {
+                                    if (state.isSuperAdmin) "Live • ${state.adminEmail}" else "Live • ${state.adminDisplayName}"
+                                } else {
+                                    "Syncing Firebase..."
+                                }
+                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(dotColor))
                                 Spacer(Modifier.width(5.dp))
                                 Text(
-                                    if (state.isConnectedToUserApp) "Synced Live with ARU User" else "Local Mode • Install ARU User",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = if (state.isConnectedToUserApp) EmeraldSuccess else VibrantOrange,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 10.sp
-                                    ),
+                                    statusText,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = dotColor, fontWeight = FontWeight.SemiBold, fontSize = 10.sp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -171,6 +203,7 @@ fun AdminHomeScreen(
                         color = Color(0xFFEEF2FF),
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("open_user_app_button"),
                         onClick = onOpenUserApp
                     ) {
                         Row(modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -179,6 +212,21 @@ fun AdminHomeScreen(
                             Text("ARU User", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
                         }
                     }
+                }
+            }
+
+            state.connectionError?.let { err ->
+                Surface(
+                    color = CoralAlert.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, CoralAlert.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.labelSmall.copy(color = CoralAlert, fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
                 }
             }
 
@@ -195,16 +243,43 @@ fun AdminHomeScreen(
                         onSelectTab(AdminTab.MAP)
                     }
                     AdminTab.MAP -> MapTab(state, onSelectTech, onMoveTech, onAdvanceOrder)
-                    AdminTab.CATALOG -> CatalogTab(state, onAdjustPrice, onToggleService, onToggleOffer, onReplyChat, onResolveComplaint)
-                    AdminTab.TEAM -> TeamTab(state, onToggleTech) { techId ->
-                        onSelectTech(techId)
-                        onSelectTab(AdminTab.MAP)
-                    }
+                    AdminTab.CATALOG -> CatalogTab(
+                        state = state,
+                        onSelectSection = onSelectCatalogSection,
+                        onSaveService = onSaveService,
+                        onDeleteService = onDeleteService,
+                        onAdjustPrice = onAdjustPrice,
+                        onToggleService = onToggleService,
+                        onSaveBrand = onSaveBrand,
+                        onDeleteBrand = onDeleteBrand,
+                        onSaveModel = onSaveModel,
+                        onDeleteModel = onDeleteModel,
+                        onSaveOffer = onSaveOffer,
+                        onDeleteOffer = onDeleteOffer,
+                        onToggleOffer = onToggleOffer,
+                        onReplyChat = onReplyChat,
+                        onResolveComplaint = onResolveComplaint,
+                        onSaveStorefront = onSaveStorefront
+                    )
+                    AdminTab.TEAM -> TeamTab(
+                        state = state,
+                        onSaveTech = onSaveTech,
+                        onDeleteTech = onDeleteTech,
+                        onToggleTech = onToggleTech,
+                        onLocateTech = { techId ->
+                            onSelectTech(techId)
+                            onSelectTab(AdminTab.MAP)
+                        },
+                        onCreateCoAdminInvite = onCreateCoAdminInvite,
+                        onToggleInviteActive = onToggleInviteActive,
+                        onDeleteInvite = onDeleteInvite,
+                        onSetCoAdminActive = onSetCoAdminActive,
+                        onSignOut = onSignOut
+                    )
                 }
             }
         }
 
-        // Frosted White 5-Tab Bottom Navigation Bar
         Surface(
             color = PureWhite.copy(alpha = 0.97f),
             shape = RoundedCornerShape(28.dp),
@@ -217,16 +292,14 @@ fun AdminHomeScreen(
                 .fillMaxWidth()
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 AdminTab.entries.forEach { tab ->
                     val selected = tab == state.tab
                     val icon = when (tab) {
                         AdminTab.DASHBOARD -> Icons.Rounded.Dashboard
-                        AdminTab.ORDERS -> Icons.Rounded.ReceiptLong
+                        AdminTab.ORDERS -> Icons.AutoMirrored.Rounded.ReceiptLong
                         AdminTab.MAP -> Icons.Rounded.Map
                         AdminTab.CATALOG -> Icons.Rounded.Storefront
                         AdminTab.TEAM -> Icons.Rounded.Groups
@@ -277,63 +350,54 @@ private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, o
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard("Revenue Today", "₹${state.todayRevenue}", "Active + Completed", ElectricBlue, Modifier.weight(1f))
+                KpiCard("Live Order Value", "₹${state.todayRevenue}", "Active + Completed", ElectricBlue, Modifier.weight(1f))
                 KpiCard("Pending Orders", "${state.pendingCount}", "Tap to manage", VibrantOrange, Modifier.weight(1f)) { onSelectTab(AdminTab.ORDERS) }
             }
         }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KpiCard("Active Repairs", "${state.activeCount}", "Track live map", EmeraldSuccess, Modifier.weight(1f)) { onSelectTab(AdminTab.MAP) }
-                KpiCard("Online Techs", "${state.onlineTechsCount}/${state.technicians.size}", "Available", PurpleAccent, Modifier.weight(1f)) { onSelectTab(AdminTab.TEAM) }
+                KpiCard("Online Engineers", "${state.onlineTechsCount}/${state.technicians.size}", "Team roster", PurpleAccent, Modifier.weight(1f)) { onSelectTab(AdminTab.TEAM) }
             }
         }
         item {
+            val statusBars = listOf(
+                Triple("Pending", state.pendingCount.toFloat(), VibrantOrange),
+                Triple("Active", state.activeCount.toFloat(), ElectricBlue),
+                Triple("Done", state.completedCount.toFloat(), EmeraldSuccess),
+                Triple("Cancelled", state.cancelledCount.toFloat(), CoralAlert)
+            )
+            val maxV = (statusBars.maxOfOrNull { it.second } ?: 1f).coerceAtLeast(1f)
             AdminCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text("Weekly Revenue", style = MaterialTheme.typography.titleSmall)
-                            Text("₹1,55,800 total • +18% vs last wk", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.SemiBold))
+                            Text("Live Order Breakdown", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (state.bookings.isEmpty()) "No orders yet — waiting for live bookings" else "${state.bookings.size} live bookings • ₹${state.todayRevenue}",
+                                style = MaterialTheme.typography.labelSmall.copy(color = if (state.bookings.isEmpty()) SlateMuted else EmeraldSuccess, fontWeight = FontWeight.SemiBold)
+                            )
                         }
                         Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(50)) {
                             Text("Live", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                         }
                     }
-                    val pts = AdminSeed.weeklyRevenue
-                    val maxV = pts.maxOf { it.second } * 1.15f
-                    Canvas(modifier = Modifier.fillMaxWidth().height(110.dp)) {
-                        val gap = 14.dp.toPx()
-                        val barW = (size.width - gap * (pts.size - 1)) / pts.size
-                        pts.forEachIndexed { idx, (_, v) ->
-                            val bh = size.height * (v / maxV).coerceIn(0.12f, 1f)
+                    Canvas(modifier = Modifier.fillMaxWidth().height(92.dp)) {
+                        val gap = 18.dp.toPx()
+                        val barW = (size.width - gap * (statusBars.size - 1)) / statusBars.size
+                        statusBars.forEachIndexed { idx, (_, value, barColor) ->
+                            val bh = if (value <= 0f) size.height * 0.08f else size.height * (value / maxV).coerceIn(0.18f, 1f)
                             drawRoundRect(
-                                color = if (idx == 5) ElectricBlue else Color(0xFFDCE7FF),
+                                color = if (value <= 0f) Color(0xFFE2E8F0) else barColor,
                                 topLeft = Offset(idx * (barW + gap), size.height - bh),
                                 size = Size(barW, bh),
-                                cornerRadius = CornerRadius(10f, 10f)
+                                cornerRadius = CornerRadius(12f, 12f)
                             )
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        pts.forEach { (d, _) -> Text(d, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted, fontSize = 10.sp)) }
-                    }
-                }
-            }
-        }
-        item { Text("Live Order Queue", style = MaterialTheme.typography.titleMedium) }
-        items(state.bookings.filter { it.status == "PENDING" || it.status == "ACTIVE" }.take(3), key = { it.bookingId }) { b ->
-            AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${b.bookingId} • ${b.status}", style = MaterialTheme.typography.labelSmall.copy(color = if (b.status == "PENDING") VibrantOrange else ElectricBlue, fontWeight = FontWeight.Bold))
-                        Text(b.laptopName, style = MaterialTheme.typography.titleSmall)
-                        Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.labelSmall)
-                    }
-                    Surface(color = ElectricBlue, shape = RoundedCornerShape(12.dp), onClick = { onAdvanceOrder(b.bookingId) }) {
-                        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (b.status == "PENDING") "Accept" else "Next", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
-                            Spacer(Modifier.width(3.dp))
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhite, modifier = Modifier.size(14.dp))
+                        statusBars.forEach { (label, value, _) ->
+                            Text("$label (${value.toInt()})", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted, fontSize = 10.sp))
                         }
                     }
                 }
@@ -341,15 +405,40 @@ private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, o
         }
         item {
             AdminCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Live Sync Activity", style = MaterialTheme.typography.titleSmall)
-                    state.logs.take(5).forEach { log ->
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(if (log.isAlert) VibrantOrange else ElectricBlue))
-                            Spacer(Modifier.width(8.dp))
-                            Text(log.message, style = MaterialTheme.typography.bodySmall.copy(color = InkDark), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(Modifier.width(6.dp))
-                            Text(log.time, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted, fontSize = 10.sp))
+                Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("Live Storefront Catalog", style = MaterialTheme.typography.titleSmall)
+                        Text("${state.brands.size} brands • ${state.models.size} models • ${state.services.size} services", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                    }
+                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(12.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onSelectTab(AdminTab.CATALOG) }) {
+                        Text("Manage", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+                    }
+                }
+            }
+        }
+        item { Text("Live Order Queue", style = MaterialTheme.typography.titleMedium) }
+        val openQueue = state.bookings.filter { it.status == "PENDING" || it.status == "ACTIVE" }.take(3)
+        if (openQueue.isEmpty()) {
+            item {
+                AdminCard(modifier = Modifier.fillMaxWidth()) {
+                    Text("No pending or active orders right now.", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted), modifier = Modifier.padding(14.dp))
+                }
+            }
+        } else {
+            items(openQueue, key = { it.bookingId }) { b ->
+                AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${b.bookingId} • ${b.status}", style = MaterialTheme.typography.labelSmall.copy(color = if (b.status == "PENDING") VibrantOrange else ElectricBlue, fontWeight = FontWeight.Bold))
+                            Text(b.laptopName, style = MaterialTheme.typography.titleSmall)
+                            Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Surface(color = ElectricBlue, shape = RoundedCornerShape(12.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onAdvanceOrder(b.bookingId) }) {
+                            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (b.status == "PENDING") "Accept" else "Next", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
+                                Spacer(Modifier.width(3.dp))
+                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhite, modifier = Modifier.size(14.dp))
+                            }
                         }
                     }
                 }
@@ -384,15 +473,26 @@ private fun OrdersTab(
                         color = if (sel) ElectricBlue else PureWhite,
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, if (sel) ElectricBlue else Color(0xFFE2E8F0)),
+                        modifier = Modifier.height(48.dp),
                         onClick = { onFilterOrders(f) }
                     ) {
-                        Text(f, style = MaterialTheme.typography.labelMedium.copy(color = if (sel) PureWhite else InkDark, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium), modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                            Text(f, style = MaterialTheme.typography.labelMedium.copy(color = if (sel) PureWhite else InkDark, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium))
+                        }
                     }
                 }
             }
         }
-        items(filtered, key = { it.bookingId }) { b ->
-            OrderCard(b, state, onAssignTech, onAdvanceOrder, onCancelOrder, onLocateTech)
+        if (filtered.isEmpty()) {
+            item {
+                AdminCard(modifier = Modifier.fillMaxWidth()) {
+                    Text("No orders in '${state.orderFilter}'. New customer bookings appear here in real time.", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted), modifier = Modifier.padding(16.dp))
+                }
+            }
+        } else {
+            items(filtered, key = { it.bookingId }) { b ->
+                OrderCard(b, state, onAssignTech, onAdvanceOrder, onCancelOrder, onLocateTech)
+            }
         }
     }
 }
@@ -422,43 +522,64 @@ private fun OrderCard(
                     Text(b.status, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp))
                 }
             }
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(b.laptopName, style = MaterialTheme.typography.titleMedium)
                 Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.bodySmall)
-                Text("${b.addressArea} • Tech: ${tech?.name ?: "Unassigned"}", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                Text("${b.addressArea}${if (b.addressText.isNotBlank()) " • ${b.addressText}" else ""}", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                Text("Engineer: ${tech?.name ?: "Unassigned"}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold))
+                if (b.problemNote.isNotBlank()) {
+                    Text("Issue: ${b.problemNote}", style = MaterialTheme.typography.labelSmall.copy(color = InkDark))
+                }
+            }
+            if (b.issueImageUrls.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(b.issueImageUrls) { imgUrl ->
+                        AsyncImage(
+                            model = imgUrl,
+                            contentDescription = "Customer laptop issue photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1F5F9))
+                        )
+                    }
+                }
             }
             if (showAssign) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(state.technicians, key = { it.id }) { t ->
-                        val active = t.id == b.technicianId
-                        Surface(
-                            color = if (active) ElectricBlue else Color(0xFFF1F5F9),
-                            shape = RoundedCornerShape(50),
-                            onClick = { onAssignTech(b.bookingId, t.id); showAssign = false }
-                        ) {
-                            Text(t.name.substringBefore(" "), style = MaterialTheme.typography.labelSmall.copy(color = if (active) PureWhite else InkDark, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                if (state.technicians.isEmpty()) {
+                    Text("Add an engineer in Team tab before assigning.", style = MaterialTheme.typography.labelSmall.copy(color = CoralAlert))
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(state.technicians, key = { it.id }) { t ->
+                            val active = t.id == b.technicianId
+                            Surface(
+                                color = if (active) ElectricBlue else Color(0xFFF1F5F9),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                onClick = { onAssignTech(b.bookingId, t.id); showAssign = false }
+                            ) {
+                                Text(t.name.substringBefore(" "), style = MaterialTheme.typography.labelSmall.copy(color = if (active) PureWhite else InkDark, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                            }
                         }
                     }
                 }
             }
             if (b.status == "PENDING" || b.status == "ACTIVE") {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(color = ElectricBlue, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(40.dp), onClick = { onAdvanceOrder(b.bookingId) }) {
+                    Surface(color = ElectricBlue, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(48.dp), onClick = { onAdvanceOrder(b.bookingId) }) {
                         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(if (b.status == "PENDING") "Accept" else "Advance", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
                         }
                     }
-                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(12.dp), modifier = Modifier.height(40.dp), onClick = { showAssign = !showAssign }) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(12.dp), modifier = Modifier.height(48.dp), onClick = { showAssign = !showAssign }) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
                             Text("Assign", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
                         }
                     }
-                    Surface(color = EmeraldSuccess.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(40.dp), onClick = { onLocateTech(b.technicianId) }) {
+                    Surface(color = EmeraldSuccess.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(48.dp), onClick = { onLocateTech(b.technicianId) }) {
                         Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Map, contentDescription = "Open on map", tint = EmeraldSuccess, modifier = Modifier.size(18.dp)) }
                     }
-                    Surface(color = CoralAlert.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(40.dp), onClick = { onCancelOrder(b.bookingId) }) {
+                    Surface(color = CoralAlert.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(48.dp), onClick = { onCancelOrder(b.bookingId) }) {
                         Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Cancel, contentDescription = "Cancel", tint = CoralAlert, modifier = Modifier.size(18.dp)) }
                     }
                 }
@@ -469,8 +590,8 @@ private fun OrderCard(
 
 @Composable
 private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTech: (String) -> Unit, onAdvanceOrder: (String) -> Unit) {
-    val tech = state.technicians.find { it.id == state.selectedTechId } ?: state.technicians.first()
-    val job = state.bookings.firstOrNull { it.technicianId == tech.id && (it.status == "ACTIVE" || it.status == "PENDING") }
+    val tech = state.technicians.find { it.id == state.selectedTechId } ?: state.technicians.firstOrNull()
+    val job = if (tech != null) state.bookings.firstOrNull { it.technicianId == tech.id && (it.status == "ACTIVE" || it.status == "PENDING") } else null
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
@@ -482,194 +603,62 @@ private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTe
                 Text("Move any engineer GPS stop — updates ARU User tracking live", style = MaterialTheme.typography.labelSmall)
             }
         }
-        item { AdminDispatchMap(state.technicians, state.bookings, tech.id, onSelectTech, height = 330.dp) }
+        item { AdminDispatchMap(state.technicians, state.bookings, tech?.id, onSelectTech, height = 310.dp) }
         item {
-            AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = ElectricBlue) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.img_laptop_tech_1797751494247), contentDescription = tech.name, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(tech.name, style = MaterialTheme.typography.titleSmall)
-                            Text(tech.areaName, style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold))
-                            Text(tech.distanceText, style = MaterialTheme.typography.labelSmall)
-                        }
-                        Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(50)) {
-                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Star, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(13.dp))
-                                Spacer(Modifier.width(2.dp))
-                                Text("${tech.rating}", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF92400E), fontWeight = FontWeight.Bold))
+            if (tech == null) {
+                AdminCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "No engineers added yet. Add field engineers in the Team tab to assign jobs and update live GPS tracking.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted),
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else {
+                AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = ElectricBlue) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (tech.imageUrl.isNotBlank()) {
+                                AsyncImage(model = tech.imageUrl, contentDescription = tech.name, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
+                            } else {
+                                Image(painterResource(R.drawable.img_laptop_tech_1797751494247), contentDescription = tech.name, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
                             }
-                        }
-                    }
-                    if (job != null) {
-                        Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Job ${job.bookingId}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
-                                Text("${job.laptopName} • ${job.serviceName}", style = MaterialTheme.typography.bodySmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
-                                Text("Dest: ${job.addressArea} • ${job.etaText}", style = MaterialTheme.typography.labelSmall)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(tech.name, style = MaterialTheme.typography.titleSmall)
+                                Text(tech.areaName, style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold))
+                                Text(tech.distanceText, style = MaterialTheme.typography.labelSmall)
                             }
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(color = ElectricBlue, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(46.dp), onClick = { onMoveTech(tech.id) }) {
-                            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Navigation, contentDescription = null, tint = PureWhite, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Move Next Stop →", style = MaterialTheme.typography.labelMedium.copy(color = PureWhite, fontWeight = FontWeight.Bold))
+                            Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(50)) {
+                                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.Star, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(13.dp))
+                                    Spacer(Modifier.width(2.dp))
+                                    Text("${tech.rating}", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF92400E), fontWeight = FontWeight.Bold))
+                                }
                             }
                         }
                         if (job != null) {
-                            Surface(color = EmeraldSuccess, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(46.dp), onClick = { onAdvanceOrder(job.bookingId) }) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
-                                    Text("Next Stage", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
+                            Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text("Job ${job.bookingId}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                                    Text("${job.laptopName} • ${job.serviceName}", style = MaterialTheme.typography.bodySmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
+                                    Text("Dest: ${job.addressArea} • ${job.etaText}", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CatalogTab(
-    state: AdminUiState,
-    onAdjustPrice: (String, Int) -> Unit,
-    onToggleService: (String) -> Unit,
-    onToggleOffer: (String) -> Unit,
-    onReplyChat: (String) -> Unit,
-    onResolveComplaint: (String) -> Unit
-) {
-    var replyText by remember { mutableStateOf("") }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = PurpleAccent) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PurpleAccent)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Live Reply to User Chat", style = MaterialTheme.typography.titleSmall)
-                    }
-                    state.chats.takeLast(2).forEach { msg ->
-                        Text("${if (msg.isFromUser) "User" else "Support"}: ${msg.text}", style = MaterialTheme.typography.labelSmall.copy(color = if (msg.isFromUser) ElectricBlue else MistText), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = replyText,
-                            onValueChange = { replyText = it },
-                            placeholder = { Text("Type live reply...") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurpleAccent, unfocusedBorderColor = Color(0xFFE2E8F0), focusedContainerColor = PureWhite, unfocusedContainerColor = PureWhite)
-                        )
-                        Surface(
-                            color = PurpleAccent,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.size(48.dp),
-                            onClick = { if (replyText.isNotBlank()) { onReplyChat(replyText); replyText = "" } }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = PureWhite, modifier = Modifier.size(20.dp)) }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            AdminCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Complaint Tickets", style = MaterialTheme.typography.titleSmall)
-                    state.complaints.forEach { c ->
-                        val resolved = c.status.contains("Resolved", ignoreCase = true)
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${c.id} • ${c.subject}", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(c.status, style = MaterialTheme.typography.labelSmall.copy(color = if (resolved) EmeraldSuccess else VibrantOrange))
-                            }
-                            if (!resolved) {
-                                Surface(color = EmeraldSuccess.copy(alpha = 0.14f), shape = RoundedCornerShape(10.dp), onClick = { onResolveComplaint(c.id) }) {
-                                    Text("Resolve", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(color = ElectricBlue, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(48.dp), onClick = { onMoveTech(tech.id) }) {
+                                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.Navigation, contentDescription = null, tint = PureWhite, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Move Next Stop →", style = MaterialTheme.typography.labelMedium.copy(color = PureWhite, fontWeight = FontWeight.Bold))
                                 }
                             }
-                        }
-                    }
-                }
-            }
-        }
-        item { Text("Live Service Pricing", style = MaterialTheme.typography.titleMedium) }
-        items(state.services, key = { it.id }) { s ->
-            AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(s.name, style = MaterialTheme.typography.labelLarge.copy(color = if (s.enabled) InkDark else SlateMuted), maxLines = 1)
-                        Text("₹${s.price} • ${if (s.enabled) "Live" else "Paused"}", style = MaterialTheme.typography.labelSmall.copy(color = if (s.enabled) ElectricBlue else SlateMuted))
-                    }
-                    Surface(color = Color(0xFFF1F5F9), shape = CircleShape, modifier = Modifier.size(34.dp), onClick = { onAdjustPrice(s.id, -100) }) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, contentDescription = "Decrease", tint = InkDark, modifier = Modifier.size(16.dp)) }
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Surface(color = Color(0xFFEEF2FF), shape = CircleShape, modifier = Modifier.size(34.dp), onClick = { onAdjustPrice(s.id, 100) }) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, contentDescription = "Increase", tint = ElectricBlue, modifier = Modifier.size(16.dp)) }
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Switch(checked = s.enabled, onCheckedChange = { onToggleService(s.id) })
-                }
-            }
-        }
-        item { Text("Promo Offers Control", style = MaterialTheme.typography.titleMedium) }
-        items(state.offers, key = { it.id }) { o ->
-            AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.LocalOffer, contentDescription = null, tint = if (o.enabled) VibrantOrange else SlateMuted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${o.code} • ${o.title}", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (o.enabled) "Active for Users" else "Paused", style = MaterialTheme.typography.labelSmall.copy(color = if (o.enabled) EmeraldSuccess else SlateMuted))
-                    }
-                    Switch(checked = o.enabled, onCheckedChange = { onToggleOffer(o.id) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TeamTab(state: AdminUiState, onToggleTech: (String) -> Unit, onLocateTech: (String) -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item { Text("Field Engineers (${state.onlineTechsCount} Online)", style = MaterialTheme.typography.titleMedium) }
-        items(state.technicians, key = { it.id }) { tech ->
-            val jobs = state.bookings.count { it.technicianId == tech.id && (it.status == "ACTIVE" || it.status == "PENDING") }
-            AdminCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.img_laptop_tech_1797751494247), contentDescription = tech.name, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(tech.name, style = MaterialTheme.typography.titleSmall)
-                            Text(tech.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${tech.completedRepairs} repairs • $jobs active", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
-                        }
-                        Switch(checked = tech.isAvailable, onCheckedChange = { onToggleTech(tech.id) })
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(50)) {
-                            Text("★ ${tech.rating}", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF92400E), fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
-                        }
-                        Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(10.dp), onClick = { onLocateTech(tech.id) }) {
-                            Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Map, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Locate on Map", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                            if (job != null) {
+                                Surface(color = EmeraldSuccess, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(48.dp), onClick = { onAdvanceOrder(job.bookingId) }) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                                        Text("Next Stage", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
+                                    }
+                                }
                             }
                         }
                     }

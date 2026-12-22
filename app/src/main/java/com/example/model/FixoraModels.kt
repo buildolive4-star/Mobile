@@ -79,7 +79,7 @@ data class QuickActionItem(
     val subtitle: String,
     val startColor: Color,
     val endColor: Color,
-    val targetServiceId: String
+    val targetCategoryOrKind: String
 )
 
 data class LaptopService(
@@ -94,6 +94,7 @@ data class LaptopService(
     val warrantyLabel: String,
     val accentColor: Color,
     val secondaryColor: Color,
+    val imageUrl: String = "",
     val isPopular: Boolean = false,
     val isRecommended: Boolean = false
 )
@@ -105,7 +106,8 @@ data class LaptopBrand(
     val popularModelsText: String,
     val accentStart: Color,
     val accentEnd: Color,
-    val modelCount: Int
+    val modelCount: Int = 0,
+    val imageUrl: String = ""
 )
 
 data class LaptopFinish(
@@ -126,6 +128,8 @@ data class LaptopModel(
     val screenSize: String,
     val startingRepairPrice: Int,
     val finishes: List<LaptopFinish>,
+    val imageUrl: String = "",
+    val glbUrl: String = "",
     val isPopular: Boolean = false
 )
 
@@ -151,21 +155,22 @@ data class LaptopProblemInfo(
     val severityTag: String,
     val accent: Color,
     val fixPoints: List<String>,
-    val linkedServiceId: String
+    val linkedServiceKind: LaptopServiceKind
 )
 
 enum class ServiceFulfillment(val title: String, val subtitle: String) {
-    DOORSTEP("Doorstep Repair", "Engineer visits home or office in 45 min"),
+    DOORSTEP("Doorstep Repair", "Engineer visits home or office"),
     WORKSHOP("Workshop Lab", "Cleanroom ESD bench for complex board work")
 }
 
 data class BookingDraft(
-    val selectedServiceId: String = "srv_screen",
-    val selectedModelId: String = "mdl_mac_m3",
+    val selectedServiceId: String = "",
+    val selectedModelId: String = "",
+    val customLaptopName: String = "",
     val problemDescription: String = "",
     val photoUris: List<String> = emptyList(),
     val fulfillment: ServiceFulfillment = ServiceFulfillment.DOORSTEP,
-    val addressIndex: Int = 0,
+    val customAddress: String = "",
     val dateIndex: Int = 0,
     val timeSlot: String = "11:30 AM",
     val appliedCouponCode: String? = null,
@@ -207,7 +212,10 @@ data class LaptopBooking(
     val destY: Float = 0.36f,
     val destLat: Double = 12.9352,
     val destLng: Double = 77.6245,
-    val addressArea: String = "Koramangala"
+    val addressArea: String = "",
+    val addressText: String = "",
+    val problemNote: String = "",
+    val issueImageUrls: List<String> = emptyList()
 )
 
 data class Technician(
@@ -224,11 +232,12 @@ data class Technician(
     val skills: List<String>,
     val accentStart: Color,
     val accentEnd: Color,
+    val imageUrl: String = "",
     val mapX: Float = 0.32f,
     val mapY: Float = 0.42f,
     val lat: Double = 12.9716,
     val lng: Double = 77.5946,
-    val areaName: String = "Indiranagar"
+    val areaName: String = "City Center"
 )
 
 data class OfferItem(
@@ -241,7 +250,8 @@ data class OfferItem(
     val minOrder: Int,
     val category: String,
     val startColor: Color,
-    val endColor: Color
+    val endColor: Color,
+    val imageUrl: String = ""
 )
 
 data class PaymentOption(

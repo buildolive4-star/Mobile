@@ -71,14 +71,23 @@ fun BrandTile3D(
                         .border(1.2.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f), RoundedCornerShape(15.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    GlassSheenOverlay(durationMs = 4600, alpha = 0.22f)
-                    Text(
-                        text = brand.monogram,
-                        style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
-                            color = PureWhiteInk,
-                            fontWeight = FontWeight.Bold
+                    if (brand.imageUrl.isNotBlank()) {
+                        coil.compose.AsyncImage(
+                            model = brand.imageUrl,
+                            contentDescription = brand.name,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
                         )
-                    )
+                    } else {
+                        GlassSheenOverlay(durationMs = 4600, alpha = 0.22f)
+                        Text(
+                            text = brand.monogram,
+                            style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
                 }
                 Surface(
                     color = brand.accentStart.copy(alpha = 0.12f),

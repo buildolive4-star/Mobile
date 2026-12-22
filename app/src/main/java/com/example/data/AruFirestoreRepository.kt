@@ -1,0 +1,581 @@
+package com.example.data
+
+import com.example.model.BookingStatus
+import com.example.model.FixoraSeedData
+import com.example.model.LaptopBooking
+import com.example.model.LaptopBrand
+import com.example.model.LaptopModel
+import com.example.model.LaptopService
+import com.example.model.LaptopServiceKind
+import com.example.model.OfferItem
+import com.example.model.SupportChatMessage
+import com.example.model.SupportComplaint
+import com.example.model.Technician
+import com.example.model.TrackingMilestone
+import com.example.ui.components.quickAccentForService
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class UserProfileCloud(
+    val userId: String,
+    val displayName: String,
+    val loyaltyPoints: Int,
+    val primeActive: Boolean,
+    val pushNotificationsEnabled: Boolean,
+    val liveEtaAlertsEnabled: Boolean,
+    val autoWarrantySyncEnabled: Boolean,
+    val savedAddress: String = "",
+    val cityName: String = ""
+)
+
+data class StorefrontConfigCloud(
+    val storeName: String = "ARU",
+    val tagline: String = "Doorstep Laptop Care",
+    val supportPhone: String = "",
+    val whatsappNumber: String = "",
+    val serviceAreas: List<String> = emptyList()
+)
+
+class AruFirestoreRepository(
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth
+) {
+    private fun requireUid(): String =
+        auth.currentUser?.uid ?: throw IllegalStateException("Please sign in with Google first")
+
+    fun observeUserBookings(uid: String): Flow<List<LaptopBooking>> =
+        db.collection("bookings")
+            .whereEqualTo("userId", uid)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents
+                    .sortedByDescending { doc ->
+                        doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                    }
+                    .mapNotNull { docToBooking(it) }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "bookings")
+                emit(emptyList())
+            }
+
+    fun observeStorefrontConfig(): Flow<StorefrontConfigCloud> =
+        db.collection("app_settings").document("storefront")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { doc ->
+                if (!doc.exists()) {
+                    StorefrontConfigCloud()
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    val areas = (doc.get("serviceAreas") as? List<*>)
+                        ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: emptyList()
+                    StorefrontConfigCloud(
+                        storeName = doc.getString("storeName")?.ifBlank { null } ?: "ARU",
+                        tagline = doc.getString("tagline")?.ifBlank { null } ?: "Doorstep Laptop Care",
+                        supportPhone = doc.getString("supportPhone").orEmpty(),
+                        whatsappNumber = doc.getString("whatsappNumber").orEmpty(),
+                        serviceAreas = areas
+                    )
+                }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.GET, "app_settings/storefront")
+                emit(StorefrontConfigCloud())
+            }
+
+    fun observeTechnicians(): Flow<List<Technician>> =
+        db.collection("technicians")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapIndexedNotNull { idx, doc -> docToTechnician(idx, doc) }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "technicians")
+                emit(emptyList())
+            }
+
+    fun observeServiceCatalog(): Flow<List<LaptopService>> =
+        db.collection("catalog_services")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapNotNull { doc ->
+                    val enabled = doc.getBoolean("enabled") ?: true
+                    if (!enabled) return@mapNotNull null
+                    val name = doc.getString("name")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    val kindStr = doc.getString("kind") ?: inferKindFromName(name).name
+                    val kind = runCatching { LaptopServiceKind.valueOf(kindStr) }
+                        .getOrDefault(inferKindFromName(name))
+                    val (accent, secondary) = quickAccentForService(kind)
+                    val price = doc.getLong("price")?.toInt() ?: 0
+                    val originalPrice = doc.getLong("originalPrice")?.toInt()?.takeIf { it >= price }
+                        ?: (price + 400)
+                    LaptopService(
+                        id = doc.id,
+                        kind = kind,
+                        name = name,
+                        category = doc.getString("category")?.ifBlank { null } ?: "Repair",
+                        shortDesc = doc.getString("shortDesc")?.ifBlank { null } ?: "Certified laptop repair by ARU engineer",
+                        startingPrice = price,
+                        originalPrice = originalPrice,
+                        duration = doc.getString("duration")?.ifBlank { null } ?: "45 min",
+                        warrantyLabel = doc.getString("warrantyLabel")?.ifBlank { null } ?: "6 Mo",
+                        accentColor = accent,
+                        secondaryColor = secondary,
+                        imageUrl = doc.getString("imageUrl") ?: "",
+                        isPopular = doc.getBoolean("isPopular") ?: false,
+                        isRecommended = doc.getBoolean("isRecommended") ?: false
+                    )
+                }.sortedBy { it.name.lowercase() }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "catalog_services")
+                emit(emptyList())
+            }
+
+    fun observeBrandCatalog(): Flow<List<LaptopBrand>> =
+        db.collection("catalog_brands")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapIndexedNotNull { idx, doc ->
+                    val name = doc.getString("name")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
+                    val accentIndex = doc.getLong("accentIndex")?.toInt() ?: idx
+                    val (accentStart, accentEnd) = FixoraSeedData.paletteForIndex(accentIndex)
+                    LaptopBrand(
+                        id = doc.id,
+                        name = name,
+                        monogram = doc.getString("monogram")?.ifBlank { null } ?: name.take(2).uppercase(),
+                        popularModelsText = doc.getString("popularModelsText") ?: "",
+                        accentStart = accentStart,
+                        accentEnd = accentEnd,
+                        modelCount = 0,
+                        imageUrl = doc.getString("imageUrl") ?: ""
+                    )
+                }.sortedBy { it.name.lowercase() }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "catalog_brands")
+                emit(emptyList())
+            }
+
+    fun observeModelCatalog(): Flow<List<LaptopModel>> =
+        db.collection("catalog_models")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapNotNull { doc ->
+                    val name = doc.getString("name")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    LaptopModel(
+                        id = doc.id,
+                        brandId = doc.getString("brandId") ?: "",
+                        brandName = doc.getString("brandName") ?: "",
+                        name = name,
+                        processor = doc.getString("processor") ?: "Standard CPU",
+                        ram = doc.getString("ram") ?: "16 GB",
+                        storage = doc.getString("storage") ?: "512 GB SSD",
+                        screenSize = doc.getString("screenSize") ?: "14\" / 15.6\"",
+                        startingRepairPrice = doc.getLong("startingRepairPrice")?.toInt() ?: 999,
+                        finishes = FixoraSeedData.defaultFinishes,
+                        imageUrl = doc.getString("imageUrl") ?: "",
+                        glbUrl = doc.getString("glbUrl") ?: "",
+                        isPopular = doc.getBoolean("isPopular") ?: false
+                    )
+                }.sortedBy { it.name.lowercase() }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "catalog_models")
+                emit(emptyList())
+            }
+
+    fun observeOfferCatalog(): Flow<List<OfferItem>> =
+        db.collection("catalog_offers")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapIndexedNotNull { idx, doc ->
+                    val enabled = doc.getBoolean("enabled") ?: true
+                    if (!enabled) return@mapIndexedNotNull null
+                    val code = doc.getString("code")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
+                    val title = doc.getString("title")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
+                    val (startCol, endCol) = FixoraSeedData.paletteForIndex(idx + 1)
+                    val discount = doc.getLong("discountAmount")?.toInt() ?: 0
+                    OfferItem(
+                        id = doc.id,
+                        code = code,
+                        badge = doc.getString("badge")?.ifBlank { null } ?: "SAVE ₹$discount",
+                        title = title,
+                        subtitle = doc.getString("subtitle")?.ifBlank { null } ?: "Valid on orders ₹${doc.getLong("minOrder")?.toInt() ?: 0}+",
+                        discountAmount = discount,
+                        minOrder = doc.getLong("minOrder")?.toInt() ?: 0,
+                        category = doc.getString("category")?.ifBlank { null } ?: "Promo",
+                        startColor = startCol,
+                        endColor = endCol,
+                        imageUrl = doc.getString("imageUrl") ?: ""
+                    )
+                }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "catalog_offers")
+                emit(emptyList())
+            }
+
+    fun observeSupportMessages(uid: String): Flow<List<SupportChatMessage>> =
+        db.collection("support_messages")
+            .whereEqualTo("userId", uid)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents
+                    .sortedBy { doc ->
+                        doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                    }
+                    .mapNotNull { doc ->
+                        val text = doc.getString("text") ?: return@mapNotNull null
+                        val ts = doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()
+                        val label = doc.getString("timeLabel") ?: formatTime(ts)
+                        SupportChatMessage(
+                            id = doc.id,
+                            text = text,
+                            isFromUser = doc.getBoolean("fromUser") ?: true,
+                            time = label
+                        )
+                    }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "support_messages")
+                emit(emptyList())
+            }
+
+    fun observeComplaints(uid: String): Flow<List<SupportComplaint>> =
+        db.collection("support_complaints")
+            .whereEqualTo("userId", uid)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents
+                    .sortedByDescending { doc ->
+                        doc.getTimestamp("createdAt", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                    }
+                    .mapNotNull { doc ->
+                        val subject = doc.getString("subject") ?: return@mapNotNull null
+                        SupportComplaint(
+                            id = doc.id,
+                            subject = subject,
+                            status = doc.getString("status") ?: "Open • Assigned",
+                            updatedAgo = doc.getString("updatedAgo") ?: "Just now"
+                        )
+                    }
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.LIST, "support_complaints")
+                emit(emptyList())
+            }
+
+    fun observeUserProfile(uid: String): Flow<UserProfileCloud?> =
+        db.collection("users").document(uid)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { doc ->
+                if (!doc.exists()) null
+                else UserProfileCloud(
+                    userId = doc.getString("userId") ?: uid,
+                    displayName = doc.getString("displayName") ?: "ARU Customer",
+                    loyaltyPoints = doc.getLong("loyaltyPoints")?.toInt() ?: 0,
+                    primeActive = doc.getBoolean("primeActive") ?: false,
+                    pushNotificationsEnabled = doc.getBoolean("pushNotificationsEnabled") ?: true,
+                    liveEtaAlertsEnabled = doc.getBoolean("liveEtaAlertsEnabled") ?: true,
+                    autoWarrantySyncEnabled = doc.getBoolean("autoWarrantySyncEnabled") ?: true,
+                    savedAddress = doc.getString("savedAddress") ?: "",
+                    cityName = doc.getString("cityName") ?: ""
+                )
+            }
+            .catch { e ->
+                handleFirestoreError(e, OperationType.GET, "users/$uid")
+                emit(null)
+            }
+
+    suspend fun ensureUserProfile(displayName: String): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        val ref = db.collection("users").document(uid)
+        return try {
+            val snap = ref.get().await()
+            if (!snap.exists()) {
+                val safeName = displayName.trim().ifBlank { "ARU Customer" }.take(120)
+                ref.set(
+                    mapOf(
+                        "userId" to uid,
+                        "displayName" to safeName,
+                        "loyaltyPoints" to 0,
+                        "primeActive" to false,
+                        "pushNotificationsEnabled" to true,
+                        "liveEtaAlertsEnabled" to true,
+                        "autoWarrantySyncEnabled" to true,
+                        "savedAddress" to "",
+                        "cityName" to (FixoraSeedData.locations.firstOrNull() ?: ""),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.WRITE, "users/$uid"))
+        }
+    }
+
+    suspend fun updateUserProfileFields(profile: UserProfileCloud): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return try {
+            db.collection("users").document(uid).set(
+                mapOf(
+                    "userId" to uid,
+                    "displayName" to profile.displayName.trim().ifBlank { "ARU Customer" }.take(120),
+                    "loyaltyPoints" to profile.loyaltyPoints.coerceIn(0, 1_000_000),
+                    "primeActive" to profile.primeActive,
+                    "pushNotificationsEnabled" to profile.pushNotificationsEnabled,
+                    "liveEtaAlertsEnabled" to profile.liveEtaAlertsEnabled,
+                    "autoWarrantySyncEnabled" to profile.autoWarrantySyncEnabled,
+                    "savedAddress" to profile.savedAddress.trim().take(220),
+                    "cityName" to profile.cityName.trim().take(80),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ),
+                SetOptions.merge()
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.UPDATE, "users/$uid"))
+        }
+    }
+
+    suspend fun createBooking(booking: LaptopBooking, serviceId: String): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return try {
+            val payload = mapOf(
+                "userId" to uid,
+                "serviceId" to serviceId.ifBlank { "custom" }.take(80),
+                "serviceName" to booking.serviceName.ifBlank { "Laptop Repair" }.take(120),
+                "serviceKind" to booking.serviceKind.name.take(40),
+                "laptopName" to booking.laptopName.ifBlank { "Laptop" }.take(120),
+                "brandName" to booking.brandName.ifBlank { "ARU" }.take(64),
+                "technicianId" to booking.technicianId.ifBlank { "unassigned" }.take(80),
+                "price" to booking.price.coerceIn(0, 200_000),
+                "discount" to booking.discount.coerceIn(0, 50_000),
+                "status" to BookingStatus.PENDING.name,
+                "statusLabel" to booking.statusLabel.take(100),
+                "etaText" to booking.etaText.take(64),
+                "progress" to booking.progress.coerceIn(0f, 1f).toDouble(),
+                "scheduledLabel" to booking.scheduledLabel.take(100),
+                "paymentLabel" to booking.paymentLabel.take(80),
+                "destX" to booking.destX.coerceIn(0f, 1f).toDouble(),
+                "destY" to booking.destY.coerceIn(0f, 1f).toDouble(),
+                "destLat" to booking.destLat,
+                "destLng" to booking.destLng,
+                "addressArea" to booking.addressArea.ifBlank { "City Center" }.take(120),
+                "addressText" to booking.addressText.take(220),
+                "problemNote" to booking.problemNote.take(400),
+                "issueImageUrls" to booking.issueImageUrls.take(5),
+                "milestonesJson" to serializeMilestones(booking.milestones),
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("bookings").document(booking.bookingId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.CREATE, "bookings/${booking.bookingId}"))
+        }
+    }
+
+    suspend fun cancelBooking(bookingId: String): Result<Unit> {
+        runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return try {
+            db.collection("bookings").document(bookingId).update(
+                mapOf(
+                    "status" to BookingStatus.CANCELLED.name,
+                    "statusLabel" to "Cancelled by User",
+                    "etaText" to "Refunded",
+                    "progress" to 0.0,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.UPDATE, "bookings/$bookingId"))
+        }
+    }
+
+    suspend fun sendSupportMessage(text: String): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        val clean = text.trim().take(600)
+        if (clean.isEmpty()) return Result.success(Unit)
+        val msgId = "msg_${System.currentTimeMillis()}"
+        return try {
+            db.collection("support_messages").document(msgId).set(
+                mapOf(
+                    "userId" to uid,
+                    "senderRole" to "USER",
+                    "text" to clean,
+                    "fromUser" to true,
+                    "timeLabel" to formatTime(Date()),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.CREATE, "support_messages/$msgId"))
+        }
+    }
+
+    suspend fun submitComplaint(complaintId: String, subject: String): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        val clean = subject.trim().take(300)
+        if (clean.isEmpty()) return Result.success(Unit)
+        return try {
+            db.collection("support_complaints").document(complaintId).set(
+                mapOf(
+                    "userId" to uid,
+                    "subject" to clean,
+                    "status" to "Open • Assigned",
+                    "updatedAgo" to "Just now",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.CREATE, "support_complaints/$complaintId"))
+        }
+    }
+
+    private fun docToBooking(doc: DocumentSnapshot): LaptopBooking? {
+        val serviceName = doc.getString("serviceName") ?: return null
+        val kindStr = doc.getString("serviceKind") ?: LaptopServiceKind.SCREEN.name
+        val statusStr = doc.getString("status") ?: BookingStatus.PENDING.name
+        val kind = runCatching { LaptopServiceKind.valueOf(kindStr) }.getOrDefault(LaptopServiceKind.SCREEN)
+        val status = runCatching { BookingStatus.valueOf(statusStr) }.getOrDefault(BookingStatus.PENDING)
+        val milestonesJson = doc.getString("milestonesJson") ?: "[]"
+        @Suppress("UNCHECKED_CAST")
+        val issueImages = (doc.get("issueImageUrls") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+        return LaptopBooking(
+            bookingId = doc.id,
+            serviceName = serviceName,
+            serviceKind = kind,
+            laptopName = doc.getString("laptopName") ?: "Laptop",
+            brandName = doc.getString("brandName") ?: "ARU",
+            technicianId = doc.getString("technicianId") ?: "unassigned",
+            price = doc.getLong("price")?.toInt() ?: 0,
+            discount = doc.getLong("discount")?.toInt() ?: 0,
+            status = status,
+            statusLabel = doc.getString("statusLabel") ?: status.label,
+            etaText = doc.getString("etaText") ?: "Assigning",
+            progress = doc.getDouble("progress")?.toFloat() ?: 0.2f,
+            scheduledLabel = doc.getString("scheduledLabel") ?: "Today",
+            paymentLabel = doc.getString("paymentLabel") ?: "UPI",
+            milestones = deserializeMilestones(milestonesJson),
+            destX = doc.getDouble("destX")?.toFloat() ?: 0.68f,
+            destY = doc.getDouble("destY")?.toFloat() ?: 0.36f,
+            destLat = doc.getDouble("destLat") ?: 12.9352,
+            destLng = doc.getDouble("destLng") ?: 77.6245,
+            addressArea = doc.getString("addressArea") ?: "City Center",
+            addressText = doc.getString("addressText") ?: "",
+            problemNote = doc.getString("problemNote") ?: "",
+            issueImageUrls = issueImages
+        )
+    }
+
+    private fun docToTechnician(idx: Int, doc: DocumentSnapshot): Technician? {
+        val name = doc.getString("name")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        @Suppress("UNCHECKED_CAST")
+        val skills = (doc.get("skills") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+        val (accentStart, accentEnd) = FixoraSeedData.paletteForIndex(idx)
+        return Technician(
+            id = doc.id,
+            name = name,
+            title = doc.getString("title") ?: "Certified Laptop Engineer",
+            experienceYears = doc.getLong("experienceYears")?.toInt() ?: 3,
+            rating = doc.getDouble("rating") ?: 4.9,
+            completedRepairs = doc.getLong("completedRepairs")?.toInt() ?: 0,
+            isAvailable = doc.getBoolean("available") ?: true,
+            distanceText = doc.getString("distanceText") ?: "Nearby • Live GPS",
+            baseCharge = doc.getLong("baseCharge")?.toInt() ?: 199,
+            phone = doc.getString("phone") ?: "",
+            skills = skills,
+            accentStart = accentStart,
+            accentEnd = accentEnd,
+            imageUrl = doc.getString("imageUrl") ?: "",
+            mapX = doc.getDouble("mapX")?.toFloat() ?: 0.45f,
+            mapY = doc.getDouble("mapY")?.toFloat() ?: 0.45f,
+            lat = doc.getDouble("lat") ?: 12.9716,
+            lng = doc.getDouble("lng") ?: 77.5946,
+            areaName = doc.getString("areaName") ?: "City Hub"
+        )
+    }
+
+    private fun inferKindFromName(name: String): LaptopServiceKind {
+        val lower = name.lowercase()
+        return when {
+            "screen" in lower || "display" in lower -> LaptopServiceKind.SCREEN
+            "keyboard" in lower || "key" in lower -> LaptopServiceKind.KEYBOARD
+            "battery" in lower -> LaptopServiceKind.BATTERY
+            "board" in lower || "ic" in lower || "mother" in lower -> LaptopServiceKind.MOTHERBOARD
+            "port" in lower || "charg" in lower -> LaptopServiceKind.CHARGING_PORT
+            "ram" in lower -> LaptopServiceKind.RAM_UPGRADE
+            "ssd" in lower || "storage" in lower || "data" in lower -> LaptopServiceKind.SSD_UPGRADE
+            "win" in lower || "os" in lower || "soft" in lower -> LaptopServiceKind.WINDOWS_INSTALL
+            "clean" in lower -> LaptopServiceKind.CLEANING
+            "hinge" in lower || "body" in lower -> LaptopServiceKind.HINGE
+            "fan" in lower -> LaptopServiceKind.FAN
+            "heat" in lower || "thermal" in lower -> LaptopServiceKind.OVERHEATING
+            else -> LaptopServiceKind.SCREEN
+        }
+    }
+
+    private fun serializeMilestones(list: List<TrackingMilestone>): String {
+        val arr = JSONArray()
+        list.forEach { m ->
+            arr.put(
+                JSONObject().apply {
+                    put("t", m.title)
+                    put("s", m.subtitle)
+                    put("tm", m.timeText)
+                    put("d", m.isDone)
+                    put("c", m.isCurrent)
+                }
+            )
+        }
+        return arr.toString().take(3950)
+    }
+
+    private fun deserializeMilestones(raw: String): List<TrackingMilestone> {
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    TrackingMilestone(
+                        title = o.optString("t"),
+                        subtitle = o.optString("s"),
+                        timeText = o.optString("tm"),
+                        isDone = o.optBoolean("d"),
+                        isCurrent = o.optBoolean("c")
+                    )
+                )
+            }
+        }
+    }
+
+    private fun formatTime(date: Date?): String {
+        if (date == null) return "Now"
+        return SimpleDateFormat("hh:mm a", Locale.getDefault()).format(date)
+    }
+}

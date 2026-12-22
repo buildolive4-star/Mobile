@@ -76,18 +76,28 @@ fun LaptopModelDetailScreen(
 ) {
     BackHandler(onBack = onBack)
     val model = remember(state.models, modelId) {
-        state.models.find { it.id == modelId } ?: state.models.first()
+        state.models.find { it.id == modelId } ?: state.models.firstOrNull()
+    }
+    if (model == null) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            FixoraTopBar(title = "Laptop Studio", subtitle = "Model unavailable", onBack = onBack)
+            GlassCard(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp)) {
+                Text("Select a laptop model once ARU Admin publishes models.", style = MaterialTheme.typography.bodySmall.copy(color = MistText), modifier = Modifier.padding(18.dp))
+            }
+        }
+        return
     }
     val finishIndex = state.selectedModelFinishIndex.coerceIn(0, model.finishes.lastIndex)
     val activeFinish = model.finishes[finishIndex]
 
     var useRealGlb by remember { mutableStateOf(true) }
+    var resetSignal by remember { mutableIntStateOf(0) }
     val orbitPresets = remember {
         listOf(
-            "Hero" to "-28deg 72deg 105%",
-            "Front" to "0deg 78deg 102%",
-            "Side" to "90deg 76deg 108%",
-            "Back" to "180deg 72deg 106%"
+            "Hero" to "-28deg 72deg auto",
+            "Front" to "0deg 78deg auto",
+            "Side" to "90deg 76deg auto",
+            "Back" to "180deg 72deg auto"
         )
     }
     var orbitIdx by remember { mutableIntStateOf(0) }
@@ -129,19 +139,35 @@ fun LaptopModelDetailScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
                                 )
                             }
-                            Surface(
-                                color = activeFinish.accentColor.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(50),
-                                border = BorderStroke(1.dp, activeFinish.accentColor.copy(alpha = 0.3f)),
-                                modifier = Modifier
-                                    .testTag("toggle_laptop_3d_mode")
-                                    .clickable { useRealGlb = !useRealGlb }
-                            ) {
-                                Text(
-                                    text = if (useRealGlb) "Switch Color 3D" else "Switch Live GLB",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = activeFinish.accentColor, fontWeight = FontWeight.Bold),
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Surface(
+                                    color = Color(0xFFF3F5FA),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.clickable {
+                                        orbitIdx = 0
+                                        resetSignal++
+                                    }
+                                ) {
+                                    Text(
+                                        text = "Reset",
+                                        style = MaterialTheme.typography.labelSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                                Surface(
+                                    color = activeFinish.accentColor.copy(alpha = 0.12f),
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, activeFinish.accentColor.copy(alpha = 0.3f)),
+                                    modifier = Modifier
+                                        .testTag("toggle_laptop_3d_mode")
+                                        .clickable { useRealGlb = !useRealGlb }
+                                ) {
+                                    Text(
+                                        text = if (useRealGlb) "Color 3D" else "Live GLB",
+                                        style = MaterialTheme.typography.labelSmall.copy(color = activeFinish.accentColor, fontWeight = FontWeight.Bold),
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -150,7 +176,7 @@ fun LaptopModelDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(250.dp)
+                                .height(268.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.radialGradient(
@@ -160,21 +186,25 @@ fun LaptopModelDetailScreen(
                         ) {
                             if (useRealGlb) {
                                 GamingLaptopGlbViewer(
-                                    height = 250.dp,
+                                    height = 268.dp,
+                                    glbUrl = model.glbUrl,
+                                    posterImageUrl = model.imageUrl,
                                     autoRotate = orbitIdx == 0,
                                     interactive = true,
                                     cameraOrbit = orbitPresets[orbitIdx].second,
                                     rotationSpeed = "18deg",
+                                    resetSignal = resetSignal,
                                     accentColor = activeFinish.accentColor
                                 )
                             } else {
                                 InteractiveLaptop3D(
-                                    height = 250.dp,
+                                    height = 268.dp,
                                     lidColor = activeFinish.lidColor,
                                     deckColor = activeFinish.deckColor,
                                     accentColor = activeFinish.accentColor,
                                     showBackSide = orbitIdx == 3,
-                                    interactive = true
+                                    interactive = true,
+                                    resetTrigger = resetSignal
                                 )
                             }
                         }
@@ -194,7 +224,7 @@ fun LaptopModelDetailScreen(
                                     border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(38.dp)
+                                        .height(48.dp)
                                         .testTag("orbit_preset_${label.lowercase()}")
                                         .clickable { orbitIdx = idx }
                                 ) {

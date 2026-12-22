@@ -47,11 +47,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.model.FixoraSeedData
+import com.example.model.LaptopServiceKind
 import com.example.model.ServiceFulfillment
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
@@ -75,11 +78,12 @@ fun BookingFlowScreen(
     onBack: () -> Unit,
     onSelectService: (String) -> Unit,
     onSelectModel: (String) -> Unit,
+    onCustomLaptopChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onPhotosPicked: (List<String>) -> Unit,
     onRemovePhoto: (String) -> Unit,
     onSelectFulfillment: (ServiceFulfillment) -> Unit,
-    onSelectAddress: (Int) -> Unit,
+    onAddressChange: (String) -> Unit,
     onSelectDate: (Int) -> Unit,
     onSelectSlot: (String) -> Unit,
     onProceedToPayment: () -> Unit
@@ -87,10 +91,10 @@ fun BookingFlowScreen(
     BackHandler(onBack = onBack)
     val draft = state.bookingDraft
     val selectedService = remember(state.services, draft.selectedServiceId) {
-        state.services.find { it.id == draft.selectedServiceId } ?: state.services.first()
+        state.services.find { it.id == draft.selectedServiceId } ?: state.services.firstOrNull()
     }
     val selectedModel = remember(state.models, draft.selectedModelId) {
-        state.models.find { it.id == draft.selectedModelId } ?: state.models.first()
+        state.models.find { it.id == draft.selectedModelId } ?: state.models.firstOrNull()
     }
     val (subtotal, discount, total) = estimate
 
@@ -108,7 +112,6 @@ fun BookingFlowScreen(
             onBack = onBack
         )
 
-        // Animated step progress indicator
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -138,10 +141,12 @@ fun BookingFlowScreen(
         ) {
             // Selected summary card
             item {
+                val accent = selectedService?.accentColor ?: ElectricBlue
+                val laptopDisplay = draft.customLaptopName.trim().ifBlank { selectedModel?.name ?: "Custom Laptop" }
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    highlightAccent = selectedService.accentColor
+                    highlightAccent = accent
                 ) {
                     Row(
                         modifier = Modifier
@@ -151,51 +156,84 @@ fun BookingFlowScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         LaptopServiceArtwork3D(
-                            kind = selectedService.kind,
-                            primaryColor = selectedService.accentColor,
-                            secondaryColor = selectedService.secondaryColor,
-                            size = 54.dp
+                            kind = selectedService?.kind ?: LaptopServiceKind.SCREEN,
+                            primaryColor = accent,
+                            secondaryColor = selectedService?.secondaryColor ?: PurpleAccent,
+                            size = 54.dp,
+                            imageUrl = selectedService?.imageUrl.orEmpty()
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(selectedService.name, style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                            Text("${selectedModel.name} • ${selectedService.duration}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                            Text(
+                                selectedService?.name ?: "Custom Laptop Repair",
+                                style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                "$laptopDisplay • ${selectedService?.duration ?: "45 min"}",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                            )
                         }
                         Text("₹$total", style = MaterialTheme.typography.headlineSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
                     }
                 }
             }
 
-            // Pick laptop model
+            // Pick or enter laptop model
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Select Laptop", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.models.take(10), key = { it.id }) { m ->
-                            val isSel = m.id == draft.selectedModelId
-                            Surface(
-                                color = if (isSel) ElectricBlue else Color.White,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
-                                modifier = Modifier
-                                    .height(44.dp)
-                                    .clickable { onSelectModel(m.id) }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    Text("Your Laptop Model", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                    if (state.models.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(state.models.take(10), key = { it.id }) { m ->
+                                val isSel = m.id == draft.selectedModelId && draft.customLaptopName.isBlank()
+                                Surface(
+                                    color = if (isSel) ElectricBlue else Color.White,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .clickable {
+                                            onSelectModel(m.id)
+                                            onCustomLaptopChange("")
+                                        }
                                 ) {
-                                    Text(
-                                        m.name,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            color = if (isSel) PureWhiteInk else PremiumWhite,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            m.name,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                color = if (isSel) PureWhiteInk else PremiumWhite,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                    OutlinedTextField(
+                        value = draft.customLaptopName,
+                        onValueChange = onCustomLaptopChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("booking_custom_laptop_input"),
+                        placeholder = {
+                            Text(
+                                if (state.models.isEmpty()) "Enter your laptop name (e.g., Dell XPS 15)" else "Or type your exact laptop model...",
+                                style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            focusedBorderColor = ElectricBlue,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
                 }
             }
 
@@ -203,29 +241,36 @@ fun BookingFlowScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Select Repair Service", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.services, key = { it.id }) { s ->
-                            val isSel = s.id == draft.selectedServiceId
-                            Surface(
-                                color = if (isSel) s.accentColor else Color.White,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, if (isSel) s.accentColor else GlassBorder),
-                                modifier = Modifier
-                                    .height(44.dp)
-                                    .clickable { onSelectService(s.id) }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    if (state.activeServices.isEmpty()) {
+                        Text(
+                            "No preset service items from Admin yet — describe your fault below.",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                        )
+                    } else {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(state.activeServices, key = { it.id }) { s ->
+                                val isSel = s.id == draft.selectedServiceId
+                                Surface(
+                                    color = if (isSel) s.accentColor else Color.White,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, if (isSel) s.accentColor else GlassBorder),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .clickable { onSelectService(s.id) }
                                 ) {
-                                    Text(
-                                        "${s.name} • ₹${s.startingPrice}",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            color = if (isSel) PureWhiteInk else PremiumWhite,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "${s.name} • ₹${s.startingPrice}",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                color = if (isSel) PureWhiteInk else PremiumWhite,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -233,10 +278,10 @@ fun BookingFlowScreen(
                 }
             }
 
-            // Problem description + Upload photos
+            // Problem description + Upload photos to ImgBB
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Describe Issue & Photos (Optional)", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                    Text("Describe Issue & Photos", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                     OutlinedTextField(
                         value = draft.problemDescription,
                         onValueChange = onDescriptionChange,
@@ -284,27 +329,31 @@ fun BookingFlowScreen(
                                 )
                             }
                         }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(draft.photoUris) { idx, uri ->
-                                Surface(
-                                    color = NeonCyan.copy(alpha = 0.12f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f))
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                Box(modifier = Modifier.size(56.dp)) {
+                                    AsyncImage(
+                                        model = uri,
+                                        contentDescription = "Issue photo ${idx + 1}",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(12.dp))
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.Black.copy(alpha = 0.65f))
+                                            .clickable { onRemovePhoto(uri) },
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Text("Photo ${idx + 1}", style = MaterialTheme.typography.labelSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                        Spacer(Modifier.width(4.dp))
                                         Icon(
                                             Icons.Rounded.Close,
                                             contentDescription = "Remove photo",
-                                            tint = MistText,
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clip(CircleShape)
-                                                .clickable { onRemovePhoto(uri) }
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
                                         )
                                     }
                                 }
@@ -343,30 +392,49 @@ fun BookingFlowScreen(
                 }
             }
 
-            // Saved address selector
+            // Pickup / Visit address editor + quick saved chip
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Pickup / Visit Address", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                    state.savedAddresses.forEachIndexed { idx, addr ->
-                        val isSel = idx == draft.addressIndex
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pickup / Visit Address (${state.selectedLocation})", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                    if (state.savedAddressText.isNotBlank() && draft.customAddress != state.savedAddressText) {
                         Surface(
-                            color = if (isSel) ElectricBlue.copy(alpha = 0.08f) else Color.White,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
+                            color = ElectricBlue.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.35f)),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelectAddress(idx) }
+                                .height(48.dp)
+                                .clickable { onAddressChange(state.savedAddressText) }
                         ) {
-                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = if (isSel) ElectricBlue else MistText)
-                                Spacer(Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(addr.label, style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                    Text(addr.fullAddress, style = MaterialTheme.typography.labelSmall.copy(color = MistText), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
+                            Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    "Use saved: ${state.savedAddressText}",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
+                    OutlinedTextField(
+                        value = draft.customAddress,
+                        onValueChange = onAddressChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("booking_address_input"),
+                        leadingIcon = { Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = ElectricBlue) },
+                        placeholder = { Text("Flat / House no, Street, Landmark...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                        minLines = 2,
+                        maxLines = 3,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            focusedBorderColor = ElectricBlue,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
                 }
             }
 
@@ -383,11 +451,13 @@ fun BookingFlowScreen(
                                 border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
                                 modifier = Modifier
                                     .width(68.dp)
+                                    .height(52.dp)
                                     .clickable { onSelectDate(idx) }
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(day, style = MaterialTheme.typography.labelSmall.copy(color = if (isSel) Color.White.copy(alpha = 0.85f) else MistText))
                                     Text(num, style = MaterialTheme.typography.labelMedium.copy(color = if (isSel) PureWhiteInk else PremiumWhite, fontWeight = FontWeight.Bold))
@@ -403,7 +473,7 @@ fun BookingFlowScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, if (isSel) PurpleAccent else GlassBorder),
                                 modifier = Modifier
-                                    .height(42.dp)
+                                    .height(48.dp)
                                     .clickable { onSelectSlot(slot) }
                             ) {
                                 Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {

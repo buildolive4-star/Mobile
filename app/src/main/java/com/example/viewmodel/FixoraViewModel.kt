@@ -1,11 +1,12 @@
 package com.example.viewmodel
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.model.AdminActivityLog
-import com.example.model.AdminTab
-import com.example.model.AppMode
+import com.example.data.AruFirestoreRepository
+import com.example.data.ImgBbUploader
+import com.example.data.UserProfileCloud
 import com.example.model.AppNotification
 import com.example.model.BookingDraft
 import com.example.model.BookingStatus
@@ -18,6 +19,7 @@ import com.example.model.LaptopModel
 import com.example.model.LaptopProblemInfo
 import com.example.model.LaptopProblemKind
 import com.example.model.LaptopService
+import com.example.model.LaptopServiceKind
 import com.example.model.OfferItem
 import com.example.model.PaymentOption
 import com.example.model.QuickActionItem
@@ -30,8 +32,6 @@ import com.example.model.SupportFaq
 import com.example.model.Technician
 import com.example.model.TrackingMilestone
 import com.example.model.WarrantyCertificate
-import com.example.sync.AruSyncStore
-import com.example.sync.SyncSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,50 +39,46 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class FixoraUiState(
-    val backStack: List<FixoraDestination> = listOf(FixoraDestination.Splash),
-    val selectedLocation: String = FixoraSeedData.locations.first(),
+    val backStack: List<FixoraDestination> = listOf(FixoraDestination.MainShell(FixoraTab.HOME)),
+    val storeName: String = "ARU",
+    val storeTagline: String = "Doorstep Laptop Care",
+    val supportPhone: String = "",
+    val whatsappNumber: String = "",
+    val serviceAreas: List<String> = emptyList(),
+    val selectedLocation: String = "",
+    val savedAddressText: String = "",
     val searchQuery: String = "",
     val selectedServiceCategory: String = "All",
-    val selectedBrandId: String = "apple",
+    val selectedBrandId: String = "",
     val selectedModelFinishIndex: Int = 0,
     val selectedProblem: LaptopProblemKind = LaptopProblemKind.BROKEN_SCREEN,
-    val selectedBookingFilter: BookingStatus = BookingStatus.ACTIVE,
+    val selectedBookingFilter: BookingStatus = BookingStatus.PENDING,
     val bookingDraft: BookingDraft = BookingDraft(),
     val paymentConfirmedBookingId: String? = null,
+    val isSubmittingBooking: Boolean = false,
     val quickActions: List<QuickActionItem> = FixoraSeedData.quickActions,
-    val services: List<LaptopService> = FixoraSeedData.services,
-    val brands: List<LaptopBrand> = FixoraSeedData.brands,
-    val models: List<LaptopModel> = FixoraSeedData.models,
+    val services: List<LaptopService> = emptyList(),
+    val brands: List<LaptopBrand> = emptyList(),
+    val models: List<LaptopModel> = emptyList(),
     val problems: List<LaptopProblemInfo> = FixoraSeedData.laptopProblems,
-    val technicians: List<Technician> = FixoraSeedData.technicians,
-    val bookings: List<LaptopBooking> = FixoraSeedData.initialBookings,
-    val offers: List<OfferItem> = FixoraSeedData.offers,
+    val technicians: List<Technician> = emptyList(),
+    val bookings: List<LaptopBooking> = emptyList(),
+    val offers: List<OfferItem> = emptyList(),
     val paymentOptions: List<PaymentOption> = FixoraSeedData.paymentOptions,
-    val savedLaptops: List<SavedLaptop> = FixoraSeedData.savedLaptops,
-    val savedAddresses: List<SavedAddress> = FixoraSeedData.savedAddresses,
-    val warranties: List<WarrantyCertificate> = FixoraSeedData.warranties,
     val faqs: List<SupportFaq> = FixoraSeedData.faqs,
-    val complaints: List<SupportComplaint> = FixoraSeedData.initialComplaints,
-    val chatMessages: List<SupportChatMessage> = FixoraSeedData.initialChats,
-    val notifications: List<AppNotification> = FixoraSeedData.notifications,
-    val loyaltyPoints: Int = 1450,
-    val primeActive: Boolean = true,
-    val userName: String = "Aarav Sharma",
-    val userEmail: String = "aarav.sharma@fixora.in",
-    val userPhone: String = "+91 98201 44567",
+    val complaints: List<SupportComplaint> = emptyList(),
+    val chatMessages: List<SupportChatMessage> = emptyList(),
+    val notificationsReadAt: Long = 0L,
+    val loyaltyPoints: Int = 0,
+    val primeActive: Boolean = false,
+    val userName: String = "ARU Customer",
+    val userEmail: String = "",
+    val userPhotoUrl: String? = null,
+    val userPhone: String = "Verified Account",
     val pushNotificationsEnabled: Boolean = true,
     val liveEtaAlertsEnabled: Boolean = true,
     val autoWarrantySyncEnabled: Boolean = true,
-    val snackbarMessage: String? = null,
-    // Shared User <-> Admin Console Live State
-    val appMode: AppMode = AppMode.USER,
-    val adminTab: AdminTab = AdminTab.DASHBOARD,
-    val adminUnreadOrders: Int = 1,
-    val selectedAdminOrderFilter: String = "All",
-    val selectedMapTechId: String? = "tech_rohan",
-    val disabledServiceIds: Set<String> = emptySet(),
-    val disabledOfferIds: Set<String> = emptySet(),
-    val activityLogs: List<AdminActivityLog> = FixoraSeedData.initialActivityLogs
+    val snackbarMessage: String? = null
 ) {
     val currentDestination: FixoraDestination
         get() = backStack.lastOrNull() ?: FixoraDestination.MainShell(FixoraTab.HOME)
@@ -90,92 +86,232 @@ data class FixoraUiState(
     val currentTab: FixoraTab
         get() = (currentDestination as? FixoraDestination.MainShell)?.tab ?: FixoraTab.HOME
 
-    val unreadCount: Int
-        get() = notifications.count { it.isUnread }
+    val activeServices: List<LaptopService>
+        get() = services
+
+    val activeOffers: List<OfferItem>
+        get() = offers
 
     val hasActiveBooking: Boolean
         get() = bookings.any { it.status == BookingStatus.ACTIVE }
 
-    val activeServices: List<LaptopService>
-        get() = services.filterNot { it.id in disabledServiceIds }
+    val savedAddresses: List<SavedAddress>
+        get() = buildList {
+            if (savedAddressText.isNotBlank()) {
+                add(SavedAddress("ad_saved", "Saved Address", "$savedAddressText • $selectedLocation"))
+            }
+            add(SavedAddress("ad_city", "Service City Hub", selectedLocation))
+        }
 
-    val activeOffers: List<OfferItem>
-        get() = offers.filterNot { it.id in disabledOfferIds }
+    val savedLaptops: List<SavedLaptop>
+        get() = bookings.distinctBy { it.laptopName }.take(4).mapIndexed { idx, b ->
+            val matchedModel = models.find { it.name.equals(b.laptopName, ignoreCase = true) }
+            SavedLaptop(
+                id = "sl_$idx",
+                modelId = matchedModel?.id ?: "",
+                name = b.laptopName,
+                specs = matchedModel?.let { "${it.ram} • ${it.storage} • ${it.screenSize}" } ?: b.brandName,
+                warrantyText = if (b.status == BookingStatus.COMPLETED) "Warranty Active" else b.status.label,
+                healthPct = if (b.status == BookingStatus.COMPLETED) 98 else 86
+            )
+        }
 
-    val todayRevenue: Int
-        get() = bookings
-            .filter { it.status == BookingStatus.ACTIVE || it.status == BookingStatus.COMPLETED }
-            .sumOf { it.price }
+    val warranties: List<WarrantyCertificate>
+        get() = bookings.filter { it.status == BookingStatus.COMPLETED }.mapIndexed { idx, b ->
+            WarrantyCertificate(
+                id = "wc_$idx",
+                laptopName = b.laptopName,
+                coveredService = b.serviceName,
+                certNumber = "ARU-${b.bookingId.takeLast(6)}",
+                validTill = "Active Coverage",
+                remainingFraction = 0.92f
+            )
+        }
 
-    val pendingOrdersCount: Int
-        get() = bookings.count { it.status == BookingStatus.PENDING }
+    val notifications: List<AppNotification>
+        get() = buildList {
+            bookings.take(4).forEach { b ->
+                add(
+                    AppNotification(
+                        id = "nt_b_${b.bookingId}",
+                        title = "${b.laptopName} • ${b.statusLabel}",
+                        body = "${b.serviceName} (${b.bookingId}) • ${b.etaText}",
+                        timeAgo = "Live",
+                        isUnread = notificationsReadAt == 0L && (b.status == BookingStatus.ACTIVE || b.status == BookingStatus.PENDING)
+                    )
+                )
+            }
+            offers.take(2).forEach { off ->
+                add(
+                    AppNotification(
+                        id = "nt_o_${off.id}",
+                        title = "${off.title} (${off.code})",
+                        body = off.subtitle,
+                        timeAgo = "Offer",
+                        isUnread = false
+                    )
+                )
+            }
+        }
 
-    val activeOrdersCount: Int
-        get() = bookings.count { it.status == BookingStatus.ACTIVE }
-
-    val onlineTechsCount: Int
-        get() = technicians.count { it.isAvailable }
+    val unreadCount: Int
+        get() = notifications.count { it.isUnread }
 }
 
-class FixoraViewModel : ViewModel() {
+class FixoraViewModel(
+    private val appContext: Context,
+    private val repo: AruFirestoreRepository,
+    private val uid: String,
+    initialDisplayName: String?,
+    initialEmail: String?,
+    initialPhotoUrl: String? = null
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FixoraUiState())
+    private val resolvedName = initialDisplayName?.trim()?.ifBlank { null } ?: "ARU Customer"
+    private val _uiState = MutableStateFlow(
+        FixoraUiState(
+            userName = resolvedName,
+            userEmail = initialEmail ?: "",
+            userPhotoUrl = initialPhotoUrl
+        )
+    )
     val uiState: StateFlow<FixoraUiState> = _uiState.asStateFlow()
 
-    private var syncContext: Context? = null
-    private var syncStarted = false
+    init {
+        startCloudObservers()
+    }
 
-    fun bindSync(context: Context) {
-        if (syncStarted) return
-        syncStarted = true
-        val appCtx = context.applicationContext
-        syncContext = appCtx
-        val initial = AruSyncStore.ensureInitialized(appCtx)
-        applySnapshot(initial)
+    private fun startCloudObservers() {
         viewModelScope.launch {
-            AruSyncStore.snapshotFlow.collect { snap ->
-                if (snap != null) applySnapshot(snap)
+            repo.ensureUserProfile(resolvedName)
+        }
+        viewModelScope.launch {
+            repo.observeUserBookings(uid).collect { cloudBookings ->
+                _uiState.update { state ->
+                    val hasActive = cloudBookings.any { it.status == BookingStatus.ACTIVE }
+                    val nextFilter = if (!hasActive && cloudBookings.any { it.status == BookingStatus.PENDING } && state.bookings.isEmpty()) {
+                        BookingStatus.PENDING
+                    } else state.selectedBookingFilter
+                    state.copy(bookings = cloudBookings, selectedBookingFilter = nextFilter)
+                }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeTechnicians().collect { techs ->
+                _uiState.update { it.copy(technicians = techs) }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeServiceCatalog().collect { services ->
+                _uiState.update { state ->
+                    val draftServiceId = state.bookingDraft.selectedServiceId
+                        .takeIf { id -> services.any { it.id == id } }
+                        ?: services.firstOrNull()?.id.orEmpty()
+                    state.copy(
+                        services = services,
+                        bookingDraft = state.bookingDraft.copy(selectedServiceId = draftServiceId)
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeBrandCatalog().collect { brands ->
+                _uiState.update { state ->
+                    val enriched = brands.map { b ->
+                        b.copy(modelCount = state.models.count { it.brandId == b.id })
+                    }
+                    val selBrand = state.selectedBrandId.takeIf { id -> enriched.any { it.id == id } }
+                        ?: enriched.firstOrNull()?.id.orEmpty()
+                    state.copy(brands = enriched, selectedBrandId = selBrand)
+                }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeModelCatalog().collect { models ->
+                _uiState.update { state ->
+                    val enrichedBrands = state.brands.map { b ->
+                        b.copy(modelCount = models.count { it.brandId == b.id })
+                    }
+                    val draftModelId = state.bookingDraft.selectedModelId
+                        .takeIf { id -> models.any { it.id == id } }
+                        ?: models.firstOrNull()?.id.orEmpty()
+                    state.copy(
+                        models = models,
+                        brands = enrichedBrands,
+                        bookingDraft = state.bookingDraft.copy(selectedModelId = draftModelId)
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeOfferCatalog().collect { offers ->
+                _uiState.update { it.copy(offers = offers) }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeSupportMessages(uid).collect { msgs ->
+                _uiState.update { it.copy(chatMessages = msgs) }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeComplaints(uid).collect { items ->
+                _uiState.update { it.copy(complaints = items) }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeStorefrontConfig().collect { cfg ->
+                _uiState.update { cur ->
+                    val nextLocation = cur.selectedLocation.ifBlank { cfg.serviceAreas.firstOrNull().orEmpty() }
+                    cur.copy(
+                        storeName = cfg.storeName,
+                        storeTagline = cfg.tagline,
+                        supportPhone = cfg.supportPhone,
+                        whatsappNumber = cfg.whatsappNumber,
+                        serviceAreas = cfg.serviceAreas,
+                        selectedLocation = nextLocation
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeUserProfile(uid).collect { profile ->
+                if (profile != null) {
+                    _uiState.update {
+                        it.copy(
+                            userName = profile.displayName,
+                            loyaltyPoints = profile.loyaltyPoints,
+                            primeActive = profile.primeActive,
+                            pushNotificationsEnabled = profile.pushNotificationsEnabled,
+                            liveEtaAlertsEnabled = profile.liveEtaAlertsEnabled,
+                            autoWarrantySyncEnabled = profile.autoWarrantySyncEnabled,
+                            savedAddressText = profile.savedAddress,
+                            selectedLocation = profile.cityName.ifBlank { it.selectedLocation },
+                            bookingDraft = if (it.bookingDraft.customAddress.isBlank() && profile.savedAddress.isNotBlank()) {
+                                it.bookingDraft.copy(customAddress = profile.savedAddress)
+                            } else it.bookingDraft
+                        )
+                    }
+                }
             }
         }
     }
 
-    private fun applySnapshot(snap: SyncSnapshot) {
-        _uiState.update { state ->
-            state.copy(
-                bookings = snap.bookings,
-                technicians = snap.technicians,
-                services = snap.services,
-                disabledServiceIds = snap.disabledServiceIds,
-                offers = snap.offers,
-                disabledOfferIds = snap.disabledOfferIds,
-                complaints = snap.complaints,
-                chatMessages = snap.chatMessages,
-                notifications = snap.notifications,
-                activityLogs = snap.activityLogs,
-                adminUnreadOrders = snap.adminUnreadOrders
+    private fun pushProfileToCloud(state: FixoraUiState = _uiState.value) {
+        viewModelScope.launch {
+            repo.updateUserProfileFields(
+                UserProfileCloud(
+                    userId = uid,
+                    displayName = state.userName,
+                    loyaltyPoints = state.loyaltyPoints,
+                    primeActive = state.primeActive,
+                    pushNotificationsEnabled = state.pushNotificationsEnabled,
+                    liveEtaAlertsEnabled = state.liveEtaAlertsEnabled,
+                    autoWarrantySyncEnabled = state.autoWarrantySyncEnabled,
+                    savedAddress = state.savedAddressText,
+                    cityName = state.selectedLocation
+                )
             )
         }
-    }
-
-    private fun publishCurrentStateToSync() {
-        val ctx = syncContext ?: return
-        val s = _uiState.value
-        AruSyncStore.updateFromUser(
-            ctx,
-            SyncSnapshot(
-                bookings = s.bookings,
-                technicians = s.technicians,
-                services = s.services,
-                disabledServiceIds = s.disabledServiceIds,
-                offers = s.offers,
-                disabledOfferIds = s.disabledOfferIds,
-                complaints = s.complaints,
-                chatMessages = s.chatMessages,
-                notifications = s.notifications,
-                activityLogs = s.activityLogs,
-                adminUnreadOrders = s.adminUnreadOrders
-            )
-        )
     }
 
     fun finishSplash() {
@@ -199,11 +335,7 @@ class FixoraViewModel : ViewModel() {
 
     fun navigateBack() {
         _uiState.update { state ->
-            if (state.backStack.size > 1) {
-                state.copy(backStack = state.backStack.dropLast(1))
-            } else {
-                state
-            }
+            if (state.backStack.size > 1) state.copy(backStack = state.backStack.dropLast(1)) else state
         }
     }
 
@@ -217,6 +349,7 @@ class FixoraViewModel : ViewModel() {
     }
 
     fun openModelDetail(modelId: String) {
+        if (modelId.isBlank()) return
         _uiState.update {
             it.copy(
                 selectedModelFinishIndex = 0,
@@ -251,9 +384,15 @@ class FixoraViewModel : ViewModel() {
         note: String = ""
     ) {
         _uiState.update { state ->
+            val resolvedServiceId = serviceId?.takeIf { id -> state.services.any { it.id == id } }
+                ?: state.bookingDraft.selectedServiceId.takeIf { id -> state.services.any { it.id == id } }
+                ?: state.services.firstOrNull()?.id.orEmpty()
+            val resolvedModelId = modelId?.takeIf { id -> state.models.any { it.id == id } }
+                ?: state.bookingDraft.selectedModelId.takeIf { id -> state.models.any { it.id == id } }
+                ?: state.models.firstOrNull()?.id.orEmpty()
             val newDraft = state.bookingDraft.copy(
-                selectedServiceId = serviceId ?: state.bookingDraft.selectedServiceId,
-                selectedModelId = modelId ?: state.bookingDraft.selectedModelId,
+                selectedServiceId = resolvedServiceId,
+                selectedModelId = resolvedModelId,
                 problemDescription = note.ifBlank { state.bookingDraft.problemDescription }
             )
             state.copy(
@@ -262,6 +401,20 @@ class FixoraViewModel : ViewModel() {
                 backStack = state.backStack + FixoraDestination.Booking(serviceId, modelId, note)
             )
         }
+    }
+
+    fun openBookingForServiceKind(kind: LaptopServiceKind, note: String = "") {
+        val state = _uiState.value
+        val matched = state.services.firstOrNull { it.kind == kind }
+            ?: state.services.firstOrNull()
+        openBooking(serviceId = matched?.id, note = note)
+    }
+
+    fun openBookingForQuickAction(action: QuickActionItem) {
+        val state = _uiState.value
+        val matched = state.services.firstOrNull { it.kind.name == action.targetCategoryOrKind }
+            ?: state.services.firstOrNull()
+        openBooking(serviceId = matched?.id)
     }
 
     fun openTechnicians(techId: String? = null) {
@@ -280,6 +433,19 @@ class FixoraViewModel : ViewModel() {
         _uiState.update {
             it.copy(selectedLocation = location, snackbarMessage = "Location set to $location")
         }
+        pushProfileToCloud()
+    }
+
+    fun saveUserAddress(address: String) {
+        val clean = address.trim().take(220)
+        _uiState.update {
+            it.copy(
+                savedAddressText = clean,
+                bookingDraft = it.bookingDraft.copy(customAddress = clean),
+                snackbarMessage = if (clean.isNotBlank()) "Address saved to cloud" else "Address cleared"
+            )
+        }
+        pushProfileToCloud()
     }
 
     fun setSearchQuery(query: String) {
@@ -295,9 +461,7 @@ class FixoraViewModel : ViewModel() {
     }
 
     fun markAllNotificationsRead() {
-        _uiState.update { state ->
-            state.copy(notifications = state.notifications.map { it.copy(isUnread = false) })
-        }
+        _uiState.update { it.copy(notificationsReadAt = System.currentTimeMillis()) }
     }
 
     fun updateDraftService(serviceId: String) {
@@ -308,8 +472,16 @@ class FixoraViewModel : ViewModel() {
         _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(selectedModelId = modelId)) }
     }
 
+    fun updateDraftCustomLaptopName(name: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(customLaptopName = name)) }
+    }
+
     fun updateDraftDescription(text: String) {
         _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(problemDescription = text)) }
+    }
+
+    fun updateDraftAddressText(address: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(customAddress = address)) }
     }
 
     fun addDraftPhotos(uris: List<String>) {
@@ -337,10 +509,6 @@ class FixoraViewModel : ViewModel() {
         _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(fulfillment = fulfillment)) }
     }
 
-    fun updateDraftAddress(index: Int) {
-        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(addressIndex = index)) }
-    }
-
     fun updateDraftDate(index: Int) {
         _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(dateIndex = index)) }
     }
@@ -356,12 +524,19 @@ class FixoraViewModel : ViewModel() {
     fun applyCoupon(code: String) {
         val clean = code.trim().uppercase()
         val offer = _uiState.value.offers.find { it.code.equals(clean, ignoreCase = true) }
+        val (subtotal, _, _) = computeEstimate()
         if (offer != null) {
-            _uiState.update {
-                it.copy(
-                    bookingDraft = it.bookingDraft.copy(appliedCouponCode = offer.code),
-                    snackbarMessage = "Applied ${offer.code} • Save ₹${offer.discountAmount}"
-                )
+            if (subtotal < offer.minOrder) {
+                _uiState.update {
+                    it.copy(snackbarMessage = "${offer.code} requires minimum order ₹${offer.minOrder}")
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        bookingDraft = it.bookingDraft.copy(appliedCouponCode = offer.code),
+                        snackbarMessage = "Applied ${offer.code} • Save ₹${offer.discountAmount}"
+                    )
+                }
             }
         } else if (clean.isBlank()) {
             _uiState.update {
@@ -371,27 +546,23 @@ class FixoraViewModel : ViewModel() {
                 )
             }
         } else {
-            _uiState.update { it.copy(snackbarMessage = "Coupon '$clean' not valid. Try FIRST500") }
+            _uiState.update { it.copy(snackbarMessage = "Coupon '$clean' is not active") }
         }
     }
 
     fun computeEstimate(): Triple<Int, Int, Int> {
         val state = _uiState.value
-        val service = state.services.find { it.id == state.bookingDraft.selectedServiceId } ?: state.services.first()
+        val service = state.services.find { it.id == state.bookingDraft.selectedServiceId }
+            ?: state.services.firstOrNull()
         val model = state.models.find { it.id == state.bookingDraft.selectedModelId }
-        val modelAdder = when {
-            model == null -> 0
-            model.brandId == "apple" -> 800
-            model.name.contains("OLED", ignoreCase = true) -> 400
-            else -> 0
-        }
+        val basePrice = service?.startingPrice ?: model?.startingRepairPrice ?: 499
         val doorstepFee = if (state.bookingDraft.fulfillment == ServiceFulfillment.DOORSTEP && !state.primeActive) 149 else 0
-        val subtotal = service.startingPrice + modelAdder + doorstepFee
+        val subtotal = basePrice + doorstepFee
         val coupon = state.bookingDraft.appliedCouponCode?.let { code ->
             state.offers.find { it.code.equals(code, ignoreCase = true) }
         }
         val discount = if (coupon != null && subtotal >= coupon.minOrder) coupon.discountAmount else 0
-        val total = (subtotal - discount).coerceAtLeast(199)
+        val total = (subtotal - discount).coerceAtLeast(99)
         return Triple(subtotal, discount, total)
     }
 
@@ -406,80 +577,126 @@ class FixoraViewModel : ViewModel() {
 
     fun confirmPayment() {
         val state = _uiState.value
+        if (state.isSubmittingBooking) return
         val draft = state.bookingDraft
-        val service = state.services.find { it.id == draft.selectedServiceId } ?: state.services.first()
-        val model = state.models.find { it.id == draft.selectedModelId } ?: state.models.first()
+        val service = state.services.find { it.id == draft.selectedServiceId } ?: state.services.firstOrNull()
+        val model = state.models.find { it.id == draft.selectedModelId } ?: state.models.firstOrNull()
         val payment = state.paymentOptions.find { it.id == draft.selectedPaymentId } ?: state.paymentOptions.first()
-        val tech = state.technicians.firstOrNull { it.isAvailable } ?: state.technicians.first()
+
         val (_, discount, total) = computeEstimate()
-        val newId = "FXL-2026-${5100 + state.bookings.size}"
+        val suffix = (System.currentTimeMillis() % 90000L + 10000L).toInt()
+        val newId = "FXL-2026-$suffix"
         val dateLabel = FixoraSeedData.bookingDates.getOrElse(draft.dateIndex) { FixoraSeedData.bookingDates.first() }.first
         val destPresets = listOf(
-            Triple(0.70f, 0.25f, "CMH Rd, Indiranagar"),
-            Triple(0.64f, 0.62f, "Koramangala 4th Blk"),
-            Triple(0.46f, 0.68f, "HSR Sector 2"),
-            Triple(0.28f, 0.34f, "MG Road Metro")
+            0.70f to 0.25f,
+            0.64f to 0.62f,
+            0.46f to 0.68f,
+            0.28f to 0.34f
         )
-        val (dx, dy, area) = destPresets[state.bookings.size % destPresets.size]
-        val newBooking = LaptopBooking(
-            bookingId = newId,
-            serviceName = service.name,
-            serviceKind = service.kind,
-            laptopName = model.name,
-            brandName = model.brandName,
-            technicianId = tech.id,
-            price = total,
-            discount = discount,
-            status = BookingStatus.PENDING,
-            statusLabel = "New Request • Sent to Admin",
-            etaText = tech.distanceText.substringAfter("• ", "ETA 25 min"),
-            progress = 0.20f,
-            scheduledLabel = "$dateLabel • ${draft.timeSlot}",
-            paymentLabel = if (payment.id == "pay_cash") "Cash After Repair" else "Paid via ${payment.title}",
-            milestones = listOf(
-                TrackingMilestone("Booking Confirmed", "$newId locked with OEM parts", "Just now", true, false),
-                TrackingMilestone("Technician Assigned", "${tech.name} preparing ESD kit", "Live", false, true),
-                TrackingMilestone("Doorstep Diagnostics", "36-point thermal & hardware check", "Upcoming", false, false),
-                TrackingMilestone("Precision Repair", "${service.name} (${service.duration})", "Upcoming", false, false),
-                TrackingMilestone("Quality & Warranty Seal", "${service.warrantyLabel} digital certificate", "Upcoming", false, false)
-            ),
-            destX = dx,
-            destY = dy,
-            destLat = 12.93 + (dy * 0.05),
-            destLng = 77.59 + (dx * 0.07),
-            addressArea = area
-        )
+        val (dx, dy) = destPresets[state.bookings.size % destPresets.size]
+        val finalAddress = draft.customAddress.trim().ifBlank { state.savedAddressText }
+        val laptopName = draft.customLaptopName.trim().ifBlank { model?.name ?: "Customer Laptop" }
+        val brandName = model?.brandName ?: "Laptop"
+        val serviceName = service?.name ?: "Custom Laptop Repair"
+        val serviceKind = service?.kind ?: LaptopServiceKind.SCREEN
+        val durationLabel = service?.duration ?: "45 min"
+        val warrantyLabel = service?.warrantyLabel ?: "6 Mo"
+
         _uiState.update {
-            val userNotif = AppNotification(
-                id = "nt_${System.currentTimeMillis()}",
-                title = "Booking $newId placed!",
-                body = "${service.name} for ${model.name} sent to ARU Dispatch.",
-                timeAgo = "Just now",
-                isUnread = true
-            )
-            val adminLog = AdminActivityLog(
-                id = "log_${System.currentTimeMillis()}",
-                message = "New booking $newId • ${model.name} (₹$total)",
-                time = "Just now",
-                isAlert = true
-            )
             it.copy(
-                bookings = listOf(newBooking) + it.bookings,
-                loyaltyPoints = it.loyaltyPoints + 200,
-                paymentConfirmedBookingId = newId,
-                selectedBookingFilter = BookingStatus.PENDING,
-                bookingDraft = draft.copy(problemDescription = "", photoUris = emptyList()),
-                notifications = listOf(userNotif) + it.notifications,
-                activityLogs = listOf(adminLog) + it.activityLogs.take(15),
-                adminUnreadOrders = it.adminUnreadOrders + 1,
-                snackbarMessage = "Booking $newId sent to ARU Admin • +200 pts"
+                isSubmittingBooking = true,
+                snackbarMessage = if (draft.photoUris.isNotEmpty()) {
+                    "Uploading ${draft.photoUris.size} issue photo(s)..."
+                } else {
+                    "Sending booking $newId to ARU Admin..."
+                }
             )
         }
-        publishCurrentStateToSync()
+
+        viewModelScope.launch {
+            val uploadedUrls = mutableListOf<String>()
+            for (rawUri in draft.photoUris) {
+                if (rawUri.startsWith("https://")) {
+                    uploadedUrls.add(rawUri)
+                } else {
+                    val res = ImgBbUploader.uploadImage(appContext, Uri.parse(rawUri))
+                    if (res.isFailure) {
+                        _uiState.update {
+                            it.copy(
+                                isSubmittingBooking = false,
+                                snackbarMessage = res.exceptionOrNull()?.localizedMessage ?: "Photo upload failed"
+                            )
+                        }
+                        return@launch
+                    }
+                    uploadedUrls.add(res.getOrThrow())
+                }
+            }
+
+            val newBooking = LaptopBooking(
+                bookingId = newId,
+                serviceName = serviceName,
+                serviceKind = serviceKind,
+                laptopName = laptopName,
+                brandName = brandName,
+                technicianId = "unassigned",
+                price = total,
+                discount = discount,
+                status = BookingStatus.PENDING,
+                statusLabel = "Sent to Admin • Pending",
+                etaText = "Awaiting dispatch",
+                progress = 0.20f,
+                scheduledLabel = "$dateLabel • ${draft.timeSlot}",
+                paymentLabel = if (payment.id == "pay_cash") "Cash After Repair" else "Pay via ${payment.title} (On Service)",
+                milestones = listOf(
+                    TrackingMilestone("Booking Confirmed", "$newId received by ARU Admin", "Just now", true, false),
+                    TrackingMilestone("Technician Assignment", "Awaiting Admin dispatch", "Pending", false, true),
+                    TrackingMilestone("Doorstep Diagnostics", "Thermal & hardware inspection", "Upcoming", false, false),
+                    TrackingMilestone("Precision Repair", "$serviceName ($durationLabel)", "Upcoming", false, false),
+                    TrackingMilestone("Quality & Warranty Seal", "$warrantyLabel digital certificate", "Upcoming", false, false)
+                ),
+                destX = dx,
+                destY = dy,
+                destLat = 12.93 + (dy * 0.05),
+                destLng = 77.59 + (dx * 0.07),
+                addressArea = state.selectedLocation.ifBlank { "Service Area" },
+                addressText = finalAddress,
+                problemNote = draft.problemDescription.trim(),
+                issueImageUrls = uploadedUrls
+            )
+
+            val res = repo.createBooking(newBooking, service?.id ?: "custom")
+            if (res.isSuccess) {
+                if (finalAddress.isNotBlank() && finalAddress != state.savedAddressText) {
+                    _uiState.update { it.copy(savedAddressText = finalAddress) }
+                }
+                _uiState.update {
+                    it.copy(
+                        isSubmittingBooking = false,
+                        paymentConfirmedBookingId = newId,
+                        selectedBookingFilter = BookingStatus.PENDING,
+                        bookingDraft = draft.copy(problemDescription = "", photoUris = emptyList(), customLaptopName = ""),
+                        snackbarMessage = "Booking $newId sent live to ARU Admin"
+                    )
+                }
+                pushProfileToCloud()
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isSubmittingBooking = false,
+                        snackbarMessage = "Could not place booking: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                    )
+                }
+            }
+        }
     }
 
     fun finishPaymentAndTrack() {
-        val bookingId = _uiState.value.paymentConfirmedBookingId ?: _uiState.value.bookings.first().bookingId
+        val bookingId = _uiState.value.paymentConfirmedBookingId ?: _uiState.value.bookings.firstOrNull()?.bookingId
+        if (bookingId == null) {
+            selectTab(FixoraTab.BOOKINGS)
+            return
+        }
         _uiState.update {
             it.copy(
                 paymentConfirmedBookingId = null,
@@ -492,24 +709,15 @@ class FixoraViewModel : ViewModel() {
     }
 
     fun cancelBooking(bookingId: String) {
-        _uiState.update { state ->
-            val updated = state.bookings.map { b ->
-                if (b.bookingId == bookingId && (b.status == BookingStatus.ACTIVE || b.status == BookingStatus.PENDING)) {
-                    b.copy(
-                        status = BookingStatus.CANCELLED,
-                        statusLabel = "Cancelled by User",
-                        etaText = "Refunded",
-                        progress = 0f
-                    )
-                } else b
+        viewModelScope.launch {
+            val res = repo.cancelBooking(bookingId)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Booking $bookingId cancelled"
+                    else "Cancel failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
             }
-            state.copy(
-                bookings = updated,
-                activityLogs = listOf(AdminActivityLog("log_${System.currentTimeMillis()}", "User cancelled $bookingId", "Just now")) + state.activityLogs.take(15),
-                snackbarMessage = "Booking $bookingId cancelled"
-            )
         }
-        publishCurrentStateToSync()
     }
 
     fun redeemPoints(cost: Int, rewardName: String) {
@@ -523,6 +731,7 @@ class FixoraViewModel : ViewModel() {
                 state.copy(snackbarMessage = "Need ${cost - state.loyaltyPoints} more points")
             }
         }
+        pushProfileToCloud()
     }
 
     fun togglePrime() {
@@ -533,57 +742,50 @@ class FixoraViewModel : ViewModel() {
                 snackbarMessage = if (next) "ARU Care+ Prime activated" else "Prime paused"
             )
         }
+        pushProfileToCloud()
     }
 
     fun togglePushNotifications() {
         _uiState.update { it.copy(pushNotificationsEnabled = !it.pushNotificationsEnabled) }
+        pushProfileToCloud()
     }
 
     fun toggleLiveEtaAlerts() {
         _uiState.update { it.copy(liveEtaAlertsEnabled = !it.liveEtaAlertsEnabled) }
+        pushProfileToCloud()
     }
 
     fun toggleAutoWarrantySync() {
         _uiState.update { it.copy(autoWarrantySyncEnabled = !it.autoWarrantySyncEnabled) }
+        pushProfileToCloud()
     }
 
     fun sendChatMessage(text: String) {
         val clean = text.trim()
         if (clean.isEmpty()) return
-        val replyText = when {
-            clean.contains("screen", ignoreCase = true) || clean.contains("display", ignoreCase = true) ->
-                "Our OEM laptop display swaps take ~60 min with a 12-month warranty. Want to book a doorstep visit?"
-            clean.contains("warranty", ignoreCase = true) ->
-                "Every ARU repair includes a digital warranty certificate visible under Profile → Warranty."
-            clean.contains("track", ignoreCase = true) || clean.contains("booking", ignoreCase = true) ->
-                "Your active booking FXL-2026-4918 is currently at 72% completion with Rohan (~18 min left)."
-            else ->
-                "Got it! I've noted '$clean'. A senior laptop specialist can inspect your device at home in 45 min."
+        viewModelScope.launch {
+            val res = repo.sendSupportMessage(clean)
+            if (res.isFailure) {
+                _uiState.update {
+                    it.copy(snackbarMessage = "Message failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}")
+                }
+            }
         }
-        _uiState.update { state ->
-            val userMsg = SupportChatMessage("u_${state.chatMessages.size + 1}", clean, true, "Now")
-            val botMsg = SupportChatMessage("b_${state.chatMessages.size + 2}", replyText, false, "Now")
-            state.copy(
-                chatMessages = state.chatMessages + userMsg + botMsg,
-                activityLogs = listOf(AdminActivityLog("log_${System.currentTimeMillis()}", "User chat: \"$clean\"", "Just now", isAlert = true)) + state.activityLogs.take(15)
-            )
-        }
-        publishCurrentStateToSync()
     }
 
     fun submitComplaint(subject: String) {
         val clean = subject.trim()
         if (clean.isEmpty()) return
-        _uiState.update { state ->
-            val nextId = "CMP-${450 + state.complaints.size}"
-            val item = SupportComplaint(nextId, clean, "Open • Assigned", "Just now")
-            state.copy(
-                complaints = listOf(item) + state.complaints,
-                activityLogs = listOf(AdminActivityLog("log_${System.currentTimeMillis()}", "New ticket $nextId: $clean", "Just now", isAlert = true)) + state.activityLogs.take(15),
-                snackbarMessage = "Ticket $nextId created • Sent to Admin"
-            )
+        val nextId = "CMP-${(System.currentTimeMillis() % 9000L + 1000L)}"
+        viewModelScope.launch {
+            val res = repo.submitComplaint(nextId, clean)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Ticket $nextId sent to ARU Admin"
+                    else "Ticket failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
         }
-        publishCurrentStateToSync()
     }
 
     fun showMessage(message: String) {
@@ -592,329 +794,5 @@ class FixoraViewModel : ViewModel() {
 
     fun consumeSnackbar() {
         _uiState.update { it.copy(snackbarMessage = null) }
-    }
-
-    // ════════════════════════════════════════════════════════════════
-    // LIVE ADMIN CONSOLE ACTIONS (Synced instantly with User Panel)
-    // ════════════════════════════════════════════════════════════════
-
-    fun switchAppMode(mode: AppMode) {
-        _uiState.update {
-            it.copy(
-                appMode = mode,
-                adminUnreadOrders = if (mode == AppMode.ADMIN) 0 else it.adminUnreadOrders,
-                snackbarMessage = if (mode == AppMode.ADMIN) "Admin Console • Live Synced" else "Switched to User App"
-            )
-        }
-    }
-
-    fun selectAdminTab(tab: AdminTab) {
-        _uiState.update {
-            it.copy(
-                adminTab = tab,
-                adminUnreadOrders = if (tab == AdminTab.ORDERS) 0 else it.adminUnreadOrders
-            )
-        }
-    }
-
-    fun setAdminOrderFilter(filter: String) {
-        _uiState.update { it.copy(selectedAdminOrderFilter = filter) }
-    }
-
-    fun selectMapTech(techId: String?) {
-        _uiState.update { it.copy(selectedMapTechId = techId) }
-    }
-
-    fun openOrderOnAdminMap(bookingId: String) {
-        val booking = _uiState.value.bookings.find { it.bookingId == bookingId }
-        _uiState.update {
-            it.copy(
-                adminTab = AdminTab.MAP,
-                selectedMapTechId = booking?.technicianId ?: it.selectedMapTechId
-            )
-        }
-    }
-
-    fun adminAssignTechnician(bookingId: String, techId: String) {
-        _uiState.update { state ->
-            val tech = state.technicians.find { it.id == techId } ?: return@update state
-            val updated = state.bookings.map { b ->
-                if (b.bookingId == bookingId) {
-                    val nextStatus = if (b.status == BookingStatus.PENDING) BookingStatus.ACTIVE else b.status
-                    val nextProgress = if (b.progress < 0.35f) 0.35f else b.progress
-                    b.copy(
-                        technicianId = tech.id,
-                        status = nextStatus,
-                        statusLabel = "${tech.name.substringBefore(" ")} Assigned",
-                        etaText = tech.distanceText.substringAfter("• ", "ETA 20 min"),
-                        progress = nextProgress,
-                        milestones = b.milestones.mapIndexed { idx, ms ->
-                            when (idx) {
-                                0 -> ms.copy(isDone = true, isCurrent = false)
-                                1 -> ms.copy(subtitle = "${tech.name} assigned by Admin", timeText = "Live", isDone = false, isCurrent = true)
-                                else -> ms
-                            }
-                        }
-                    )
-                } else b
-            }
-            val notif = AppNotification("nt_${System.currentTimeMillis()}", "Engineer Assigned", "${tech.name} assigned to $bookingId", "Just now", true)
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", "Assigned ${tech.name} → $bookingId", "Just now")
-            state.copy(
-                bookings = updated,
-                selectedMapTechId = tech.id,
-                notifications = listOf(notif) + state.notifications,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "Assigned ${tech.name} to $bookingId"
-            )
-        }
-    }
-
-    fun adminAdvanceBookingStatus(bookingId: String) {
-        _uiState.update { state ->
-            var notifText = ""
-            var nextStageLabel = ""
-            val updated = state.bookings.map { b ->
-                if (b.bookingId != bookingId) return@map b
-                val tech = state.technicians.find { it.id == b.technicianId }
-                when {
-                    b.status == BookingStatus.PENDING -> {
-                        nextStageLabel = "Accepted & Dispatched"
-                        notifText = "${b.bookingId} accepted • ${tech?.name ?: "Engineer"} is heading over"
-                        b.copy(
-                            status = BookingStatus.ACTIVE,
-                            statusLabel = "Engineer Dispatched",
-                            etaText = "22 min left",
-                            progress = 0.42f,
-                            milestones = b.milestones.mapIndexed { idx, ms ->
-                                ms.copy(isDone = idx == 0, isCurrent = idx == 1, timeText = if (idx == 1) "Live" else ms.timeText)
-                            }
-                        )
-                    }
-                    b.status == BookingStatus.ACTIVE && b.progress < 0.72f -> {
-                        nextStageLabel = "Repairing Device"
-                        notifText = "${b.bookingId} diagnostics passed • Repair in progress"
-                        b.copy(
-                            statusLabel = "Precision Repair Live",
-                            etaText = "12 min left",
-                            progress = 0.75f,
-                            milestones = b.milestones.mapIndexed { idx, ms ->
-                                val doneIdx = (b.milestones.size - 2).coerceAtLeast(1)
-                                ms.copy(isDone = idx < doneIdx, isCurrent = idx == doneIdx, timeText = if (idx == doneIdx) "Live" else ms.timeText)
-                            }
-                        )
-                    }
-                    b.status == BookingStatus.ACTIVE -> {
-                        nextStageLabel = "Completed & Sealed"
-                        notifText = "${b.bookingId} completed! Digital warranty seal active."
-                        b.copy(
-                            status = BookingStatus.COMPLETED,
-                            statusLabel = "Completed • Verified",
-                            etaText = "Delivered",
-                            progress = 1f,
-                            milestones = b.milestones.map { it.copy(isDone = true, isCurrent = false) }
-                        )
-                    }
-                    else -> b
-                }
-            }
-            if (nextStageLabel.isEmpty()) return@update state
-            val notif = AppNotification("nt_${System.currentTimeMillis()}", "Order Update", notifText, "Just now", true)
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", "$bookingId → $nextStageLabel", "Just now")
-            state.copy(
-                bookings = updated,
-                notifications = listOf(notif) + state.notifications,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "Updated $bookingId: $nextStageLabel"
-            )
-        }
-    }
-
-    fun adminCancelBooking(bookingId: String) {
-        _uiState.update { state ->
-            val updated = state.bookings.map { b ->
-                if (b.bookingId == bookingId && b.status != BookingStatus.COMPLETED) {
-                    b.copy(
-                        status = BookingStatus.CANCELLED,
-                        statusLabel = "Cancelled by Admin",
-                        etaText = "Refunded",
-                        progress = 0f
-                    )
-                } else b
-            }
-            val notif = AppNotification("nt_${System.currentTimeMillis()}", "Order Cancelled", "Booking $bookingId was cancelled & refunded by Admin.", "Just now", true)
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", "Cancelled order $bookingId", "Just now")
-            state.copy(
-                bookings = updated,
-                notifications = listOf(notif) + state.notifications,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "Booking $bookingId cancelled"
-            )
-        }
-    }
-
-    fun adminMoveTechnicianNextStop(techId: String) {
-        _uiState.update { state ->
-            val tech = state.technicians.find { it.id == techId } ?: return@update state
-            val assignedBooking = state.bookings.firstOrNull {
-                it.technicianId == techId && (it.status == BookingStatus.ACTIVE || it.status == BookingStatus.PENDING)
-            }
-            val targetX = assignedBooking?.destX ?: ((tech.mapX + 0.14f) % 0.85f).coerceIn(0.15f, 0.88f)
-            val targetY = assignedBooking?.destY ?: ((tech.mapY + 0.10f) % 0.80f).coerceIn(0.18f, 0.84f)
-            val newX = tech.mapX + (targetX - tech.mapX) * 0.45f
-            val newY = tech.mapY + (targetY - tech.mapY) * 0.45f
-            val dist = kotlin.math.hypot((targetX - newX).toDouble(), (targetY - newY).toDouble())
-            val arrived = dist < 0.045
-            val newEta = if (arrived) "Arrived" else "ETA ${(dist * 45).toInt().coerceAtLeast(3)} min"
-            val newDistKm = if (arrived) "0.1 km" else String.format("%.1f km", (dist * 8.5).coerceAtLeast(0.3))
-
-            val updatedTechs = state.technicians.map { t ->
-                if (t.id == techId) {
-                    t.copy(
-                        mapX = if (arrived) targetX else newX,
-                        mapY = if (arrived) targetY else newY,
-                        lat = assignedBooking?.destLat ?: (t.lat + 0.004),
-                        lng = assignedBooking?.destLng ?: (t.lng + 0.004),
-                        distanceText = "$newDistKm • $newEta",
-                        areaName = if (arrived && assignedBooking != null) assignedBooking.addressArea else "En route • Live GPS"
-                    )
-                } else t
-            }
-            val updatedBookings = state.bookings.map { b ->
-                if (assignedBooking != null && b.bookingId == assignedBooking.bookingId) {
-                    val bump = if (arrived) 0.86f else (b.progress + 0.10f).coerceAtMost(0.84f)
-                    b.copy(
-                        status = BookingStatus.ACTIVE,
-                        etaText = newEta,
-                        statusLabel = if (arrived) "Engineer Arrived at Door" else "En Route • Live GPS",
-                        progress = bump
-                    )
-                } else b
-            }
-            val log = AdminActivityLog(
-                "log_${System.currentTimeMillis()}",
-                "${tech.name.substringBefore(" ")} moved → $newEta${assignedBooking?.let { " (${it.bookingId})" } ?: ""}",
-                "Just now"
-            )
-            val notif = if (assignedBooking != null) {
-                AppNotification(
-                    "nt_${System.currentTimeMillis()}",
-                    "Live Map Update",
-                    "${tech.name} is now $newDistKm away ($newEta).",
-                    "Just now",
-                    true
-                )
-            } else null
-
-            state.copy(
-                technicians = updatedTechs,
-                bookings = updatedBookings,
-                notifications = if (notif != null) listOf(notif) + state.notifications else state.notifications,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "${tech.name.substringBefore(" ")} GPS updated • $newEta"
-            )
-        }
-    }
-
-    fun adminToggleTechnicianAvailability(techId: String) {
-        _uiState.update { state ->
-            var label = ""
-            val updated = state.technicians.map { t ->
-                if (t.id == techId) {
-                    val next = !t.isAvailable
-                    label = "${t.name.substringBefore(" ")} is now ${if (next) "Online" else "Busy"}"
-                    t.copy(isAvailable = next)
-                } else t
-            }
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", label, "Just now")
-            state.copy(
-                technicians = updated,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = label
-            )
-        }
-    }
-
-    fun adminAdjustServicePrice(serviceId: String, delta: Int) {
-        _uiState.update { state ->
-            var msg = ""
-            val updated = state.services.map { s ->
-                if (s.id == serviceId) {
-                    val next = (s.startingPrice + delta).coerceIn(299, 19999)
-                    msg = "${s.name}: ₹$next"
-                    s.copy(startingPrice = next)
-                } else s
-            }
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", "Price updated • $msg", "Just now")
-            state.copy(
-                services = updated,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "Live price synced: $msg"
-            )
-        }
-    }
-
-    fun adminToggleServiceEnabled(serviceId: String) {
-        _uiState.update { state ->
-            val next = if (serviceId in state.disabledServiceIds) {
-                state.disabledServiceIds - serviceId
-            } else {
-                state.disabledServiceIds + serviceId
-            }
-            val srv = state.services.find { it.id == serviceId }
-            val active = serviceId !in next
-            state.copy(
-                disabledServiceIds = next,
-                snackbarMessage = "${srv?.name ?: "Service"} ${if (active) "Live" else "Paused"}"
-            )
-        }
-    }
-
-    fun adminToggleOfferEnabled(offerId: String) {
-        _uiState.update { state ->
-            val next = if (offerId in state.disabledOfferIds) {
-                state.disabledOfferIds - offerId
-            } else {
-                state.disabledOfferIds + offerId
-            }
-            val off = state.offers.find { it.id == offerId }
-            val active = offerId !in next
-            state.copy(
-                disabledOfferIds = next,
-                snackbarMessage = "Offer ${off?.code ?: ""} ${if (active) "Active" else "Paused"}"
-            )
-        }
-    }
-
-    fun adminReplyToUserChat(text: String) {
-        val clean = text.trim()
-        if (clean.isEmpty()) return
-        _uiState.update { state ->
-            val reply = SupportChatMessage("adm_${state.chatMessages.size + 1}", "[Admin] $clean", false, "Now")
-            val notif = AppNotification("nt_${System.currentTimeMillis()}", "Support Reply", clean, "Just now", true)
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", "Replied to User Chat: \"$clean\"", "Just now")
-            state.copy(
-                chatMessages = state.chatMessages + reply,
-                notifications = listOf(notif) + state.notifications,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "Reply sent live to User Support Chat"
-            )
-        }
-    }
-
-    fun adminResolveComplaint(complaintId: String) {
-        _uiState.update { state ->
-            val updated = state.complaints.map { c ->
-                if (c.id == complaintId) c.copy(status = "Resolved by Admin", updatedAgo = "Just now") else c
-            }
-            val notif = AppNotification("nt_${System.currentTimeMillis()}", "Ticket Resolved", "Complaint $complaintId marked Resolved.", "Just now", true)
-            val log = AdminActivityLog("log_${System.currentTimeMillis()}", "Resolved ticket $complaintId", "Just now")
-            state.copy(
-                complaints = updated,
-                notifications = listOf(notif) + state.notifications,
-                activityLogs = listOf(log) + state.activityLogs.take(15),
-                snackbarMessage = "$complaintId resolved!"
-            )
-        }
     }
 }

@@ -28,14 +28,19 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -43,16 +48,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.components.GlassCard
-import com.example.ui.components.GlassSheenOverlay
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
+import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
+import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.SoftPink
 import com.example.ui.theme.VibrantOrange
 import com.example.viewmodel.FixoraUiState
@@ -64,10 +71,13 @@ fun ProfileScreen(
     onOpenSupport: () -> Unit,
     onOpenBookings: () -> Unit,
     onOpenTechnicians: () -> Unit,
+    onSaveAddress: (String) -> Unit,
     onTogglePush: () -> Unit,
     onToggleEta: () -> Unit,
-    onToggleWarrantySync: () -> Unit
+    onToggleWarrantySync: () -> Unit,
+    onSignOut: () -> Unit
 ) {
+    var addressInput by remember(state.savedAddressText) { mutableStateOf(state.savedAddressText) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
@@ -88,15 +98,32 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
-                        contentDescription = "User avatar",
-                        contentScale = ContentScale.Crop,
+                    Box(
                         modifier = Modifier
                             .size(62.dp)
                             .clip(CircleShape)
-                            .border(2.dp, Color.White, CircleShape)
-                    )
+                            .background(Color.White.copy(alpha = 0.22f))
+                            .border(2.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!state.userPhotoUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = state.userPhotoUrl,
+                                contentDescription = "User avatar",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            val initial = state.userName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(state.userName, style = MaterialTheme.typography.titleLarge.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                         Text(state.userEmail, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.88f)))
@@ -141,26 +168,33 @@ fun ProfileScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("Saved Laptops", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                     }
-                    state.savedLaptops.forEach { lap ->
-                        Surface(
-                            color = Color(0xFFF7F6FC),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenSavedLaptop(lap.modelId) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                    if (state.savedLaptops.isEmpty()) {
+                        Text(
+                            "Laptops you book for repair appear here automatically.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                        )
+                    } else {
+                        state.savedLaptops.forEach { lap ->
+                            Surface(
+                                color = Color(0xFFF7F6FC),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { if (lap.modelId.isNotBlank()) onOpenSavedLaptop(lap.modelId) }
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(lap.name, style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                    Text(lap.specs, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("${lap.healthPct}% Health", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold))
-                                    Text(lap.warrantyText, style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue))
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(lap.name, style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                        Text(lap.specs, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text("${lap.healthPct}% Health", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold))
+                                        Text(lap.warrantyText, style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue))
+                                    }
                                 }
                             }
                         }
@@ -178,54 +212,81 @@ fun ProfileScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("Warranty Certificates", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                     }
-                    state.warranties.forEach { cert ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${cert.laptopName} • ${cert.coveredService}", style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                Text(cert.certNumber, style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue))
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(7.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color(0xFFE2DDF5))
-                            ) {
+                    if (state.warranties.isEmpty()) {
+                        Text(
+                            "Completed repairs unlock verified digital warranty seals here.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                        )
+                    } else {
+                        state.warranties.forEach { cert ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("${cert.laptopName} • ${cert.coveredService}", style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                    Text(cert.certNumber, style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue))
+                                }
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(cert.remainingFraction)
+                                        .fillMaxWidth()
                                         .height(7.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(Brush.horizontalGradient(listOf(EmeraldSuccess, NeonCyan)))
-                                )
+                                        .background(Color(0xFFE2DDF5))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(cert.remainingFraction)
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(Brush.horizontalGradient(listOf(EmeraldSuccess, NeonCyan)))
+                                    )
+                                }
+                                Text("Valid till ${cert.validTill}", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                             }
-                            Text("Valid till ${cert.validTill}", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                         }
                     }
                 }
             }
         }
 
-        // Saved Addresses & Payments
+        // Cloud Saved Address
         item {
             GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = PurpleAccent) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = PurpleAccent)
                         Spacer(Modifier.width(8.dp))
-                        Text("Saved Addresses", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                        Text("Doorstep Address (${state.selectedLocation})", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                     }
-                    state.savedAddresses.forEach { addr ->
-                        Column {
-                            Text(addr.label, style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                            Text(addr.fullAddress, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                    OutlinedTextField(
+                        value = addressInput,
+                        onValueChange = { addressInput = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Enter doorstep pickup / repair address...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFF7F6FC),
+                            unfocusedContainerColor = Color(0xFFF7F6FC),
+                            focusedBorderColor = PurpleAccent,
+                            unfocusedBorderColor = GlassBorder
+                        )
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.CreditCard, contentDescription = null, tint = VibrantOrange, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("UPI / Cash On Repair", style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.SemiBold))
                         }
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CreditCard, contentDescription = null, tint = VibrantOrange, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("UPI: aarav@okaxis • Visa •••• 4912", style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.SemiBold))
+                        Surface(
+                            color = PurpleAccent,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .clickable { onSaveAddress(addressInput) }
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                                Text("Save Address", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                            }
+                        }
                     }
                 }
             }
@@ -270,6 +331,30 @@ fun ProfileScreen(
                     SettingRow("Push Notifications", "Order alerts & discount drops", state.pushNotificationsEnabled, onTogglePush)
                     SettingRow("Live ETA Alerts", "Technician arrival countdown", state.liveEtaAlertsEnabled, onToggleEta)
                     SettingRow("Auto Warranty Sync", "Store digital seals automatically", state.autoWarrantySyncEnabled, onToggleWarrantySync)
+                }
+            }
+        }
+
+        // Sign Out CTA
+        item {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("sign_out_button")
+                    .clickable(onClick = onSignOut),
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFFFEF2F2),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFCA5A5))
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Sign Out of Google Account",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = Color(0xFFB91C1C),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
                 }
             }
         }

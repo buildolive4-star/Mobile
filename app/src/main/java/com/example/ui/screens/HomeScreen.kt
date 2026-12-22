@@ -57,9 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.BookingStatus
-import com.example.model.FixoraSeedData
 import com.example.model.LaptopBrand
 import com.example.model.LaptopService
 import com.example.model.OfferItem
@@ -68,6 +68,7 @@ import com.example.ui.components.BrandTile3D
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
+import com.example.ui.components.InteractiveLaptop3D
 import com.example.ui.components.PulsingStatusDot
 import com.example.ui.components.tactileClickable
 import com.example.ui.theme.CoralAlert
@@ -99,6 +100,7 @@ fun HomeScreen(
     onOpenBrandModels: (String) -> Unit,
     onOpenDiagnosis: () -> Unit,
     onOpenBooking: (serviceId: String?) -> Unit,
+    onQuickAction: (QuickActionItem) -> Unit,
     onOpenTechnicians: () -> Unit,
     onOpenSupport: () -> Unit,
     onOpenOffers: () -> Unit,
@@ -110,6 +112,7 @@ fun HomeScreen(
     var showNotifSheet by remember { mutableStateOf(false) }
     var live3DEnabled by remember { mutableStateOf(false) }
     var homeOrbitIdx by remember { mutableIntStateOf(0) }
+    var reset3DSignal by remember { mutableIntStateOf(0) }
 
     val homeOrbits = remember {
         listOf(
@@ -120,9 +123,9 @@ fun HomeScreen(
         )
     }
 
-    val filteredServices = remember(state.searchQuery, state.services) {
-        if (state.searchQuery.isBlank()) state.services.take(4)
-        else state.services.filter {
+    val filteredServices = remember(state.searchQuery, state.activeServices) {
+        if (state.searchQuery.isBlank()) state.activeServices.take(4)
+        else state.activeServices.filter {
             it.name.contains(state.searchQuery, ignoreCase = true) ||
                 it.category.contains(state.searchQuery, ignoreCase = true) ||
                 it.shortDesc.contains(state.searchQuery, ignoreCase = true)
@@ -161,7 +164,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "ARU",
+                            text = state.storeName.ifBlank { "ARU" },
                             style = MaterialTheme.typography.titleLarge.copy(
                                 color = PremiumWhite,
                                 fontWeight = FontWeight.Bold,
@@ -175,7 +178,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = state.selectedLocation,
+                                text = state.selectedLocation.ifBlank { "Select service area" },
                                 style = MaterialTheme.typography.labelSmall.copy(color = MistText),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -235,16 +238,29 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
+                            .background(ElectricBlue.copy(alpha = 0.14f))
                             .border(1.5.dp, Color(0xFFE6E9F2), CircleShape)
                             .testTag("home_profile_avatar")
-                            .tactileClickable(scaleDown = 0.92f, onClick = onOpenProfile)
+                            .tactileClickable(scaleDown = 0.92f, onClick = onOpenProfile),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
-                            contentDescription = "Open profile",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (!state.userPhotoUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = state.userPhotoUrl,
+                                contentDescription = "Open profile",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            val initial = state.userName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = ElectricBlue,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -318,7 +334,7 @@ fun HomeScreen(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth(0.64f)) {
                             Text(
-                                text = "45-Min Doorstep Care",
+                                text = state.storeTagline.ifBlank { "Doorstep Laptop Care" },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = Color(0xFF7DD3FC),
                                     fontWeight = FontWeight.SemiBold
@@ -421,12 +437,12 @@ fun HomeScreen(
                 FixoraSectionHeader(
                     eyebrow = "Quick Services",
                     title = "What needs fixing?",
-                    actionLabel = "All 12",
+                    actionLabel = if (state.activeServices.isNotEmpty()) "All ${state.activeServices.size}" else "Catalog",
                     onAction = onOpenServices
                 )
                 QuickActionGrid(
                     items = state.quickActions,
-                    onActionClick = { qa: QuickActionItem -> onOpenBooking(qa.targetServiceId) }
+                    onActionClick = onQuickAction
                 )
             }
         }
@@ -485,34 +501,58 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(176.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFF3F5FA)),
+                            .height(210.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
+                                )
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         if (live3DEnabled) {
                             GamingLaptopGlbViewer(
-                                height = 176.dp,
+                                height = 210.dp,
                                 autoRotate = homeOrbitIdx == 0,
                                 interactive = true,
                                 cameraOrbit = homeOrbits[homeOrbitIdx].second,
-                                rotationSpeed = "24deg",
+                                rotationSpeed = "20deg",
+                                resetSignal = reset3DSignal,
                                 accentColor = ElectricBlue
                             )
+                            Surface(
+                                color = Color.White.copy(alpha = 0.94f),
+                                shape = RoundedCornerShape(50),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp)
+                                    .tactileClickable(scaleDown = 0.92f) {
+                                        homeOrbitIdx = 0
+                                        reset3DSignal++
+                                    }
+                            ) {
+                                Text(
+                                    text = "Reset",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
                         } else {
-                            Image(
-                                painter = painterResource(R.drawable.img_aur_welcome_art_1797757378730),
-                                contentDescription = "3D laptop preview",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                            InteractiveLaptop3D(
+                                height = 210.dp,
+                                accentColor = ElectricBlue,
+                                interactive = true,
+                                resetTrigger = reset3DSignal
                             )
                             Surface(
                                 color = Color.White.copy(alpha = 0.96f),
                                 shape = RoundedCornerShape(50),
                                 shadowElevation = 4.dp,
+                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = 12.dp)
+                                    .padding(bottom = 10.dp)
                                     .tactileClickable(
                                         scaleDown = 0.93f,
                                         strongHaptic = true,
@@ -526,7 +566,7 @@ fun HomeScreen(
                                     Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = "Tap to Spin Live 3D",
+                                        text = "Launch Live 360° GLB",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             color = ElectricBlue,
                                             fontWeight = FontWeight.SemiBold
@@ -581,19 +621,31 @@ fun HomeScreen(
                 onAction = onOpenServices
             )
         }
-        items(serviceRows) { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                pair.forEach { srv: LaptopService ->
-                    LaptopServiceGridCard(
-                        service = srv,
-                        onBookClick = { onOpenBooking(srv.id) },
-                        modifier = Modifier.weight(1f)
-                    )
+        if (serviceRows.isEmpty()) {
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Live service catalog awaiting Admin", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                        Spacer(Modifier.height(4.dp))
+                        Text("Services uploaded in ARU Admin will appear here automatically. You can still book a custom repair.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                    }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        } else {
+            items(serviceRows) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    pair.forEach { srv: LaptopService ->
+                        LaptopServiceGridCard(
+                            service = srv,
+                            onBookClick = { onOpenBooking(srv.id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
 
@@ -613,16 +665,26 @@ fun HomeScreen(
                 FixoraSectionHeader(
                     eyebrow = "Brands",
                     title = "Pick Your Laptop",
-                    actionLabel = "All 8",
+                    actionLabel = if (state.brands.isNotEmpty()) "All ${state.brands.size}" else "View All",
                     onAction = onOpenBrands
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(state.brands, key = { it.id }) { brand: LaptopBrand ->
-                        BrandTile3D(
-                            brand = brand,
-                            onClick = { onOpenBrandModels(brand.id) },
-                            compact = true
+                if (state.brands.isEmpty()) {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                        Text(
+                            "Brands added by ARU Admin appear here live.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                            modifier = Modifier.padding(14.dp)
                         )
+                    }
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(state.brands, key = { it.id }) { brand: LaptopBrand ->
+                            BrandTile3D(
+                                brand = brand,
+                                onClick = { onOpenBrandModels(brand.id) },
+                                compact = true
+                            )
+                        }
                     }
                 }
             }
@@ -637,12 +699,22 @@ fun HomeScreen(
                     actionLabel = "See All",
                     onAction = onOpenOffers
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(state.offers, key = { it.id }) { offer ->
-                        OfferMiniCarouselCard(
-                            offer = offer,
-                            onApply = { onApplyOffer(offer) }
+                if (state.activeOffers.isEmpty()) {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                        Text(
+                            "No active promo offers right now. Check back soon!",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                            modifier = Modifier.padding(14.dp)
                         )
+                    }
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(state.activeOffers, key = { it.id }) { offer ->
+                            OfferMiniCarouselCard(
+                                offer = offer,
+                                onApply = { onApplyOffer(offer) }
+                            )
+                        }
                     }
                 }
             }
@@ -653,7 +725,7 @@ fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FixoraSectionHeader(
                     eyebrow = "The ARU Promise",
-                    title = "Why 40,000+ Trust Us"
+                    title = "ARU Quality Promise"
                 )
                 TrustGrid()
             }
@@ -672,30 +744,37 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("Select Service Area", style = MaterialTheme.typography.titleLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                FixoraSeedData.locations.forEach { loc ->
-                    val selected = loc == state.selectedLocation
-                    Surface(
-                        color = if (selected) ElectricBlue.copy(alpha = 0.10f) else Color(0xFFF7F8FC),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, if (selected) ElectricBlue else GlassBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onSelectLocation(loc)
-                                showLocationSheet = false
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                if (state.serviceAreas.isEmpty()) {
+                    Text(
+                        "Service areas will appear here once added in ARU Admin -> Catalog -> Support.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                    )
+                } else {
+                    state.serviceAreas.forEach { loc ->
+                        val selected = loc == state.selectedLocation
+                        Surface(
+                            color = if (selected) ElectricBlue.copy(alpha = 0.10f) else Color(0xFFF7F8FC),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, if (selected) ElectricBlue else GlassBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSelectLocation(loc)
+                                    showLocationSheet = false
+                                }
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = if (selected) ElectricBlue else MistText)
-                                Spacer(Modifier.width(10.dp))
-                                Text(loc, style = MaterialTheme.typography.bodyMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Medium))
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = if (selected) ElectricBlue else MistText)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(loc, style = MaterialTheme.typography.bodyMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Medium))
+                                }
+                                if (selected) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = ElectricBlue)
                             }
-                            if (selected) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = ElectricBlue)
                         }
                     }
                 }
@@ -719,19 +798,23 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Notifications", style = MaterialTheme.typography.titleLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                state.notifications.forEach { notif ->
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        highlightAccent = if (notif.isUnread) ElectricBlue else null
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(notif.title, style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                                Text(notif.timeAgo, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                if (state.notifications.isEmpty()) {
+                    Text("No booking alerts or active offers yet.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                } else {
+                    state.notifications.forEach { notif ->
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            highlightAccent = if (notif.isUnread) ElectricBlue else null
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(notif.title, style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                                    Text(notif.timeAgo, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                Text(notif.body, style = MaterialTheme.typography.bodySmall.copy(color = MistText))
                             }
-                            Spacer(Modifier.height(3.dp))
-                            Text(notif.body, style = MaterialTheme.typography.bodySmall.copy(color = MistText))
                         }
                     }
                 }

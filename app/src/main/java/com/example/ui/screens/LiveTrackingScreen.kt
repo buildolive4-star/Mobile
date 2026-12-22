@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.components.FixoraTopBar
 import com.example.ui.components.GlassCard
@@ -74,10 +77,20 @@ fun LiveTrackingScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val booking = remember(state.bookings, bookingId) {
-        state.bookings.find { it.bookingId == bookingId } ?: state.bookings.first()
+        state.bookings.find { it.bookingId == bookingId } ?: state.bookings.firstOrNull()
+    }
+    if (booking == null) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            FixoraTopBar(title = "Live Repair Tracking", subtitle = "Booking unavailable", onBack = onBack)
+            GlassCard(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp)) {
+                Text("No active repair booking found.", style = MaterialTheme.typography.bodySmall.copy(color = MistText), modifier = Modifier.padding(18.dp))
+            }
+        }
+        return
     }
     val tech = remember(state.technicians, booking.technicianId) {
-        state.technicians.find { it.id == booking.technicianId } ?: state.technicians.first()
+        if (booking.technicianId.isBlank() || booking.technicianId == "unassigned") null
+        else state.technicians.find { it.id == booking.technicianId }
     }
     val (pColor, sColor) = quickAccentForService(booking.serviceKind)
     val animProgress by animateFloatAsState(
@@ -161,57 +174,114 @@ fun LiveTrackingScreen(
                 }
             }
 
-            // Live Interactive City Tracking Map (Synced live with Admin Dispatch!)
-            item {
-                SingleOrderTrackingMap(
-                    booking = booking,
-                    technician = tech,
-                    height = 220.dp
-                )
+            // Live Interactive City Tracking Map (when technician is assigned)
+            if (tech != null) {
+                item {
+                    SingleOrderTrackingMap(
+                        booking = booking,
+                        technician = tech,
+                        height = 220.dp
+                    )
+                }
+
+                // Assigned Technician Card
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = tech.accentStart) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (tech.imageUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = tech.imageUrl,
+                                    contentDescription = tech.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
+                                    contentDescription = tech.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(tech.name, style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                                Text(tech.title, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                Spacer(Modifier.height(3.dp))
+                                RatingPill(rating = tech.rating)
+                            }
+                            if (tech.phone.isNotBlank()) {
+                                Surface(
+                                    color = ElectricBlue,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("tracking_call_tech_button")
+                                        .clickable {
+                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
+                                            runCatching { context.startActivity(intent) }
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.Call, contentDescription = "Call technician", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), highlightAccent = ElectricBlue) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Awaiting Admin Dispatch", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            Text(
+                                "Your booking is live in ARU Admin. Once an engineer is assigned, live GPS tracking and call button will appear here automatically.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                            )
+                        }
+                    }
+                }
             }
 
-            // Assigned Technician Card
-            item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = tech.accentStart) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.img_laptop_tech_1797751494247),
-                            contentDescription = tech.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(tech.name, style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                            Text(tech.title, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
-                            Spacer(Modifier.height(3.dp))
-                            RatingPill(rating = tech.rating)
-                        }
-                        Surface(
-                            color = ElectricBlue,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("tracking_call_tech_button")
-                                .clickable {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
-                                    runCatching { context.startActivity(intent) }
+            if (booking.addressText.isNotBlank() || booking.problemNote.isNotBlank() || booking.issueImageUrls.isNotEmpty()) {
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), highlightAccent = PurpleAccent) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Job Details & Uploaded Photos", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            if (booking.addressText.isNotBlank()) {
+                                Text("Address: ${booking.addressText}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                            }
+                            if (booking.problemNote.isNotBlank()) {
+                                Text("Note: ${booking.problemNote}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                            }
+                            if (booking.issueImageUrls.isNotEmpty()) {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(booking.issueImageUrls) { imgUrl ->
+                                        AsyncImage(
+                                            model = imgUrl,
+                                            contentDescription = "Uploaded issue photo",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                        )
+                                    }
                                 }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.Call, contentDescription = "Call technician", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -285,7 +355,7 @@ fun LiveTrackingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = ElectricBlue)
+                            Icon(Icons.AutoMirrored.Rounded.ReceiptLong, contentDescription = null, tint = ElectricBlue)
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text("₹${booking.price} • ${booking.paymentLabel}", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))

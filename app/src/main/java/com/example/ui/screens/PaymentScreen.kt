@@ -135,17 +135,17 @@ fun PaymentScreen(
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("PAYMENT CONFIRMED", style = MaterialTheme.typography.labelMedium.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold))
+                        Text("BOOKING CONFIRMED", style = MaterialTheme.typography.labelMedium.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Booking Secured!",
+                    "Request Sent!",
                     style = MaterialTheme.typography.displaySmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "ID: ${confirmedId.orEmpty()} • +200 loyalty points added.\nYour certified engineer is prepping genuine parts.",
+                    "ID: ${confirmedId.orEmpty()}\nSent live to ARU Admin. You will see engineer assignment & ETA shortly.",
                     style = MaterialTheme.typography.bodyMedium.copy(color = MistText),
                     textAlign = TextAlign.Center
                 )
@@ -206,7 +206,7 @@ fun PaymentScreen(
                                     value = couponText,
                                     onValueChange = { couponText = it.uppercase() },
                                     modifier = Modifier.weight(1f),
-                                    placeholder = { Text("Coupon (try FIRST500)", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                                    placeholder = { Text("Enter promo code", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
                                     leadingIcon = { Icon(Icons.Rounded.LocalOffer, contentDescription = null, tint = PurpleAccent, modifier = Modifier.size(18.dp)) },
                                     singleLine = true,
                                     shape = RoundedCornerShape(14.dp),
@@ -329,8 +329,8 @@ fun PaymentScreen(
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         FixoraPrimaryButton(
-                            text = "Confirm & Pay ₹$total",
-                            onClick = onConfirmPayment,
+                            text = if (state.isSubmittingBooking) "Uploading Photos & Sending..." else "Confirm Booking • ₹$total",
+                            onClick = { if (!state.isSubmittingBooking) onConfirmPayment() },
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "payment_confirm_button"
                         )

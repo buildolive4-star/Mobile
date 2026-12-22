@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer loyalty, prime membership, saved address, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "loyaltyPoints": { "type": "integer" },
+        "primeActive": { "type": "boolean" },
+        "pushNotificationsEnabled": { "type": "boolean" },
+        "liveEtaAlertsEnabled": { "type": "boolean" },
+        "autoWarrantySyncEnabled": { "type": "boolean" },
+        "savedAddress": { "type": "string" },
+        "cityName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "loyaltyPoints", "primeActive",
+        "pushNotificationsEnabled", "liveEtaAlertsEnabled", "autoWarrantySyncEnabled",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Laptop repair order synced live between ARU User and ARU Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "serviceKind": { "type": "string" },
+        "laptopName": { "type": "string" },
+        "brandName": { "type": "string" },
+        "technicianId": { "type": "string" },
+        "price": { "type": "integer" },
+        "discount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "ACTIVE", "COMPLETED", "CANCELLED"] },
+        "statusLabel": { "type": "string" },
+        "etaText": { "type": "string" },
+        "progress": { "type": "number" },
+        "scheduledLabel": { "type": "string" },
+        "paymentLabel": { "type": "string" },
+        "destX": { "type": "number" },
+        "destY": { "type": "number" },
+        "destLat": { "type": "number" },
+        "destLng": { "type": "number" },
+        "addressArea": { "type": "string" },
+        "addressText": { "type": "string" },
+        "problemNote": { "type": "string" },
+        "issueImageUrls": { "type": "array", "items": { "type": "string" } },
+        "milestonesJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "serviceId", "serviceName", "serviceKind", "laptopName", "brandName",
+        "technicianId", "price", "discount", "status", "statusLabel", "etaText",
+        "progress", "scheduledLabel", "paymentLabel", "destX", "destY", "destLat",
+        "destLng", "addressArea", "milestonesJson", "createdAt", "updatedAt"
+      ]
+    },
+    "Technician": {
+      "title": "Technician",
+      "description": "Field engineer availability, profile photo, and live GPS dispatch coordinates.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "experienceYears": { "type": "integer" },
+        "rating": { "type": "number" },
+        "completedRepairs": { "type": "integer" },
+        "available": { "type": "boolean" },
+        "distanceText": { "type": "string" },
+        "baseCharge": { "type": "integer" },
+        "phone": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "mapX": { "type": "number" },
+        "mapY": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "areaName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "title", "experienceYears", "rating", "completedRepairs", "available",
+        "distanceText", "baseCharge", "skills", "mapX", "mapY", "lat", "lng", "areaName", "updatedAt"
+      ]
+    },
+    "CatalogService": {
+      "title": "CatalogService",
+      "description": "Live repair service item created and managed by ARU Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "kind": { "type": "string" },
+        "shortDesc": { "type": "string" },
+        "price": { "type": "integer" },
+        "originalPrice": { "type": "integer" },
+        "duration": { "type": "string" },
+        "warrantyLabel": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "isPopular": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "enabled", "updatedAt"]
+    },
+    "CatalogBrand": {
+      "title": "CatalogBrand",
+      "description": "Laptop brand managed by ARU Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "monogram": { "type": "string" },
+        "popularModelsText": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "accentIndex": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "monogram", "popularModelsText", "imageUrl", "accentIndex", "updatedAt"]
+    },
+    "CatalogModel": {
+      "title": "CatalogModel",
+      "description": "Laptop model specs, 3D model URL, and photo managed by ARU Admin.",
+      "type": "object",
+      "properties": {
+        "brandId": { "type": "string" },
+        "brandName": { "type": "string" },
+        "name": { "type": "string" },
+        "processor": { "type": "string" },
+        "ram": { "type": "string" },
+        "storage": { "type": "string" },
+        "screenSize": { "type": "string" },
+        "startingRepairPrice": { "type": "integer" },
+        "imageUrl": { "type": "string" },
+        "glbUrl": { "type": "string" },
+        "isPopular": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandId", "brandName", "name", "processor", "ram", "storage",
+        "screenSize", "startingRepairPrice", "imageUrl", "glbUrl", "isPopular", "updatedAt"
+      ]
+    },
+    "CatalogOffer": {
+      "title": "CatalogOffer",
+      "description": "Promo codes and promotional banners managed by ARU Admin.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "badge": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "category": { "type": "string" },
+        "discountAmount": { "type": "integer" },
+        "minOrder": { "type": "integer" },
+        "imageUrl": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "enabled", "discountAmount", "minOrder", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Two-way live support chat between customer and ARU Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "text": { "type": "string" },
+        "fromUser": { "type": "boolean" },
+        "timeLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderRole", "text", "fromUser", "timeLabel", "createdAt", "updatedAt"]
+    },
+    "SupportComplaint": {
+      "title": "SupportComplaint",
+      "description": "Customer complaint ticket managed by ARU Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "status": { "type": "string" },
+        "updatedAgo": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "status", "updatedAgo", "createdAt", "updatedAt"]
+    },
+    "AdminDoc": {
+      "title": "AdminDoc",
+      "description": "Active Super Admin or claimed Co-Admin record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "CO_ADMIN"] },
+        "inviteHash": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "inviteHash", "active", "createdAt", "updatedAt"]
+    },
+    "CoAdminInvite": {
+      "title": "CoAdminInvite",
+      "description": "SHA-256 hashed Co-Admin Name + Password invite created by buildolive4@gmail.com.",
+      "type": "object",
+      "properties": {
+        "inviteHash": { "type": "string" },
+        "displayName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteHash", "displayName", "active", "createdByEmail", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer preferences, address, and points."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "User repair bookings, issue photos, and live admin dispatch progress."
+    },
+    "/technicians/{techId}": {
+      "schema": { "$ref": "#/entities/Technician" },
+      "description": "Live engineer locations, photos, and availability."
+    },
+    "/catalog_services/{serviceId}": {
+      "schema": { "$ref": "#/entities/CatalogService" },
+      "description": "Live repair services created by Admin."
+    },
+    "/catalog_brands/{brandId}": {
+      "schema": { "$ref": "#/entities/CatalogBrand" },
+      "description": "Live laptop brands created by Admin."
+    },
+    "/catalog_models/{modelId}": {
+      "schema": { "$ref": "#/entities/CatalogModel" },
+      "description": "Live laptop models created by Admin."
+    },
+    "/catalog_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/CatalogOffer" },
+      "description": "Live promo codes and offers created by Admin."
+    },
+    "/support_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Live customer support messages."
+    },
+    "/support_complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/SupportComplaint" },
+      "description": "Customer support tickets."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Authorized Super Admin and Co-Admin records."
+    },
+    "/co_admin_invites/{inviteHash}": {
+      "schema": { "$ref": "#/entities/CoAdminInvite" },
+      "description": "Hashed Name + Password Co-Admin invite credentials."
+    }
+  }
+}
