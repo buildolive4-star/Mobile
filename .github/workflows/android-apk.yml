@@ -86,12 +86,18 @@ jobs:
             cp app/google-services.json admin/google-services.json
           fi
 
-      - name: Inject IMGBB_API_KEY secret into .env
+      - name: Inject API keys from GitHub Secrets into .env
         env:
           IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
+          rm -f .env
+          touch .env
           if [ -n "$IMGBB_API_KEY" ]; then
-            echo "IMGBB_API_KEY=$IMGBB_API_KEY" > .env
+            echo "IMGBB_API_KEY=$IMGBB_API_KEY" >> .env
+          fi
+          if [ -n "$GEMINI_API_KEY" ]; then
+            echo "GEMINI_API_KEY=$GEMINI_API_KEY" >> .env
           fi
 
       - name: Set up Gradle

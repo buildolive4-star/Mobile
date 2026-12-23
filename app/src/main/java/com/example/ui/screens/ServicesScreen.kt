@@ -361,9 +361,11 @@ fun ServicesScreen(
         }
 
         // Clean 2-column Service Grid
-        items(rows) { pair ->
+        items(rows, key = { pair -> pair.joinToString("_") { it.id } }) { pair ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 pair.forEach { srv ->

@@ -3,7 +3,18 @@ package com.example.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,7 +70,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
@@ -89,6 +103,8 @@ fun SupportScreen(
     onBack: () -> Unit,
     onSendChat: (String) -> Unit,
     onSendAiMessage: (String) -> Unit = {},
+    onRetryAiMessage: () -> Unit = {},
+    onClearAiChat: () -> Unit = {},
     onStartExpertCall: (ExpertProfile) -> Unit = {},
     onSubmitComplaint: (String) -> Unit,
     onShowMessage: (String) -> Unit
@@ -283,142 +299,232 @@ fun SupportScreen(
                             }
                         }
 
-                        if (chatTab == "AI") {
-                            Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Image(
-                                        painter = painterResource(R.drawable.sticker_ai_scanner),
-                                        contentDescription = "ARU AI Assistant",
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier.size(44.dp)
-                                    )
-                                    Text(
-                                        text = state.aiConfig.welcomeMessage.ifBlank { "Namaste! Ask me any laptop repair question." },
-                                        style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite),
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                            state.aiTurns.forEach { turn ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = if (turn.isFromUser) Arrangement.End else Arrangement.Start
-                                ) {
-                                    Surface(
-                                        color = if (turn.isFromUser) PurpleAccent else Color(0xFFF3F1FC),
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Text(
-                                            turn.text,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                color = if (turn.isFromUser) PureWhiteInk else PremiumWhite
-                                            ),
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        AnimatedContent(
+                            targetState = chatTab,
+                            transitionSpec = {
+                                val dir = if (targetState == "ADMIN") 1 else -1
+                                (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { (it * 0.25f * dir).toInt() } +
+                                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.95f) +
+                                    fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { -(it * 0.20f * dir).toInt() } +
+                                        scaleOut(tween(220), targetScale = 0.95f) +
+                                        fadeOut(tween(180)))
+                            },
+                            modifier = Modifier.animateContentSize(),
+                            label = "support_chat_tab"
+                        ) { activeTab ->
+                            if (activeTab == "AI") {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Image(
+                                                painter = painterResource(R.drawable.sticker_ai_scanner),
+                                                contentDescription = "ARU AI Assistant",
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.size(44.dp)
+                                            )
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    GlowingTagChip(
+                                                        label = if (state.aiConfig.enabled) "Gemini AI Live" else "Paused",
+                                                        accent = if (state.aiConfig.enabled) EmeraldSuccess else SlateMuted
+                                                    )
+                                                }
+                                                Text(
+                                                    text = state.aiConfig.welcomeMessage.ifBlank { "Namaste! Ask me any laptop repair question." },
+                                                    style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite)
+                                                )
+                                            }
+                                            if (state.aiTurns.isNotEmpty()) {
+                                                IconButton(onClick = onClearAiChat) {
+                                                    Icon(
+                                                        Icons.Rounded.DeleteSweep,
+                                                        contentDescription = "Clear AI chat",
+                                                        tint = PurpleAccent
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    val quickPrompts = remember {
+                                        listOf(
+                                            "Screen repair price?",
+                                            "Laptop heating & slow fix",
+                                            "Active offers / coupons?",
+                                            "Battery backup issue",
+                                            "Doorstep booking kaise kare?"
                                         )
                                     }
-                                }
-                            }
-                            when (val aiState = state.aiChatState) {
-                                AiChatUiState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PurpleAccent)
-                                    Text("Thinking...", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
-                                }
-                                is AiChatUiState.Streaming -> Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
-                                    Text(aiState.partialText, style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                                }
-                                is AiChatUiState.Error -> Surface(color = Color(0xFFFEF2F2), shape = RoundedCornerShape(12.dp)) {
-                                    Text(aiState.message, style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFB91C1C)), modifier = Modifier.padding(10.dp))
-                                }
-                                AiChatUiState.Idle -> Unit
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = aiInput,
-                                    onValueChange = { aiInput = it },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("support_ai_input"),
-                                    placeholder = { Text("Ask AI about repair, price, issue...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = Color(0xFFF7F6FC),
-                                        unfocusedContainerColor = Color(0xFFF7F6FC),
-                                        focusedBorderColor = PurpleAccent,
-                                        unfocusedBorderColor = GlassBorder
-                                    )
-                                )
-                                Surface(
-                                    color = PurpleAccent,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.testTag("support_send_ai_button")
-                                ) {
-                                    IconButton(
-                                        enabled = state.aiChatState !is AiChatUiState.Loading && state.aiChatState !is AiChatUiState.Streaming,
-                                        onClick = {
-                                            onSendAiMessage(aiInput)
-                                            aiInput = ""
+                                    val isAiBusy = state.aiChatState is AiChatUiState.Loading || state.aiChatState is AiChatUiState.Streaming
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        items(quickPrompts) { qp ->
+                                            Surface(
+                                                color = Color(0xFFF6F2FF),
+                                                shape = RoundedCornerShape(50),
+                                                border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.28f)),
+                                                modifier = Modifier.clickable(enabled = !isAiBusy) {
+                                                    onSendAiMessage(qp)
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = qp,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        color = PurpleAccent,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    ),
+                                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                                )
+                                            }
                                         }
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send to AI", tint = PureWhiteInk)
                                     }
-                                }
-                            }
-                        } else {
-                            state.chatMessages.takeLast(6).forEach { msg ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = if (msg.isFromUser) Arrangement.End else Arrangement.Start
-                                ) {
-                                    Surface(
-                                        color = if (msg.isFromUser) ElectricBlue else Color(0xFFF3F1FC),
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Text(
-                                            msg.text,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                color = if (msg.isFromUser) PureWhiteInk else PremiumWhite
-                                            ),
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+
+                                    state.aiTurns.forEach { turn ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = if (turn.isFromUser) Arrangement.End else Arrangement.Start
+                                        ) {
+                                            Surface(
+                                                color = if (turn.isFromUser) PurpleAccent else Color(0xFFF3F1FC),
+                                                shape = RoundedCornerShape(14.dp),
+                                                border = if (turn.isFromUser) null else BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.14f))
+                                            ) {
+                                                Text(
+                                                    turn.text,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        color = if (turn.isFromUser) PureWhiteInk else PremiumWhite
+                                                    ),
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    when (val aiState = state.aiChatState) {
+                                        AiChatUiState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PurpleAccent)
+                                            Text("Gemini AI is thinking...", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                        }
+                                        is AiChatUiState.Streaming -> Surface(
+                                            color = Color(0xFFF3F1FC),
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.18f))
+                                        ) {
+                                            Text(aiState.partialText, style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite), modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+                                        }
+                                        is AiChatUiState.Error -> Surface(color = Color(0xFFFEF2F2), shape = RoundedCornerShape(12.dp)) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    aiState.message,
+                                                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFB91C1C)),
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (state.aiTurns.lastOrNull()?.isFromUser == true) {
+                                                    IconButton(onClick = onRetryAiMessage) {
+                                                        Icon(Icons.Rounded.Refresh, contentDescription = "Retry AI message", tint = Color(0xFFB91C1C))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        AiChatUiState.Idle -> Unit
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(
+                                            value = aiInput,
+                                            onValueChange = { aiInput = it },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("support_ai_input"),
+                                            placeholder = { Text("Ask AI about repair, price, issue...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedContainerColor = Color(0xFFF7F6FC),
+                                                unfocusedContainerColor = Color(0xFFF7F6FC),
+                                                focusedBorderColor = PurpleAccent,
+                                                unfocusedBorderColor = GlassBorder
+                                            )
                                         )
+                                        Surface(
+                                            color = PurpleAccent,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.testTag("support_send_ai_button")
+                                        ) {
+                                            IconButton(
+                                                enabled = !isAiBusy && aiInput.isNotBlank(),
+                                                onClick = {
+                                                    onSendAiMessage(aiInput)
+                                                    aiInput = ""
+                                                }
+                                            ) {
+                                                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send to AI", tint = PureWhiteInk)
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = chatInput,
-                                    onValueChange = { chatInput = it },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("support_chat_input"),
-                                    placeholder = { Text("Message ARU Admin support...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = Color(0xFFF7F6FC),
-                                        unfocusedContainerColor = Color(0xFFF7F6FC),
-                                        focusedBorderColor = ElectricBlue,
-                                        unfocusedBorderColor = GlassBorder
-                                    )
-                                )
-                                Surface(
-                                    color = ElectricBlue,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.testTag("support_send_chat_button")
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            onSendChat(chatInput)
-                                            chatInput = ""
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    state.chatMessages.takeLast(6).forEach { msg ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = if (msg.isFromUser) Arrangement.End else Arrangement.Start
+                                        ) {
+                                            Surface(
+                                                color = if (msg.isFromUser) ElectricBlue else Color(0xFFF3F1FC),
+                                                shape = RoundedCornerShape(14.dp)
+                                            ) {
+                                                Text(
+                                                    msg.text,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        color = if (msg.isFromUser) PureWhiteInk else PremiumWhite
+                                                    ),
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                                )
+                                            }
                                         }
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = PureWhiteInk)
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(
+                                            value = chatInput,
+                                            onValueChange = { chatInput = it },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("support_chat_input"),
+                                            placeholder = { Text("Message ARU Admin support...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedContainerColor = Color(0xFFF7F6FC),
+                                                unfocusedContainerColor = Color(0xFFF7F6FC),
+                                                focusedBorderColor = ElectricBlue,
+                                                unfocusedBorderColor = GlassBorder
+                                            )
+                                        )
+                                        Surface(
+                                            color = ElectricBlue,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.testTag("support_send_chat_button")
+                                        ) {
+                                            IconButton(
+                                                onClick = {
+                                                    onSendChat(chatInput)
+                                                    chatInput = ""
+                                                }
+                                            ) {
+                                                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = PureWhiteInk)
+                                            }
+                                        }
                                     }
                                 }
                             }

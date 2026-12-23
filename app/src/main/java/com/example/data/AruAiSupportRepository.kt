@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.util.Log
+import com.example.BuildConfig
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -13,14 +14,31 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.concurrent.TimeUnit
 
 private const val TAG = "AruAiSupport"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
+
+private val GEMINI_API_MODELS = listOf(
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.5-flash-lite"
+)
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -49,37 +67,66 @@ sealed interface AiChatUiState {
 }
 
 /**
- * Gemini AI Support Chat powered by Firebase AI Logic (`Firebase.ai`) and App Check.
- * No API key required. Dynamically applies Admin-configured training prompts as systemInstruction.
+ * Full-featured Gemini AI Support Repository:
+ * - Uses BuildConfig.GEMINI_API_KEY directly with Gemini Developer API (SSE streaming + unary fallback)
+ *   when configured (e.g. via GitHub Secrets / .env).
+ * - Automatically falls back to Firebase AI Logic (`Firebase.ai`) when GEMINI_API_KEY is not set.
+ * - Dynamically injects Admin Training Prompts AND live store catalog/pricing/offers context.
  */
 class AruAiSupportRepository {
+
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
 
     private var lastSystemInstruction: String? = null
     private var primaryModel: GenerativeModel? = null
     private var fallbackModel: GenerativeModel? = null
 
-    private fun buildSystemInstruction(
-        storeName: String,
-        adminPrompts: List<String>
-    ): String {
-        val base = "You are the official live AI support assistant for $storeName laptop repair service. " +
-            "Respond helpfully, concisely, and politely in the same language the user writes in (English, Hindi, or Hinglish). " +
-            "Guide customers on laptop issues, troubleshooting, bookings, custom problem submission, warranty, complaints, and talking to an approved expert. " +
-            "Never invent order IDs, exact prices, or promise unauthorized refunds."
-        val cleaned = adminPrompts.map { it.trim() }.filter { it.isNotEmpty() }
-        return if (cleaned.isEmpty()) base else {
-            buildString {
-                appendLine(base)
-                appendLine()
-                appendLine("Admin Training Instructions:")
-                cleaned.forEachIndexed { idx, prompt ->
-                    appendLine("${idx + 1}. $prompt")
-                }
-            }.trim()
-        }
+    fun isApiKeyConfigured(): Boolean {
+        val key = BuildConfig.GEMINI_API_KEY.trim()
+        return key.isNotEmpty() &&
+            key != "GEMINI_API_KEY_DEFAULT_VALUE" &&
+            key != "MY_GEMINI_API_KEY"
     }
 
-    private fun createModel(
+    private fun resolvedApiKey(): String = BuildConfig.GEMINI_API_KEY.trim()
+
+    private fun buildSystemInstruction(
+        storeName: String,
+        storeContext: String,
+        adminPrompts: List<String>
+    ): String {
+        val cleanStore = storeName.ifBlank { "ARU" }
+        val base = "You are the official live AI support assistant for $cleanStore Laptop & Mobile Care. " +
+            "Reply helpfully, clearly, and politely in the EXACT language/style the user uses (English, Hindi, or Hinglish). " +
+            "Give practical laptop troubleshooting steps, recommend relevant services from the live catalog below, mention real coupon offers or warranty when relevant, and guide users on custom problem booking or expert support. " +
+            "Keep answers concise and easy to read on mobile (short paragraphs or clean bullet points). " +
+            "Never invent order IDs, fake prices not listed below, or promise unauthorized refunds."
+
+        val cleanedPrompts = adminPrompts.map { it.trim() }.filter { it.isNotEmpty() }
+        return buildString {
+            appendLine(base)
+            if (storeContext.isNotBlank()) {
+                appendLine()
+                appendLine("Live Store Catalog, Offers & Policies:")
+                appendLine(storeContext.trim())
+            }
+            if (cleanedPrompts.isNotEmpty()) {
+                appendLine()
+                appendLine("Admin Training Instructions (Follow Strictly):")
+                cleanedPrompts.forEachIndexed { idx, prompt ->
+                    appendLine("${idx + 1}. $prompt")
+                }
+            }
+        }.trim()
+    }
+
+    private fun createFirebaseModel(
         modelName: String,
         level: ThinkingLevel,
         systemInstructionText: String
@@ -94,14 +141,14 @@ class AruAiSupportRepository {
             systemInstruction = content { text(systemInstructionText) }
         )
 
-    private fun ensureModels(instruction: String): Pair<GenerativeModel, GenerativeModel> {
+    private fun ensureFirebaseModels(instruction: String): Pair<GenerativeModel, GenerativeModel> {
         val existingPrimary = primaryModel
         val existingFallback = fallbackModel
         if (lastSystemInstruction == instruction && existingPrimary != null && existingFallback != null) {
             return existingPrimary to existingFallback
         }
-        val p = createModel("gemini-4-hydrogen", ThinkingLevel.LOW, instruction)
-        val f = createModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, instruction)
+        val p = createFirebaseModel("gemini-4-hydrogen", ThinkingLevel.LOW, instruction)
+        val f = createFirebaseModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, instruction)
         lastSystemInstruction = instruction
         primaryModel = p
         fallbackModel = f
@@ -132,25 +179,226 @@ class AruAiSupportRepository {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+            Log.w(TAG, "Primary Firebase AI model timed out; falling back", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!isTransientAiFailure(e)) throw e
-            Log.w(TAG, "Primary model hit transient error; falling back", e)
+            Log.w(TAG, "Primary Firebase AI model hit transient error; falling back", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
+    private fun buildRestPayload(
+        instruction: String,
+        history: List<AiSupportTurn>,
+        userMessage: String
+    ): String {
+        val root = JSONObject()
+        root.put(
+            "systemInstruction",
+            JSONObject().put(
+                "parts",
+                JSONArray().put(JSONObject().put("text", instruction))
+            )
+        )
+        val contents = JSONArray()
+        history.takeLast(14).forEach { turn ->
+            contents.put(
+                JSONObject()
+                    .put("role", if (turn.isFromUser) "user" else "model")
+                    .put("parts", JSONArray().put(JSONObject().put("text", turn.text)))
+            )
+        }
+        contents.put(
+            JSONObject()
+                .put("role", "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", userMessage)))
+        )
+        root.put("contents", contents)
+        root.put(
+            "generationConfig",
+            JSONObject()
+                .put("temperature", 0.7)
+                .put("maxOutputTokens", 1024)
+        )
+        return root.toString()
+    }
+
+    private fun extractGeminiText(jsonBody: String): String {
+        return runCatching {
+            val obj = JSONObject(jsonBody)
+            val candidates = obj.optJSONArray("candidates") ?: return ""
+            if (candidates.length() == 0) return ""
+            val parts = candidates.getJSONObject(0)
+                .optJSONObject("content")
+                ?.optJSONArray("parts") ?: return ""
+            buildString {
+                for (i in 0 until parts.length()) {
+                    val t = parts.getJSONObject(i).optString("text", "")
+                    if (t.isNotEmpty()) append(t)
+                }
+            }
+        }.getOrDefault("")
+    }
+
+    private fun extractGeminiError(code: Int, rawBody: String): String {
+        val parsedMsg = runCatching {
+            JSONObject(rawBody).optJSONObject("error")?.optString("message", "")
+        }.getOrNull().orEmpty()
+        return if (parsedMsg.isNotBlank()) "Gemini API ($code): $parsedMsg"
+        else "Gemini API error HTTP $code"
+    }
+
+    private suspend fun callGeminiApiWithKey(
+        apiKey: String,
+        instruction: String,
+        history: List<AiSupportTurn>,
+        userMessage: String,
+        onPartial: suspend (String) -> Unit
+    ): String = withContext(Dispatchers.IO) {
+        val payloadJson = buildRestPayload(instruction, history, userMessage)
+        val mediaType = "application/json; charset=utf-8".toMediaType()
+        var lastError: Exception? = null
+
+        for (model in GEMINI_API_MODELS) {
+            currentCoroutineContext().ensureActive()
+            val streamUrl =
+                "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse&key=$apiKey"
+            val streamReq = Request.Builder()
+                .url(streamUrl)
+                .post(payloadJson.toRequestBody(mediaType))
+                .header("Accept", "text/event-stream")
+                .build()
+
+            try {
+                httpClient.newCall(streamReq).execute().use { resp ->
+                    val bodyStream = resp.body
+                    if (resp.isSuccessful && bodyStream != null) {
+                        val accumulated = StringBuilder()
+                        BufferedReader(InputStreamReader(bodyStream.byteStream())).use { reader ->
+                            var line: String?
+                            while (reader.readLine().also { line = it } != null) {
+                                currentCoroutineContext().ensureActive()
+                                val trimmed = line?.trim().orEmpty()
+                                if (trimmed.startsWith("data:")) {
+                                    val jsonPart = trimmed.removePrefix("data:").trim()
+                                    if (jsonPart.isNotEmpty() && jsonPart != "[DONE]") {
+                                        val chunkText = extractGeminiText(jsonPart)
+                                        if (chunkText.isNotEmpty()) {
+                                            accumulated.append(chunkText)
+                                            onPartial(accumulated.toString())
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        val finalStreamed = accumulated.toString().trim()
+                        if (finalStreamed.isNotEmpty()) {
+                            return@withContext finalStreamed
+                        }
+                    } else {
+                        val errBody = bodyStream?.string().orEmpty()
+                        val msg = extractGeminiError(resp.code, errBody)
+                        Log.w(TAG, "Stream failed on $model: $msg")
+                        if (resp.code == 400 || resp.code == 401 || resp.code == 403) {
+                            // Try unary once only if not an explicit invalid-key 400/403, otherwise surface error clearly
+                            if (errBody.contains("API_KEY_INVALID", ignoreCase = true) ||
+                                errBody.contains("API key not valid", ignoreCase = true)
+                            ) {
+                                throw IllegalStateException("Invalid GEMINI_API_KEY. Please check your Gemini secret.")
+                            }
+                        }
+                        lastError = IllegalStateException(msg)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (e.message?.contains("Invalid GEMINI_API_KEY", ignoreCase = true) == true) {
+                    throw e
+                }
+                Log.w(TAG, "SSE exception on $model, attempting unary fallback", e)
+            }
+
+            // Unary :generateContent fallback on the same model
+            val unaryUrl =
+                "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
+            val unaryReq = Request.Builder()
+                .url(unaryUrl)
+                .post(payloadJson.toRequestBody(mediaType))
+                .build()
+            try {
+                httpClient.newCall(unaryReq).execute().use { resp ->
+                    val raw = resp.body?.string().orEmpty()
+                    if (resp.isSuccessful) {
+                        val text = extractGeminiText(raw).trim()
+                        if (text.isNotEmpty()) {
+                            return@withContext text
+                        }
+                    } else {
+                        val msg = extractGeminiError(resp.code, raw)
+                        Log.w(TAG, "Unary failed on $model: $msg")
+                        lastError = IllegalStateException(msg)
+                        if (raw.contains("API_KEY_INVALID", ignoreCase = true) ||
+                            raw.contains("API key not valid", ignoreCase = true)
+                        ) {
+                            throw IllegalStateException("Invalid GEMINI_API_KEY. Please check your Gemini secret.")
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (e.message?.contains("Invalid GEMINI_API_KEY", ignoreCase = true) == true) {
+                    throw e
+                }
+            }
+        }
+        throw (lastError ?: IllegalStateException("Could not reach Gemini AI right now."))
+    }
+
     suspend fun streamReply(
         storeName: String,
+        storeContext: String,
         adminPrompts: List<String>,
         history: List<AiSupportTurn>,
         userMessage: String,
-        onPartial: (String) -> Unit
+        onPartial: suspend (String) -> Unit
     ): Result<String> {
-        val instruction = buildSystemInstruction(storeName, adminPrompts)
-        val (primary, fallback) = ensureModels(instruction)
+        val instruction = buildSystemInstruction(storeName, storeContext, adminPrompts)
+
+        if (isApiKeyConfigured()) {
+            return try {
+                val reply = withTimeout(50_000L) {
+                    callGeminiApiWithKey(
+                        apiKey = resolvedApiKey(),
+                        instruction = instruction,
+                        history = history,
+                        userMessage = userMessage,
+                        onPartial = onPartial
+                    )
+                }
+                if (reply.isBlank()) {
+                    Result.failure(IllegalStateException("Gemini returned an empty reply. Please try again."))
+                } else {
+                    Result.success(reply)
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Gemini REST API timed out", e)
+                Result.failure(IllegalStateException("AI request timed out. Please check internet & try again."))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Gemini REST API failed", e)
+                Result.failure(e)
+            }
+        }
+
+        // Fallback to Firebase AI Logic if GEMINI_API_KEY was not embedded at build time
+        val (primary, fallback) = ensureFirebaseModels(instruction)
         val chatHistory: List<Content> = history.takeLast(14).map { turn ->
             content(if (turn.isFromUser) "user" else "model") { text(turn.text) }
         }

@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 
 data class FixoraUiState(
     val backStack: List<FixoraDestination> = listOf(FixoraDestination.MainShell(FixoraTab.HOME)),
+    val isNavigatingBack: Boolean = false,
     val storeName: String = "ARU",
     val storeTagline: String = "Doorstep Laptop Care",
     val supportPhone: String = "",
@@ -403,26 +404,40 @@ class FixoraViewModel(
 
     fun finishSplash() {
         _uiState.update {
-            it.copy(backStack = listOf(FixoraDestination.MainShell(FixoraTab.HOME)))
+            it.copy(
+                backStack = listOf(FixoraDestination.MainShell(FixoraTab.HOME)),
+                isNavigatingBack = false
+            )
         }
     }
 
     fun selectTab(tab: FixoraTab) {
         _uiState.update {
-            it.copy(backStack = listOf(FixoraDestination.MainShell(tab)))
+            it.copy(
+                backStack = listOf(FixoraDestination.MainShell(tab)),
+                isNavigatingBack = false
+            )
         }
     }
 
     fun navigateTo(destination: FixoraDestination) {
         _uiState.update { state ->
             if (state.backStack.lastOrNull() == destination) state
-            else state.copy(backStack = state.backStack + destination)
+            else state.copy(
+                backStack = state.backStack + destination,
+                isNavigatingBack = false
+            )
         }
     }
 
     fun navigateBack() {
         _uiState.update { state ->
-            if (state.backStack.size > 1) state.copy(backStack = state.backStack.dropLast(1)) else state
+            if (state.backStack.size > 1) {
+                state.copy(
+                    backStack = state.backStack.dropLast(1),
+                    isNavigatingBack = true
+                )
+            } else state
         }
     }
 
@@ -430,7 +445,8 @@ class FixoraViewModel(
         _uiState.update {
             it.copy(
                 selectedBrandId = brandId,
-                backStack = it.backStack + FixoraDestination.LaptopModels(brandId)
+                backStack = it.backStack + FixoraDestination.LaptopModels(brandId),
+                isNavigatingBack = false
             )
         }
     }
@@ -440,7 +456,8 @@ class FixoraViewModel(
         _uiState.update {
             it.copy(
                 selectedModelFinishIndex = 0,
-                backStack = it.backStack + FixoraDestination.LaptopModelDetail(modelId)
+                backStack = it.backStack + FixoraDestination.LaptopModelDetail(modelId),
+                isNavigatingBack = false
             )
         }
     }
@@ -456,7 +473,8 @@ class FixoraViewModel(
             } else state.bookingDraft
             state.copy(
                 bookingDraft = updatedDraft,
-                backStack = state.backStack + FixoraDestination.Diagnosis(modelId)
+                backStack = state.backStack + FixoraDestination.Diagnosis(modelId),
+                isNavigatingBack = false
             )
         }
     }
@@ -485,7 +503,8 @@ class FixoraViewModel(
             state.copy(
                 bookingDraft = newDraft,
                 paymentConfirmedBookingId = null,
-                backStack = state.backStack + FixoraDestination.Booking(serviceId, modelId, note)
+                backStack = state.backStack + FixoraDestination.Booking(serviceId, modelId, note),
+                isNavigatingBack = false
             )
         }
     }
@@ -1018,23 +1037,84 @@ class FixoraViewModel(
         }
     }
 
+    private fun buildAiStoreContext(state: FixoraUiState): String = buildString {
+        if (state.storeTagline.isNotBlank()) appendLine("- Tagline: ${state.storeTagline}")
+        if (state.serviceAreas.isNotEmpty()) appendLine("- Service Areas: ${state.serviceAreas.joinToString(", ")}")
+        if (state.supportPhone.isNotBlank()) appendLine("- Support Phone: ${state.supportPhone}")
+        appendLine("- Custom Problem Visit/Check Fee: ₹${state.customProblemFee}")
+        appendLine("- Approved Experts Online: ${state.approvedExperts.size}")
+        if (state.services.isNotEmpty()) {
+            appendLine("- Repair Services:")
+            state.services.take(15).forEach { s ->
+                appendLine("  * ${s.name} (${s.category}): from ₹${s.startingPrice}, ${s.duration}, ${s.warrantyLabel}")
+            }
+        }
+        if (state.offers.isNotEmpty()) {
+            appendLine("- Active Coupon Offers:")
+            state.offers.take(8).forEach { o ->
+                val minTxt = if (o.minOrder > 0) ", min order ₹${o.minOrder}" else ""
+                appendLine("  * Code ${o.code}: ${o.title} (₹${o.discountAmount} off$minTxt)")
+            }
+        }
+        if (state.brands.isNotEmpty()) {
+            appendLine("- Supported Brands: ${state.brands.joinToString(", ") { it.name }}")
+        }
+        if (state.faqs.isNotEmpty()) {
+            appendLine("- Official FAQs:")
+            state.faqs.take(8).forEach { f ->
+                appendLine("  Q: ${f.question} | A: ${f.answer}")
+            }
+        }
+    }
+
     fun sendAiMessage(userText: String) {
         val clean = userText.trim()
         if (clean.isEmpty()) return
-        val historyBefore = _uiState.value.aiTurns
+        val currentState = _uiState.value
+        if (!currentState.aiConfig.enabled) {
+            _uiState.update {
+                it.copy(
+                    aiChatState = AiChatUiState.Error(
+                        "AI Assistant is currently paused by ARU Admin. Please switch to Admin Chat or WhatsApp."
+                    )
+                )
+            }
+            return
+        }
+        val historyBefore = currentState.aiTurns
         _uiState.update {
             it.copy(
                 aiTurns = it.aiTurns + AiSupportTurn(true, clean),
                 aiChatState = AiChatUiState.Loading
             )
         }
+        launchAiReply(historyBefore, clean)
+    }
+
+    fun retryLastAiMessage() {
+        val currentState = _uiState.value
+        val lastTurn = currentState.aiTurns.lastOrNull() ?: return
+        if (!lastTurn.isFromUser) return
+        val historyBefore = currentState.aiTurns.dropLast(1)
+        _uiState.update { it.copy(aiChatState = AiChatUiState.Loading) }
+        launchAiReply(historyBefore, lastTurn.text)
+    }
+
+    fun clearAiChat() {
+        _uiState.update {
+            it.copy(aiTurns = emptyList(), aiChatState = AiChatUiState.Idle)
+        }
+    }
+
+    private fun launchAiReply(historyBefore: List<AiSupportTurn>, promptText: String) {
         viewModelScope.launch {
             val state = _uiState.value
             val result = aiRepo.streamReply(
                 storeName = state.storeName,
+                storeContext = buildAiStoreContext(state),
                 adminPrompts = state.aiConfig.systemPrompts,
                 history = historyBefore,
-                userMessage = clean,
+                userMessage = promptText,
                 onPartial = { partial ->
                     _uiState.update { it.copy(aiChatState = AiChatUiState.Streaming(partial)) }
                 }

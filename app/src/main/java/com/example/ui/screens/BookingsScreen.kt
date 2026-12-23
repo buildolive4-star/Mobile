@@ -117,6 +117,7 @@ fun BookingsScreen(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateItem()
                     .testTag("booking_card_${booking.bookingId}"),
                 shape = RoundedCornerShape(22.dp),
                 highlightAccent = statusColor,
@@ -186,7 +187,7 @@ fun BookingsScreen(
 
         if (filtered.isEmpty()) {
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                GlassCard(modifier = Modifier.fillMaxWidth().animateItem(), shape = RoundedCornerShape(22.dp)) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

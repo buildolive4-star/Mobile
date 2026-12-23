@@ -7,14 +7,20 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -179,13 +185,26 @@ fun AruRootHost() {
         }
 
         // Edge-to-edge full-screen Welcome UI on top — Get Started unlocks once laptop 3D loads
-        if (showSplash) {
+        AnimatedVisibility(
+            visible = showSplash,
+            exit = slideOutVertically(tween(520, easing = FastOutSlowInEasing)) { -it / 6 } +
+                scaleOut(tween(520, easing = FastOutSlowInEasing), targetScale = 1.07f) +
+                fadeOut(tween(380))
+        ) {
             SplashScreen(
                 is3DReady = is3DReady,
                 onFinished = { showSplash = false }
             )
         }
     }
+}
+
+private fun tabDisplayOrder(tab: FixoraTab): Int = when (tab) {
+    FixoraTab.HOME -> 0
+    FixoraTab.SERVICES -> 1
+    FixoraTab.BOOKINGS -> 2
+    FixoraTab.OFFERS, FixoraTab.EXPERT_PORTAL -> 3
+    FixoraTab.PROFILE -> 4
 }
 
 @Composable
@@ -241,21 +260,53 @@ fun FixoraApp(
                     targetState = destination,
                     transitionSpec = {
                         val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
-                        if (isTabSwitch) {
-                            (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
-                                scaleIn(tween(280, easing = FastOutSlowInEasing), initialScale = 0.95f) +
-                                slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 18 }) togetherWith
-                                (fadeOut(tween(180)) +
-                                    scaleOut(tween(200), targetScale = 1.03f) +
-                                    slideOutHorizontally(tween(200)) { -it / 20 })
-                        } else {
-                            (slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { it / 3 } +
-                                scaleIn(tween(340, easing = FastOutSlowInEasing), initialScale = 0.92f) +
+                        val anim = if (isTabSwitch) {
+                            val fromIdx = tabDisplayOrder((initialState as FixoraDestination.MainShell).tab)
+                            val toIdx = tabDisplayOrder((targetState as FixoraDestination.MainShell).tab)
+                            val dir = if (toIdx >= fromIdx) 1 else -1
+                            (slideInHorizontally(
+                                animationSpec = spring(
+                                    dampingRatio = 0.86f,
+                                    stiffness = Spring.StiffnessMedium
+                                )
+                            ) { (it * 0.24f * dir).toInt() } +
+                                scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.93f) +
+                                fadeIn(tween(240))) togetherWith
+                                (slideOutHorizontally(tween(250, easing = FastOutSlowInEasing)) { -(it * 0.20f * dir).toInt() } +
+                                    scaleOut(tween(250, easing = FastOutSlowInEasing), targetScale = 0.93f) +
+                                    fadeOut(tween(190)))
+                        } else if (state.isNavigatingBack || targetState is FixoraDestination.MainShell) {
+                            (slideInHorizontally(
+                                animationSpec = spring(
+                                    dampingRatio = 0.86f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            ) { -(it * 0.20f).toInt() } +
+                                scaleIn(
+                                    animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+                                    initialScale = 0.90f
+                                ) +
                                 fadeIn(tween(260))) togetherWith
-                                (slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 5 } +
-                                    scaleOut(tween(260), targetScale = 0.96f) +
-                                    fadeOut(tween(200)))
+                                (slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { (it * 0.38f).toInt() } +
+                                    scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = 0.90f) +
+                                    fadeOut(tween(210)))
+                        } else {
+                            (slideInHorizontally(
+                                animationSpec = spring(
+                                    dampingRatio = 0.84f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            ) { (it * 0.36f).toInt() } +
+                                scaleIn(
+                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow),
+                                    initialScale = 0.89f
+                                ) +
+                                fadeIn(tween(260))) togetherWith
+                                (slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -(it * 0.16f).toInt() } +
+                                    scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = 0.90f) +
+                                    fadeOut(tween(210)))
                         }
+                        anim.using(SizeTransform(clip = false))
                     },
                     label = "fixora_nav"
                 ) { dest ->
@@ -448,6 +499,8 @@ fun FixoraApp(
                         onBack = vm::navigateBack,
                         onSendChat = vm::sendChatMessage,
                         onSendAiMessage = vm::sendAiMessage,
+                        onRetryAiMessage = vm::retryLastAiMessage,
+                        onClearAiChat = vm::clearAiChat,
                         onStartExpertCall = vm::startExpertCall,
                         onSubmitComplaint = vm::submitComplaint,
                         onShowMessage = vm::showMessage
@@ -497,8 +550,14 @@ fun FixoraApp(
             }
             }
 
-            // Rock-solid pinned glowing glass bottom dock — never floats mid-screen over cards
-            if (showBottomBar) {
+            // Rock-solid pinned glowing glass bottom dock with smooth slide-in/out when entering sub-screens
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(
+                    spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium)
+                ) { it } + fadeIn(tween(220)),
+                exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180))
+            ) {
                 FloatingBottomNav(
                     selectedTab = state.currentTab,
                     onSelectTab = vm::selectTab,

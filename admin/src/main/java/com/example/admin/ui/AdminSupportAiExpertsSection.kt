@@ -239,7 +239,7 @@ private fun AiTrainingConfigCard(config: AdminAiConfig, onSave: (AdminAiConfig) 
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text("AI Support Chat (Gemini)", style = MaterialTheme.typography.titleSmall)
-                        Text("Firebase AI Logic • No API key needed", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess))
+                        Text("Gemini AI Live • Trained with Admin Prompts", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess))
                     }
                 }
                 Switch(checked = enabled, onCheckedChange = { enabled = it })

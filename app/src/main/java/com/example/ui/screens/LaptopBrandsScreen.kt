@@ -182,6 +182,7 @@ fun LaptopModelsScreen(
                     GlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animateItem()
                             .testTag("model_card_${model.id}"),
                         shape = RoundedCornerShape(22.dp),
                         highlightAccent = activeBrand.accentStart,

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
@@ -50,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +80,7 @@ import com.example.model.QuickActionItem
 import com.example.model.QuickCategoryItem
 import com.example.model.WhyChooseItem
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.example.ui.components.BrandTile3D
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GamingLaptopGlbViewer
@@ -931,6 +937,8 @@ private fun HomeHeroCarousel16x9(
     }
 
     val pagerState = rememberPagerState(pageCount = { banners.size })
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     LaunchedEffect(banners, pagerState.currentPage) {
         if (banners.size <= 1) return@LaunchedEffect
         val current = banners.getOrNull(pagerState.currentPage)
@@ -944,75 +952,139 @@ private fun HomeHeroCarousel16x9(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HorizontalPager(
-            state = pagerState,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(22.dp))
                 .testTag("home_hero_carousel")
-        ) { page ->
-            val banner = banners[page]
-            val isGlb = banner.mediaType.equals("GLB_3D", ignoreCase = true) ||
-                banner.mediaUrl.lowercase().contains(".glb")
-            val parsedBgColor = remember(banner.bgColorHex) {
-                banner.bgColorHex.takeIf { it.isNotBlank() }?.let { hex ->
-                    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                val banner = banners[page]
+                val isGlb = banner.mediaType.equals("GLB_3D", ignoreCase = true) ||
+                    banner.mediaUrl.lowercase().contains(".glb")
+                val parsedBgColor = remember(banner.bgColorHex) {
+                    banner.bgColorHex.takeIf { it.isNotBlank() }?.let { hex ->
+                        runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+                    }
+                }
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = parsedBgColor ?: Color(0xFF071746)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(onClick = onBookClick)
+                    ) {
+                        if (isGlb) {
+                            GamingLaptopGlbViewer(
+                                modifier = Modifier.fillMaxSize(),
+                                height = 200.dp,
+                                glbUrl = banner.mediaUrl,
+                                backdropImageUrl = banner.bgImageUrl,
+                                backdropColor = parsedBgColor,
+                                backdropDrawableRes = R.drawable.bg_welcome_studio,
+                                interactive = true,
+                                autoRotate = true,
+                                showHintBadge = false
+                            )
+                            Surface(
+                                color = Color.White.copy(alpha = 0.94f),
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.65f)),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .glossyShineSweep(durationMs = 3600, maxAlpha = 0.24f)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(12.dp))
+                                    Text(
+                                        text = "3D",
+                                        style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.ExtraBold)
+                                    )
+                                }
+                            }
+                        } else {
+                            // Clean full-bleed 16:9 image banner — ZERO dark scrim or forced text overlay
+                            AsyncImage(
+                                model = banner.mediaUrl,
+                                contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(22.dp),
-                color = parsedBgColor ?: Color(0xFF071746)
-            ) {
-                Box(
+
+            if (banners.size > 1) {
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val prev = (pagerState.currentPage - 1 + banners.size) % banners.size
+                        scope.launch { pagerState.animateScrollToPage(prev) }
+                    },
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(onClick = onBookClick)
+                        .align(Alignment.CenterStart)
+                        .padding(start = 2.dp)
+                        .testTag("hero_banner_prev")
                 ) {
-                    if (isGlb) {
-                        GamingLaptopGlbViewer(
-                            modifier = Modifier.fillMaxSize(),
-                            height = 200.dp,
-                            glbUrl = banner.mediaUrl,
-                            backdropImageUrl = banner.bgImageUrl,
-                            backdropColor = parsedBgColor,
-                            backdropDrawableRes = R.drawable.bg_welcome_studio,
-                            interactive = true,
-                            autoRotate = true,
-                            showHintBadge = false
-                        )
-                        Surface(
-                            color = Color.White.copy(alpha = 0.94f),
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.65f)),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .glossyShineSweep(durationMs = 3600, maxAlpha = 0.24f)
-                                    .padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(12.dp))
-                                Text(
-                                    text = "3D",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.ExtraBold)
-                                )
-                            }
+                    Surface(
+                        color = Color(0xDCFFFFFF),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.55f)),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronLeft,
+                                contentDescription = "Previous banner",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                    } else {
-                        // Clean full-bleed 16:9 image banner — ZERO dark scrim or forced text overlay
-                        AsyncImage(
-                            model = banner.mediaUrl,
-                            contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val next = (pagerState.currentPage + 1) % banners.size
+                        scope.launch { pagerState.animateScrollToPage(next) }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 2.dp)
+                        .testTag("hero_banner_next")
+                ) {
+                    Surface(
+                        color = Color(0xDCFFFFFF),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.55f)),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Next banner",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1029,9 +1101,13 @@ private fun HomeHeroCarousel16x9(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
                             .height(6.dp)
-                            .width(if (active) 18.dp else 6.dp)
+                            .width(if (active) 20.dp else 6.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (active) ElectricBlue else Color(0xFFD1D5DB))
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                scope.launch { pagerState.animateScrollToPage(idx) }
+                            }
                     )
                 }
             }
