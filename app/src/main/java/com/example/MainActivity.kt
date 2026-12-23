@@ -60,20 +60,15 @@ import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
-import com.example.ui.components.GamingLaptopGlbViewer
-import com.example.ui.components.GlbLocalCache
-import com.example.ui.components.FIXORA_GAMING_LAPTOP_GLB_URL
 import com.example.ui.components.WebRtcCallDialog
 import com.example.ui.screens.AllCategoriesScreen
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
 import com.example.ui.screens.CustomProblemScreen
-import com.example.ui.screens.DemonIntroScreen
 import com.example.ui.screens.DiagnosisScreen
 import com.example.ui.screens.ExpertApplicationScreen
 import com.example.ui.screens.ExpertPortalScreen
 import com.example.ui.screens.HomeScreen
-import com.example.ui.screens.TROLL_DEMON_GLB_URL
 import com.example.ui.screens.LaptopBrandsScreen
 import com.example.ui.screens.LaptopModelDetailScreen
 import com.example.ui.screens.LaptopModelsScreen
@@ -100,8 +95,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Configure Firebase App Check with launch intent before UI or Firebase operations.
         configureAppCheck(this, intent)
-        // Start caching 3D engine, hero laptop GLB & Troll Demon playground GLB immediately on app launch
-        GlbLocalCache.prefetchDefaults(applicationContext, TROLL_DEMON_GLB_URL)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -116,33 +109,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AruRootHost() {
-    val context = LocalContext.current
-    var showDemonIntro by remember { mutableStateOf(true) }
     var showSplash by remember { mutableStateOf(true) }
-    var is3DReady by remember {
-        mutableStateOf(
-            GlbLocalCache.isCached(context, GlbLocalCache.MODEL_VIEWER_JS_URL) &&
-                GlbLocalCache.isCached(context, FIXORA_GAMING_LAPTOP_GLB_URL)
-        )
-    }
     val authUser by remember { firebaseAuthUserFlow() }
         .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
-
-    // Guarantee Welcome button unlocks quickly even when signed in (Home's 3D card can be below the fold)
-    LaunchedEffect(Unit) {
-        if (!is3DReady) {
-            for (step in 1..20) {
-                if (GlbLocalCache.isCached(context, GlbLocalCache.MODEL_VIEWER_JS_URL) &&
-                    GlbLocalCache.isCached(context, FIXORA_GAMING_LAPTOP_GLB_URL)
-                ) {
-                    is3DReady = true
-                    break
-                }
-                kotlinx.coroutines.delay(250L)
-            }
-            is3DReady = true
-        }
-    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         FixoraAmbientCanvas(
@@ -150,50 +119,28 @@ fun AruRootHost() {
             showParticles = showSplash
         )
 
-        // Keep app mounted behind Welcome Splash so the Home 3D model preloads immediately
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
             if (authUser == null) {
-                if (showSplash || showDemonIntro) {
-                    // Warm up WebGL & cache the GLB behind the intro/welcome screen even before sign-in
-                    GamingLaptopGlbViewer(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .alpha(0.01f),
-                        height = 220.dp,
-                        interactive = false,
-                        showHintBadge = false,
-                        onLoaded = { is3DReady = true }
-                    )
-                } else {
+                if (!showSplash) {
                     AruGoogleAuthScreen()
                 }
             } else {
                 val signedInUser = authUser!!
                 key(signedInUser.uid) {
-                    FixoraApp(
-                        user = signedInUser,
-                        onHome3DLoaded = { is3DReady = true }
-                    )
+                    FixoraApp(user = signedInUser)
                 }
             }
         }
 
-        // Edge-to-edge full-screen Welcome UI on top until Get Started (unlocked by is3DReady)
-        if (showSplash && !showDemonIntro) {
+        // Edge-to-edge full-screen Welcome UI on top — Get Started enabled instantly
+        if (showSplash) {
             SplashScreen(
-                is3DReady = is3DReady,
+                is3DReady = true,
                 onFinished = { showSplash = false }
-            )
-        }
-
-        // First-launch interactive rigged & animated 3D Troll Demon playground (skippable to Welcome)
-        if (showDemonIntro) {
-            DemonIntroScreen(
-                onSkipToWelcome = { showDemonIntro = false }
             )
         }
     }
@@ -201,8 +148,7 @@ fun AruRootHost() {
 
 @Composable
 fun FixoraApp(
-    user: FirebaseUser,
-    onHome3DLoaded: () -> Unit = {}
+    user: FirebaseUser
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -301,8 +247,7 @@ fun FixoraApp(
                                     },
                                     onOpenActiveTracking = vm::openLiveTracking,
                                     onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) },
-                                    onOpenAllCategories = { vm.navigateTo(FixoraDestination.AllCategories) },
-                                    on3DModelReady = onHome3DLoaded
+                                    onOpenAllCategories = { vm.navigateTo(FixoraDestination.AllCategories) }
                                 )
 
                                 FixoraTab.SERVICES -> ServicesScreen(

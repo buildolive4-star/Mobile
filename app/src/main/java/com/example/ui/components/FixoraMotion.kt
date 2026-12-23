@@ -118,82 +118,113 @@ fun Modifier.tactileClickable(
 }
 
 /**
- * Glossy 3D elevated studio card with crisp highlight rim and smooth spring press feedback.
+ * Tactile 3D raised frosted-glass card with a solid bottom extrusion lip,
+ * specular top bevel highlight, and physical press-down feedback.
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
-    borderColor: Color = Color(0xFFE3E4F6),
-    borderWidth: Dp = 1.dp,
+    shape: Shape = RoundedCornerShape(22.dp),
+    borderColor: Color = Color(0xFFD8D7F8),
+    borderWidth: Dp = 1.4.dp,
     highlightAccent: Color? = null,
-    bevelDepthDp: Dp = 0.dp,
+    bevelDepthDp: Dp = 5.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val accent = highlightAccent ?: ElectricBlue
+    val accent = highlightAccent ?: PurpleAccent
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val depth = if (bevelDepthDp > 0.dp) bevelDepthDp else 4.dp
+    val pressOffsetPx = androidx.compose.ui.platform.LocalDensity.current.run {
+        (if (onClick != null && pressed) depth * 0.72f else 0.dp).toPx()
+    }
+    val animOffsetY by animateFloatAsState(
+        targetValue = pressOffsetPx,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 620f),
+        label = "card_3d_press_y"
+    )
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = 0.66f, stiffness = 550f),
+        targetValue = if (onClick != null && pressed) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.66f, stiffness = 580f),
         label = "card_press"
     )
 
+    val lipColor = if (highlightAccent != null) {
+        highlightAccent.copy(alpha = 0.38f)
+    } else {
+        Color(0xFF7C6BB8).copy(alpha = 0.30f)
+    }
+
     val clickMod = if (onClick != null) {
-        Modifier
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.16f)),
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+        )
+    } else Modifier
+
+    Box(
+        modifier = modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.14f)),
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onClick()
+            .then(
+                Modifier.drawWithCache {
+                    onDrawBehind {
+                        // Subtle grounded ambient drop shadow below the 3D card
+                    }
                 }
             )
-    } else Modifier
-
-    Surface(
-        modifier = modifier.then(clickMod),
-        shape = shape,
-        color = Color(0xC2FFFFFF),
-        shadowElevation = if (onClick != null && pressed) 3.dp else 9.dp,
-        border = BorderStroke(
-            width = if (highlightAccent != null) 1.5.dp else 1.3.dp,
-            brush = if (highlightAccent != null) {
-                Brush.linearGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.96f),
-                        highlightAccent.copy(alpha = 0.46f),
-                        PurpleAccent.copy(alpha = 0.30f)
-                    )
-                )
-            } else {
-                Brush.linearGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.95f),
-                        borderColor.copy(alpha = 0.80f),
-                        Color(0xFFC4B5FD).copy(alpha = 0.55f)
-                    )
-                )
-            }
-        )
     ) {
-        Box(
-            modifier = Modifier.background(
-                Brush.verticalGradient(
+        // 3D Bottom Extrusion Lip
+        Surface(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { translationY = depth.toPx() },
+            shape = shape,
+            color = lipColor,
+            shadowElevation = if (onClick != null && pressed) 2.dp else 10.dp
+        ) {}
+
+        // Raised Frosted Glass Top Face
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationY = animOffsetY }
+                .then(clickMod),
+            shape = shape,
+            color = Color(0xCCFFFFFF),
+            shadowElevation = 0.dp,
+            border = BorderStroke(
+                width = if (highlightAccent != null) 1.6.dp else borderWidth,
+                brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.42f),
-                        Color.Transparent
+                        Color.White.copy(alpha = 0.98f),
+                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.42f) else borderColor.copy(alpha = 0.85f),
+                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.28f) else Color(0xFFB4A5F5).copy(alpha = 0.55f)
                     )
                 )
-            ),
-            content = content
-        )
+            )
+        ) {
+            Box(
+                modifier = Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.58f),
+                            Color.White.copy(alpha = 0.14f),
+                            Color(0xFFEDE9FE).copy(alpha = 0.18f)
+                        )
+                    )
+                ),
+                content = content
+            )
+        }
     }
 }
 

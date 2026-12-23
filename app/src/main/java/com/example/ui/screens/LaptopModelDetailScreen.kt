@@ -49,12 +49,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
+import com.example.R
 import com.example.ui.components.FixoraGlassButton
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
-import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
-import com.example.ui.components.InteractiveLaptop3D
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
@@ -96,22 +99,10 @@ fun LaptopModelDetailScreen(
         accentColor = ElectricBlue
     )
 
-    var useRealGlb by remember { mutableStateOf(true) }
-    var resetSignal by remember { mutableIntStateOf(0) }
-    val orbitPresets = remember {
-        listOf(
-            "Hero" to "-28deg 72deg auto",
-            "Front" to "0deg 78deg auto",
-            "Side" to "90deg 76deg auto",
-            "Back" to "180deg 72deg auto"
-        )
-    }
-    var orbitIdx by remember { mutableIntStateOf(0) }
-
     Column(modifier = Modifier.fillMaxSize()) {
         FixoraTopBar(
             title = model.name,
-            subtitle = "${model.brandName} • Interactive 3D Studio",
+            subtitle = "${model.brandName} • Hardware Specs & Care",
             onBack = onBack
         )
 
@@ -132,123 +123,64 @@ fun LaptopModelDetailScreen(
                             .padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = if (useRealGlb) "Live 3D GLB Model" else "Color Preview",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Surface(
-                                    color = Color(0xFFF3F5FA),
-                                    shape = RoundedCornerShape(50),
-                                    modifier = Modifier.clickable {
-                                        orbitIdx = 0
-                                        resetSignal++
-                                    }
-                                ) {
-                                    Text(
-                                        text = "Reset",
-                                        style = MaterialTheme.typography.labelSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold),
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                    )
-                                }
-                                Surface(
-                                    color = activeFinish.accentColor.copy(alpha = 0.12f),
-                                    shape = RoundedCornerShape(50),
-                                    border = BorderStroke(1.dp, activeFinish.accentColor.copy(alpha = 0.3f)),
-                                    modifier = Modifier
-                                        .testTag("toggle_laptop_3d_mode")
-                                        .clickable { useRealGlb = !useRealGlb }
-                                ) {
-                                    Text(
-                                        text = if (useRealGlb) "Color 3D" else "Live GLB",
-                                        style = MaterialTheme.typography.labelSmall.copy(color = activeFinish.accentColor, fontWeight = FontWeight.Bold),
-                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(8.dp))
-
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(268.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .height(228.dp)
+                                .clip(RoundedCornerShape(20.dp))
                                 .background(
                                     Brush.radialGradient(
                                         listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
                                     )
                                 )
+                                .border(
+                                    1.3.dp,
+                                    Brush.verticalGradient(
+                                        listOf(Color.White, activeFinish.accentColor.copy(alpha = 0.35f))
+                                    ),
+                                    RoundedCornerShape(20.dp)
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            if (useRealGlb) {
-                                GamingLaptopGlbViewer(
-                                    height = 268.dp,
-                                    glbUrl = model.glbUrl,
-                                    posterImageUrl = model.imageUrl,
-                                    autoRotate = orbitIdx == 0,
-                                    interactive = true,
-                                    cameraOrbit = orbitPresets[orbitIdx].second,
-                                    rotationSpeed = "18deg",
-                                    resetSignal = resetSignal,
-                                    accentColor = activeFinish.accentColor
+                            if (model.imageUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = model.imageUrl,
+                                    contentDescription = model.name,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(10.dp)
                                 )
                             } else {
-                                InteractiveLaptop3D(
-                                    height = 268.dp,
-                                    lidColor = activeFinish.lidColor,
-                                    deckColor = activeFinish.deckColor,
-                                    accentColor = activeFinish.accentColor,
-                                    showBackSide = orbitIdx == 3,
-                                    interactive = true,
-                                    resetTrigger = resetSignal
+                                Image(
+                                    painter = painterResource(R.drawable.img_hero_glow_laptop_1797753896132),
+                                    contentDescription = model.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-
-                        // Camera Angle Presets
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            orbitPresets.forEachIndexed { idx, (label, _) ->
-                                val isSel = idx == orbitIdx
-                                Surface(
-                                    color = if (isSel) ElectricBlue else Color(0xFFF4F3FB),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("orbit_preset_${label.lowercase()}")
-                                        .clickable { orbitIdx = idx }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (isSel) PureWhiteInk else PremiumWhite,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        )
-                                    }
-                                }
+                            Surface(
+                                color = Color.White.copy(alpha = 0.92f),
+                                shape = RoundedCornerShape(50),
+                                shadowElevation = 4.dp,
+                                border = BorderStroke(1.dp, activeFinish.accentColor.copy(alpha = 0.35f)),
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(10.dp)
+                            ) {
+                                Text(
+                                    text = model.brandName,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = activeFinish.accentColor,
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
                             }
                         }
 
                         if (hasFinishes) {
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(12.dp))
                             // Finish selector swatches — strictly Admin-selected finishes only
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -267,10 +199,7 @@ fun LaptopModelDetailScreen(
                                                 color = if (selected) fin.accentColor else GlassBorder,
                                                 shape = CircleShape
                                             )
-                                            .clickable {
-                                                onSelectFinish(idx)
-                                                useRealGlb = false
-                                            }
+                                            .clickable { onSelectFinish(idx) }
                                     )
                                 }
                                 Text(

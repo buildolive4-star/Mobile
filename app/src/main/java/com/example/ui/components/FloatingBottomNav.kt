@@ -183,12 +183,23 @@ fun FloatingBottomNav(
                 )
         )
 
+        // 3D Bottom Extrusion Lip beneath the floating dock
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .graphicsLayer { translationY = 5.dp.toPx() },
+            shape = RoundedCornerShape(32.dp),
+            color = Color(0xFF5B3FA8).copy(alpha = 0.40f),
+            shadowElevation = 14.dp
+        ) {}
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp),
             shape = RoundedCornerShape(32.dp),
-            color = Color(0xECFFFFFF),
+            color = Color(0xE8FFFFFF),
             shadowElevation = 0.dp,
             border = BorderStroke(
                 width = 1.6.dp,
@@ -226,35 +237,43 @@ fun FloatingBottomNav(
                     label = "nav_slide_x"
                 )
 
-                // Glowing Welcome-theme gradient pill under active tab
+                // Glowing 3D raised gradient pill under active tab
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
                         .padding(horizontal = 2.dp)
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = RoundedCornerShape(24.dp),
-                            ambientColor = PurpleAccent.copy(alpha = 0.35f),
-                            spotColor = SoftPink.copy(alpha = 0.40f)
-                        )
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0xFF7C3AED),
-                                    Color(0xFF9333EA),
-                                    Color(0xFFEC4899)
+                ) {
+                    // 3D lip under active pill
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { translationY = 3.dp.toPx() }
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFF4C1D95).copy(alpha = 0.65f))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = 2.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF7C3AED),
+                                        Color(0xFF9333EA),
+                                        Color(0xFFEC4899)
+                                    )
                                 )
                             )
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.65f),
-                            shape = RoundedCornerShape(24.dp)
-                        )
-                )
+                            .border(
+                                width = 1.2.dp,
+                                color = Color.White.copy(alpha = 0.72f),
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                    )
+                }
 
                 Row(
                     modifier = Modifier.fillMaxSize(),

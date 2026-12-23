@@ -41,14 +41,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import com.example.model.LaptopProblemKind
 import com.example.model.LaptopServiceKind
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
-import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlowingTagChip
-import com.example.ui.components.InteractiveLaptop3D
 import com.example.ui.components.ScanningLaserOverlay
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
@@ -65,7 +70,6 @@ fun DiagnosisScreen(
     onBookFix: (serviceKind: LaptopServiceKind, note: String) -> Unit
 ) {
     BackHandler(onBack = onBack)
-    var showLiveGlb by remember { mutableStateOf(true) }
     val selectedInfo = remember(state.problems, state.selectedProblem) {
         state.problems.find { it.kind == state.selectedProblem } ?: state.problems.first()
     }
@@ -76,8 +80,8 @@ fun DiagnosisScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         FixoraTopBar(
-            title = "3D Laptop Diagnosis",
-            subtitle = "Tap any fault below to spotlight the hardware zone",
+            title = "Smart Laptop Diagnosis",
+            subtitle = "Tap any fault below to inspect the hardware zone",
             onBack = onBack
         )
 
@@ -92,48 +96,39 @@ fun DiagnosisScreen(
                     shape = RoundedCornerShape(24.dp),
                     highlightAccent = selectedInfo.accent
                 ) {
-                    val targetOrbit = remember(state.selectedProblem) {
-                        when (state.selectedProblem) {
-                            LaptopProblemKind.BROKEN_SCREEN -> "0deg 74deg auto"
-                            LaptopProblemKind.KEYBOARD -> "0deg 50deg auto"
-                            LaptopProblemKind.BATTERY -> "-38deg 70deg auto"
-                            LaptopProblemKind.NOT_STARTING -> "45deg 68deg auto"
-                            LaptopProblemKind.HEATING -> "180deg 66deg auto"
-                            LaptopProblemKind.SLOW -> "24deg 58deg auto"
-                            LaptopProblemKind.BLUE_SCREEN -> "0deg 76deg auto"
-                            LaptopProblemKind.WIFI -> "-150deg 70deg auto"
-                            LaptopProblemKind.SOUND -> "-55deg 74deg auto"
-                            LaptopProblemKind.MOTHERBOARD -> "180deg 58deg auto"
-                        }
-                    }
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (showLiveGlb) {
-                            GamingLaptopGlbViewer(
-                                height = 250.dp,
-                                autoRotate = false,
-                                interactive = true,
-                                cameraOrbit = targetOrbit,
-                                accentColor = selectedInfo.accent
-                            )
-                        } else {
-                            InteractiveLaptop3D(
-                                height = 250.dp,
-                                accentColor = selectedInfo.accent,
-                                highlightedProblem = state.selectedProblem,
-                                interactive = true
-                            )
-                        }
-                        ScanningLaserOverlay(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        selectedInfo.accent.copy(alpha = 0.22f),
+                                        Color(0xFFF3ECFF),
+                                        Color(0xE8FFFFFF)
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.sticker_ai_scanner),
+                            contentDescription = "ARU Smart AI Scanner",
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(250.dp),
+                                .size(168.dp)
+                                .padding(8.dp)
+                        )
+                        ScanningLaserOverlay(
+                            modifier = Modifier.fillMaxSize(),
                             color = selectedInfo.accent,
                             durationMs = 2800
                         )
                         Surface(
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = Color.White.copy(alpha = 0.94f),
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, selectedInfo.accent.copy(alpha = 0.35f)),
+                            shadowElevation = 4.dp,
+                            border = BorderStroke(1.2.dp, selectedInfo.accent.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(12.dp)
@@ -142,27 +137,9 @@ fun DiagnosisScreen(
                                 text = "Focus: ${state.selectedProblem.hotspotZone.replaceFirstChar { it.uppercase() }}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = selectedInfo.accent,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                        Surface(
-                            color = Color.White.copy(alpha = 0.92f),
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, selectedInfo.accent.copy(alpha = 0.35f)),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(12.dp)
-                                .clickable { showLiveGlb = !showLiveGlb }
-                        ) {
-                            Text(
-                                text = if (showLiveGlb) "3D Hotspots" else "Live 360°",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = selectedInfo.accent,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
