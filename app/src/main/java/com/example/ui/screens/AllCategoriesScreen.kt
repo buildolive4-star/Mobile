@@ -50,6 +50,7 @@ import com.example.model.QuickCategoryItem
 import com.example.ui.components.AruStickerMapper
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
+import com.example.ui.components.glossyShineSweep
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MistText
 import com.example.ui.theme.PremiumWhite
@@ -199,11 +200,12 @@ fun BigCategoryCard(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.65f),
-                                Color(0xFFF6F2FF).copy(alpha = 0.35f)
+                                Color.White.copy(alpha = 0.72f),
+                                Color(0xFFF6F2FF).copy(alpha = 0.40f)
                             )
                         )
                     )
+                    .glossyShineSweep(durationMs = 3400, maxAlpha = 0.36f)
             ) {
                 Box(
                     modifier = Modifier

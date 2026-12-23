@@ -53,11 +53,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.graphicsLayer
 import com.example.model.LaptopService
 import com.example.model.OfferItem
 import com.example.model.QuickActionItem
 import com.example.model.QuickActionKind
+import com.example.ui.components.GlassCard
 import com.example.ui.components.drawableForLaptopService
+import com.example.ui.components.glossyShineSweep
 import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
@@ -159,18 +162,16 @@ fun LaptopServiceGridCard(
     onBookClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    GlassCard(
         modifier = modifier
             .testTag("service_card_${service.id}")
             .tactileClickable(
-                rippleColor = ElectricBlue.copy(alpha = 0.12f),
+                rippleColor = ElectricBlue.copy(alpha = 0.14f),
                 scaleDown = 0.97f,
                 onClick = onBookClick
             ),
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardBorder),
-        shadowElevation = 2.dp
+        shape = RoundedCornerShape(20.dp),
+        highlightAccent = ElectricBlue
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -269,27 +270,40 @@ fun LaptopServiceGridCard(
                         )
                     }
 
-                    Surface(
-                        color = ElectricBlue,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.tactileClickable(
-                            rippleColor = Color.White.copy(alpha = 0.25f),
-                            scaleDown = 0.92f,
-                            strongHaptic = true,
-                            onClick = onBookClick
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Book",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                    Box(modifier = Modifier.padding(bottom = 2.dp)) {
+                        Surface(
+                            color = Color(0xFF3E1486),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { translationY = 2.5.dp.toPx() }
+                        ) {}
+                        Surface(
+                            color = Color.Transparent,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f)),
+                            modifier = Modifier.tactileClickable(
+                                rippleColor = Color.White.copy(alpha = 0.25f),
+                                scaleDown = 0.92f,
+                                strongHaptic = true,
+                                onClick = onBookClick
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f)
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Book",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -327,24 +341,18 @@ fun HomeFeatureMiniStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         tiles.forEach { t ->
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .tactileClickable(
-                        rippleColor = t.accent.copy(alpha = 0.16f),
-                        scaleDown = 0.94f,
-                        onClick = t.onClick
-                    ),
+            GlassCard(
+                modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFAFFFFFF),
-                shadowElevation = 5.dp,
-                border = BorderStroke(1.dp, t.accent.copy(alpha = 0.25f))
+                highlightAccent = t.accent,
+                bevelDepthDp = 4.dp,
+                onClick = t.onClick
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.White, t.tintBg.copy(alpha = 0.55f))))
-                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.85f), t.tintBg.copy(alpha = 0.65f))))
+                        .padding(vertical = 9.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -358,7 +366,7 @@ fun HomeFeatureMiniStrip(
                         text = t.title,
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = PremiumWhite,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         ),
                         maxLines = 1,
                         textAlign = TextAlign.Center
@@ -375,19 +383,13 @@ fun OfferMiniCarouselCard(
     onApply: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    GlassCard(
         modifier = modifier
             .width(214.dp)
-            .testTag("home_offer_${offer.id}")
-            .tactileClickable(
-                rippleColor = Color.White.copy(alpha = 0.25f),
-                scaleDown = 0.96f,
-                onClick = onApply
-            ),
+            .testTag("home_offer_${offer.id}"),
         shape = RoundedCornerShape(22.dp),
-        color = Color(0xD8FFFFFF),
-        border = BorderStroke(1.4.dp, Color.White.copy(alpha = 0.9f)),
-        shadowElevation = 8.dp
+        highlightAccent = offer.startColor,
+        onClick = onApply
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -459,15 +461,19 @@ fun OfferMiniCarouselCard(
                     )
                     Surface(
                         color = offer.startColor,
-                        shape = RoundedCornerShape(50)
+                        shape = RoundedCornerShape(50),
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f))
                     ) {
                         Text(
                             text = "Apply",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = PureWhiteInk,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.ExtraBold
                             ),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            modifier = Modifier
+                                .glossyShineSweep(durationMs = 2200, maxAlpha = 0.50f)
+                                .padding(horizontal = 11.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -491,12 +497,10 @@ fun TrustGrid(modifier: Modifier = Modifier) {
         rows.forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { b ->
-                    Surface(
+                    GlassCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(22.dp),
-                        color = Color(0xCEFFFFFF),
-                        shadowElevation = 8.dp,
-                        border = BorderStroke(1.4.dp, Color.White.copy(alpha = 0.92f))
+                        highlightAccent = b.color
                     ) {
                         Column(
                             modifier = Modifier
@@ -510,7 +514,7 @@ fun TrustGrid(modifier: Modifier = Modifier) {
                                     .fillMaxWidth()
                                     .height(82.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(b.color.copy(alpha = 0.10f)),
+                                    .background(b.color.copy(alpha = 0.12f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 androidx.compose.foundation.Image(

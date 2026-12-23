@@ -64,6 +64,7 @@ fun BrandTile3D(
                     .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = brand.accentStart.copy(alpha = 0.35f), spotColor = brand.accentEnd.copy(alpha = 0.35f))
                     .clip(RoundedCornerShape(16.dp))
                     .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd)))
+                    .glossyShineSweep(durationMs = 3000, maxAlpha = 0.36f)
                     .border(1.2.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f), RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
             ) {

@@ -72,9 +72,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
 import com.example.R
 import com.example.model.QuickCategoryItem
 import com.example.ui.components.AruStickerMapper
+import com.example.ui.components.glossyShineSweep
 import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MistText
@@ -143,26 +145,39 @@ fun ServicesScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Surface(
-                    color = ElectricBlue,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .testTag("services_header_diagnose_button")
-                        .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onOpenDiagnosis)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Box(modifier = Modifier.padding(bottom = 3.dp)) {
+                    Surface(
+                        color = Color(0xFF3E1486),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { translationY = 3.dp.toPx() }
+                    ) {}
+                    Surface(
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.85f)),
+                        modifier = Modifier
+                            .testTag("services_header_diagnose_button")
+                            .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onOpenDiagnosis)
                     ) {
-                        Text(
-                            "Diagnose",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                color = PureWhiteInk,
-                                fontWeight = FontWeight.SemiBold
+                        Row(
+                            modifier = Modifier
+                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
+                                .padding(horizontal = 15.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Diagnose",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                             )
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
+                        }
                     }
                 }
             }
@@ -217,32 +232,49 @@ fun ServicesScreen(
                         "Software" -> Icons.Rounded.Computer
                         else -> Icons.Rounded.Tune
                     }
-                    Surface(
-                        color = if (selected) ElectricBlue else Color.White,
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, if (selected) ElectricBlue else Color(0xFFE6E9F2)),
-                        modifier = Modifier
-                            .testTag("service_filter_$cat")
-                            .tactileClickable(scaleDown = 0.94f, onClick = { onSelectCategory(cat) })
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Box(modifier = Modifier.padding(bottom = 2.dp)) {
+                        Surface(
+                            color = if (selected) Color(0xFF3E1486) else Color(0xFF8B7EC8).copy(alpha = 0.34f),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { translationY = 2.5.dp.toPx() }
+                        ) {}
+                        Surface(
+                            color = if (selected) Color.Transparent else Color(0xFAFFFFFF),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.2.dp, if (selected) Color.White.copy(alpha = 0.85f) else Color(0xFFD8D7F8)),
+                            modifier = Modifier
+                                .testTag("service_filter_$cat")
+                                .tactileClickable(scaleDown = 0.94f, onClick = { onSelectCategory(cat) })
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = if (selected) PureWhiteInk else MistText,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                text = cat,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = if (selected) PureWhiteInk else PremiumWhite,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                            Row(
+                                modifier = Modifier
+                                    .then(
+                                        if (selected) {
+                                            Modifier
+                                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                                .glossyShineSweep(durationMs = 2300, maxAlpha = 0.52f)
+                                        } else Modifier.glossyShineSweep(durationMs = 3600, maxAlpha = 0.30f)
+                                    )
+                                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (selected) PureWhiteInk else MistText,
+                                    modifier = Modifier.size(15.dp)
                                 )
-                            )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = cat,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = if (selected) PureWhiteInk else PremiumWhite,
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -308,11 +340,19 @@ fun ServicesScreen(
                                 maxLines = 1
                             )
                         }
-                        Surface(color = PurpleAccent, shape = RoundedCornerShape(50)) {
+                        Surface(
+                            color = Color.Transparent,
+                            shape = RoundedCornerShape(50),
+                            shadowElevation = 6.dp,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
+                        ) {
                             Text(
                                 "Scan →",
-                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold),
+                                modifier = Modifier
+                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
+                                    .padding(horizontal = 13.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -423,30 +463,40 @@ private fun CustomProblemCtaCard(
     feeAmount: Int,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("services_open_custom_problem_button")
-            .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.Transparent,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.55f))
-    ) {
-        Box(
+    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)) {
+        Surface(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { translationY = 5.dp.toPx() },
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xFF4C1D95),
+            shadowElevation = 12.dp
+        ) {}
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            Color(0xFF7C3AED),
-                            ElectricBlue,
-                            Color(0xFFEC4899)
+                .testTag("services_open_custom_problem_button")
+                .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onClick),
+            shape = RoundedCornerShape(24.dp),
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.4.dp, Color.White.copy(alpha = 0.82f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                Color(0xFF7C3AED),
+                                ElectricBlue,
+                                Color(0xFFEC4899)
+                            )
                         )
                     )
-                )
-                .padding(16.dp)
-        ) {
+                    .glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f)
+                    .padding(16.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -518,6 +568,7 @@ private fun CustomProblemCtaCard(
                     )
                 }
             }
+        }
         }
     }
 }

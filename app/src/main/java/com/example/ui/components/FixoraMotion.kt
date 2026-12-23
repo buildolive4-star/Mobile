@@ -119,7 +119,7 @@ fun Modifier.tactileClickable(
 
 /**
  * Tactile 3D raised frosted-glass card with a solid bottom extrusion lip,
- * specular top bevel highlight, and physical press-down feedback.
+ * specular top bevel highlight, glossy diagonal shine, and physical press-down feedback.
  */
 @Composable
 fun GlassCard(
@@ -152,9 +152,9 @@ fun GlassCard(
     )
 
     val lipColor = if (highlightAccent != null) {
-        highlightAccent.copy(alpha = 0.38f)
+        highlightAccent.copy(alpha = 0.42f)
     } else {
-        Color(0xFF7C6BB8).copy(alpha = 0.30f)
+        Color(0xFF7C6BB8).copy(alpha = 0.34f)
     }
 
     val clickMod = if (onClick != null) {
@@ -169,18 +169,10 @@ fun GlassCard(
     } else Modifier
 
     Box(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .then(
-                Modifier.drawWithCache {
-                    onDrawBehind {
-                        // Subtle grounded ambient drop shadow below the 3D card
-                    }
-                }
-            )
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
     ) {
         // 3D Bottom Extrusion Lip
         Surface(
@@ -189,40 +181,86 @@ fun GlassCard(
                 .graphicsLayer { translationY = depth.toPx() },
             shape = shape,
             color = lipColor,
-            shadowElevation = if (onClick != null && pressed) 2.dp else 10.dp
+            shadowElevation = if (onClick != null && pressed) 2.dp else 11.dp
         ) {}
 
-        // Raised Frosted Glass Top Face
+        // Raised Frosted Glass Top Face with Glossy 3D Shine
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = animOffsetY }
                 .then(clickMod),
             shape = shape,
-            color = Color(0xCCFFFFFF),
+            color = Color(0xD4FFFFFF),
             shadowElevation = 0.dp,
             border = BorderStroke(
                 width = if (highlightAccent != null) 1.6.dp else borderWidth,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.98f),
-                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.42f) else borderColor.copy(alpha = 0.85f),
-                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.28f) else Color(0xFFB4A5F5).copy(alpha = 0.55f)
+                        Color.White,
+                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.48f) else borderColor.copy(alpha = 0.90f),
+                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.30f) else Color(0xFFB4A5F5).copy(alpha = 0.60f)
                     )
                 )
             )
         ) {
             Box(
-                modifier = Modifier.background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.58f),
-                            Color.White.copy(alpha = 0.14f),
-                            Color(0xFFEDE9FE).copy(alpha = 0.18f)
+                modifier = Modifier
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.68f),
+                                Color.White.copy(alpha = 0.16f),
+                                Color(0xFFEDE9FE).copy(alpha = 0.22f)
+                            )
                         )
                     )
-                ),
+                    .then(
+                        if (highlightAccent != null) Modifier.glossyShineSweep(durationMs = 3600, maxAlpha = 0.38f)
+                        else Modifier
+                    ),
                 content = content
+            )
+        }
+    }
+}
+
+/**
+ * Smooth diagonal specular light gleam for 3D buttons, glass docks, and hero cards.
+ */
+fun Modifier.glossyShineSweep(
+    durationMs: Int = 2600,
+    maxAlpha: Float = 0.50f
+): Modifier = composed {
+    val infinite = rememberInfiniteTransition(label = "glossy_shine")
+    val progress by infinite.animateFloat(
+        initialValue = -0.6f,
+        targetValue = 1.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shine_sweep"
+    )
+    this.drawWithCache {
+        onDrawWithContent {
+            drawContent()
+            val w = size.width
+            val h = size.height
+            val cx = w * progress
+            val band = (w * 0.36f).coerceAtLeast(80f)
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = maxAlpha * 0.45f),
+                        Color.White.copy(alpha = maxAlpha),
+                        Color.White.copy(alpha = maxAlpha * 0.45f),
+                        Color.Transparent
+                    ),
+                    start = Offset(cx - band, 0f),
+                    end = Offset(cx + band, h)
+                )
             )
         }
     }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.LaptopMac
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,19 +46,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import coil.compose.AsyncImage
-import com.example.R
 import com.example.ui.components.FixoraGlassButton
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
+import com.example.ui.components.InteractiveLaptop3D
+import com.example.ui.components.glossyShineSweep
+import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
@@ -83,7 +84,7 @@ fun LaptopModelDetailScreen(
     }
     if (model == null) {
         Column(modifier = Modifier.fillMaxSize()) {
-            FixoraTopBar(title = "Laptop Studio", subtitle = "Model unavailable", onBack = onBack)
+            FixoraTopBar(title = "3D Laptop Studio", subtitle = "Model unavailable", onBack = onBack)
             GlassCard(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(20.dp)) {
                 Text("Select a laptop model once ARU Admin publishes models.", style = MaterialTheme.typography.bodySmall.copy(color = MistText), modifier = Modifier.padding(18.dp))
             }
@@ -98,11 +99,22 @@ fun LaptopModelDetailScreen(
         deckColor = Color(0xFF94A3B8),
         accentColor = ElectricBlue
     )
+    var useRealGlb by remember { mutableStateOf(true) }
+    var resetSignal by remember { mutableIntStateOf(0) }
+    val orbitPresets = remember {
+        listOf(
+            "Hero" to "-24deg 70deg auto",
+            "Front" to "0deg 74deg auto",
+            "Side" to "60deg 72deg auto",
+            "Back" to "152deg 74deg auto"
+        )
+    }
+    var orbitIdx by remember { mutableIntStateOf(0) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         FixoraTopBar(
             title = model.name,
-            subtitle = "${model.brandName} • Hardware Specs & Care",
+            subtitle = "${model.brandName} • Interactive 3D Studio",
             onBack = onBack
         )
 
@@ -123,10 +135,79 @@ fun LaptopModelDetailScreen(
                             .padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (useRealGlb) "Real 360° 3D Laptop" else "Interactive Color View",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = activeFinish.accentColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                // 3D Reset Pill
+                                Surface(
+                                    color = Color.White,
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.2.dp, ElectricBlue.copy(alpha = 0.45f)),
+                                    shadowElevation = 4.dp,
+                                    modifier = Modifier.tactileClickable(scaleDown = 0.93f) { resetSignal++ }
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .glossyShineSweep(durationMs = 2800, maxAlpha = 0.42f)
+                                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.Refresh, contentDescription = "Reset angle", tint = ElectricBlue, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(3.dp))
+                                        Text("Reset", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                                    }
+                                }
+                                // 3D Mode Switcher Pill
+                                Box(modifier = Modifier.padding(bottom = 2.dp)) {
+                                    Surface(
+                                        color = Color(0xFF3E1486),
+                                        shape = RoundedCornerShape(50),
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .graphicsLayer { translationY = 2.5.dp.toPx() }
+                                    ) {}
+                                    Surface(
+                                        color = Color.Transparent,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.85f)),
+                                        modifier = Modifier
+                                            .testTag("model_detail_3d_mode_toggle")
+                                            .tactileClickable(scaleDown = 0.93f, strongHaptic = true) { useRealGlb = !useRealGlb }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                                .glossyShineSweep(durationMs = 2200, maxAlpha = 0.52f)
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(13.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                if (useRealGlb) "Color 3D" else "Live GLB",
+                                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(228.dp)
+                                .height(268.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(
                                     Brush.radialGradient(
@@ -142,40 +223,80 @@ fun LaptopModelDetailScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (model.imageUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = model.imageUrl,
-                                    contentDescription = model.name,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(10.dp)
+                            if (useRealGlb) {
+                                GamingLaptopGlbViewer(
+                                    modifier = Modifier.fillMaxSize(),
+                                    height = 268.dp,
+                                    posterImageUrl = model.imageUrl,
+                                    autoRotate = true,
+                                    cameraOrbit = orbitPresets[orbitIdx].second,
+                                    resetSignal = resetSignal,
+                                    accentColor = activeFinish.accentColor
                                 )
                             } else {
-                                Image(
-                                    painter = painterResource(R.drawable.img_hero_glow_laptop_1797753896132),
-                                    contentDescription = model.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                InteractiveLaptop3D(
+                                    height = 268.dp,
+                                    lidColor = activeFinish.lidColor,
+                                    deckColor = activeFinish.deckColor,
+                                    accentColor = activeFinish.accentColor,
+                                    showBackSide = orbitIdx == 3,
+                                    resetTrigger = resetSignal
                                 )
                             }
-                            Surface(
-                                color = Color.White.copy(alpha = 0.92f),
-                                shape = RoundedCornerShape(50),
-                                shadowElevation = 4.dp,
-                                border = BorderStroke(1.dp, activeFinish.accentColor.copy(alpha = 0.35f)),
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(10.dp)
-                            ) {
-                                Text(
-                                    text = model.brandName,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = activeFinish.accentColor,
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        // 3D Shining Angle Preset Buttons
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            orbitPresets.forEachIndexed { idx, (label, _) ->
+                                val selected = orbitIdx == idx
+                                Box(modifier = Modifier.weight(1f).padding(bottom = 2.dp)) {
+                                    Surface(
+                                        color = if (selected) Color(0xFF43168F) else Color(0xFF9E92D6).copy(alpha = 0.40f),
+                                        shape = RoundedCornerShape(50),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(36.dp)
+                                            .graphicsLayer { translationY = 2.5.dp.toPx() }
+                                    ) {}
+                                    Surface(
+                                        color = if (selected) Color.Transparent else Color(0xF0FFFFFF),
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(
+                                            1.1.dp,
+                                            if (selected) Color.White.copy(alpha = 0.85f) else ElectricBlue.copy(alpha = 0.28f)
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(36.dp)
+                                            .tactileClickable(scaleDown = 0.94f) { orbitIdx = idx }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .then(
+                                                    if (selected) {
+                                                        Modifier
+                                                            .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                                            .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
+                                                    } else Modifier.glossyShineSweep(durationMs = 3400, maxAlpha = 0.30f)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    color = if (selected) PureWhiteInk else PremiumWhite,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
 

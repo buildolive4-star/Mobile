@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,14 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,10 +45,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.rounded.Build
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -75,13 +77,16 @@ import com.example.model.WhyChooseItem
 import kotlinx.coroutines.delay
 import com.example.ui.components.BrandTile3D
 import com.example.ui.components.FixoraSectionHeader
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
+import com.example.ui.components.glossyShineSweep
 import com.example.ui.components.tactileClickable
 import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
+import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
@@ -114,10 +119,21 @@ fun HomeScreen(
     onApplyOffer: (OfferItem) -> Unit,
     onOpenActiveTracking: (String) -> Unit,
     onOpenCustomProblem: () -> Unit = onOpenServices,
-    onOpenAllCategories: () -> Unit = onOpenServices
+    onOpenAllCategories: () -> Unit = onOpenServices,
+    on3DModelReady: () -> Unit = {}
 ) {
     var showLocationSheet by remember { mutableStateOf(false) }
     var showNotifSheet by remember { mutableStateOf(false) }
+    var homeOrbitIdx by remember { mutableIntStateOf(0) }
+    var reset3DSignal by remember { mutableIntStateOf(0) }
+    val homeOrbits = remember {
+        listOf(
+            "Hero" to "-26deg 72deg auto",
+            "Front" to "0deg 75deg auto",
+            "Side" to "62deg 72deg auto",
+            "Back" to "152deg 74deg auto"
+        )
+    }
 
     val filteredServices = remember(state.searchQuery, state.activeServices) {
         if (state.searchQuery.isBlank()) state.activeServices.take(4)
@@ -319,55 +335,272 @@ fun HomeScreen(
                         if (matched != null) onOpenBooking(matched.id) else onOpenAllCategories()
                     }
                 )
-                Surface(
-                    color = Color.Transparent,
-                    shape = RoundedCornerShape(18.dp),
-                    shadowElevation = 8.dp,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home_custom_problem_shortcut")
-                        .tactileClickable(scaleDown = 0.97f, strongHaptic = true, onClick = onOpenCustomProblem)
-                ) {
-                    Row(
+                // 3D Raised & Shining Custom Problem Shortcut CTA
+                Box(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                    Surface(
+                        color = Color(0xFF5B189A),
+                        shape = RoundedCornerShape(18.dp),
+                        shadowElevation = 11.dp,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { translationY = 4.dp.toPx() }
+                    ) {}
+                    Surface(
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(18.dp),
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(1.3.dp, Color.White.copy(alpha = 0.78f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
+                            .testTag("home_custom_problem_shortcut")
+                            .tactileClickable(scaleDown = 0.97f, strongHaptic = true, onClick = onOpenCustomProblem)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
+                                    )
+                                )
+                                .glossyShineSweep(durationMs = 2400, maxAlpha = 0.50f)
+                                .padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Image(
+                                    painter = painterResource(R.drawable.sticker_hardware_repair),
+                                    contentDescription = "Custom issue",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(42.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = "Custom Problem? Upload 1–4 photos",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                color = Color.White.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f))
+                            ) {
+                                Text(
+                                    text = "Open →",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Interactive 3D Laptop Studio (Live GLB Model — Demon removed, laptop 3D active)
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_3d_glb_showcase"),
+                shape = RoundedCornerShape(24.dp),
+                highlightAccent = PurpleAccent
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    color = PurpleAccent,
+                                    shape = RoundedCornerShape(50),
+                                    shadowElevation = 4.dp
+                                ) {
+                                    Text(
+                                        text = "ARU 3D STUDIO",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = PureWhiteInk,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 9.sp,
+                                            letterSpacing = 0.8.sp
+                                        ),
+                                        modifier = Modifier
+                                            .glossyShineSweep(durationMs = 2600, maxAlpha = 0.45f)
+                                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = "Interactive 3D Laptop Inspector",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             )
-                            .padding(horizontal = 14.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Image(
-                                painter = painterResource(R.drawable.sticker_hardware_repair),
-                                contentDescription = "Custom issue",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(42.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = "Custom Problem? Upload 1–4 photos",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
-                        Surface(
-                            color = Color.White.copy(alpha = 0.24f),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                text = "Open →",
-                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+
+                        // 3D Shining Scan Faults CTA Pill
+                        Box(modifier = Modifier.padding(bottom = 3.dp)) {
+                            Surface(
+                                color = Color(0xFF3E1486),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .graphicsLayer { translationY = 3.dp.toPx() }
+                            ) {}
+                            Surface(
+                                color = Color.Transparent,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.1.dp, Color.White.copy(alpha = 0.80f)),
+                                modifier = Modifier
+                                    .testTag("home_3d_scan_cta")
+                                    .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onOpenDiagnosis)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                        .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = PureWhiteInk,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Scan Faults",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = PureWhiteInk,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFFE0EEFF), Color(0xFFF3EBFF), Color(0xFFFAF8FF))
+                                )
                             )
+                            .border(1.2.dp, Color.White, RoundedCornerShape(18.dp))
+                    ) {
+                        GamingLaptopGlbViewer(
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 220.dp,
+                            cameraOrbit = homeOrbits[homeOrbitIdx].second,
+                            resetSignal = reset3DSignal,
+                            showHintBadge = true,
+                            accentColor = PurpleAccent,
+                            onLoaded = on3DModelReady
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Reset 3D Pill
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.2.dp, ElectricBlue.copy(alpha = 0.45f)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .height(36.dp)
+                                .tactileClickable(scaleDown = 0.93f) {
+                                    homeOrbitIdx = 0
+                                    reset3DSignal++
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .glossyShineSweep(durationMs = 2800, maxAlpha = 0.40f)
+                                    .padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Rounded.Refresh, contentDescription = "Reset 3D view", tint = ElectricBlue, modifier = Modifier.size(14.dp))
+                                Text(
+                                    text = "Reset",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                                )
+                            }
+                        }
+
+                        homeOrbits.forEachIndexed { idx, (label, _) ->
+                            val selected = homeOrbitIdx == idx
+                            Box(modifier = Modifier.weight(1f).padding(bottom = 2.dp)) {
+                                Surface(
+                                    color = if (selected) Color(0xFF43168F) else Color(0xFF9E92D6).copy(alpha = 0.42f),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(36.dp)
+                                        .graphicsLayer { translationY = 2.5.dp.toPx() }
+                                ) {}
+                                Surface(
+                                    color = if (selected) Color.Transparent else Color(0xF0FFFFFF),
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(
+                                        1.1.dp,
+                                        if (selected) Color.White.copy(alpha = 0.85f) else ElectricBlue.copy(alpha = 0.30f)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(36.dp)
+                                        .tactileClickable(scaleDown = 0.94f) { homeOrbitIdx = idx }
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .then(
+                                                if (selected) {
+                                                    Modifier
+                                                        .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                                        .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
+                                                } else Modifier.glossyShineSweep(durationMs = 3400, maxAlpha = 0.32f)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = if (selected) PureWhiteInk else PremiumWhite,
+                                                fontWeight = FontWeight.ExtraBold
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -647,36 +880,48 @@ private fun HomeHeroCarousel16x9(
                             )
                         )
                     }
-                    Surface(
-                        color = PureWhiteInk,
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .testTag("hero_book_repair_button")
-                            .tactileClickable(
-                                rippleColor = ElectricBlue.copy(alpha = 0.2f),
-                                scaleDown = 0.94f,
-                                strongHaptic = true,
-                                onClick = onBookClick
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Book Repair",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = Color(0xFF0F172A),
-                                    fontWeight = FontWeight.Bold
+                    Box(modifier = Modifier.padding(bottom = 3.dp)) {
+                        Surface(
+                            color = Color(0xFF93C5FD),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { translationY = 3.dp.toPx() }
+                        ) {}
+                        Surface(
+                            color = PureWhiteInk,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.2.dp, Color.White),
+                            modifier = Modifier
+                                .testTag("hero_book_repair_button")
+                                .tactileClickable(
+                                    rippleColor = ElectricBlue.copy(alpha = 0.2f),
+                                    scaleDown = 0.94f,
+                                    strongHaptic = true,
+                                    onClick = onBookClick
                                 )
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(15.dp)
-                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .glossyShineSweep(durationMs = 2400, maxAlpha = 0.50f)
+                                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Book Repair",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = Color(0xFF0F172A),
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0F172A),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -718,12 +963,37 @@ private fun HomeHeroCarousel16x9(
                         .clickable(onClick = onBookClick)
                 ) {
                     if (isGlb) {
-                        Image(
-                            painter = painterResource(R.drawable.img_aur_hero_banner_v2_1797757378033),
-                            contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                        GamingLaptopGlbViewer(
+                            modifier = Modifier.fillMaxSize(),
+                            height = 200.dp,
+                            glbUrl = banner.mediaUrl,
+                            interactive = true,
+                            autoRotate = true,
+                            showHintBadge = false
                         )
+                        Surface(
+                            color = Color.White.copy(alpha = 0.92f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.6f)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .glossyShineSweep(durationMs = 2600, maxAlpha = 0.45f)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(12.dp))
+                                Text(
+                                    text = "3D",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.ExtraBold)
+                                )
+                            }
+                        }
                     } else {
                         // Clean full-bleed 16:9 image banner — ZERO dark scrim or forced text overlay
                         AsyncImage(

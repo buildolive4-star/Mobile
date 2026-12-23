@@ -131,6 +131,7 @@ fun FixoraPrimaryButton(
                             listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
                         )
                     )
+                    .then(if (enabled) Modifier.glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f) else Modifier)
             ) {
                 // Glossy specular top highlight bar
                 Box(
@@ -225,9 +226,10 @@ fun FixoraGlassButton(
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.94f), Color.White.copy(alpha = 0.78f))
+                        listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.80f))
                     )
                 )
+                .glossyShineSweep(durationMs = 2800, maxAlpha = 0.45f)
                 .border(
                     width = 1.5.dp,
                     brush = Brush.verticalGradient(
@@ -309,6 +311,8 @@ fun FixoraTopBar(
                 modifier = Modifier
                     .size(48.dp)
                     .align(Alignment.TopCenter)
+                    .clip(CircleShape)
+                    .glossyShineSweep(durationMs = 3000, maxAlpha = 0.50f)
                     .testTag("top_bar_back_button")
             ) {
                 IconButton(onClick = onBack) {
@@ -488,12 +492,13 @@ fun FixoraSectionHeader(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = Color.Transparent,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)),
                             modifier = Modifier.height(36.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .glossyShineSweep(durationMs = 2400, maxAlpha = 0.52f)
                                     .padding(horizontal = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

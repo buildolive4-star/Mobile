@@ -267,9 +267,10 @@ fun FloatingBottomNav(
                                     )
                                 )
                             )
+                            .glossyShineSweep(durationMs = 2400, maxAlpha = 0.52f)
                             .border(
                                 width = 1.2.dp,
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = Color.White.copy(alpha = 0.76f),
                                 shape = RoundedCornerShape(24.dp)
                             )
                     )

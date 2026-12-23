@@ -45,21 +45,26 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.example.R
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import com.example.model.LaptopProblemKind
 import com.example.model.LaptopServiceKind
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlowingTagChip
+import com.example.ui.components.InteractiveLaptop3D
 import com.example.ui.components.ScanningLaserOverlay
+import com.example.ui.components.glossyShineSweep
+import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
 import com.example.ui.theme.PremiumWhite
+import com.example.ui.theme.PureWhiteInk
+import com.example.ui.theme.PurpleAccent
 import com.example.viewmodel.FixoraUiState
 
 @Composable
@@ -77,11 +82,27 @@ fun DiagnosisScreen(
         state.services.firstOrNull { it.kind == selectedInfo.linkedServiceKind }?.startingPrice
     }
     val problemRows = remember(state.problems) { state.problems.chunked(2) }
+    var showLiveGlb by remember { mutableStateOf(true) }
+
+    val targetOrbit = remember(state.selectedProblem) {
+        when (state.selectedProblem) {
+            LaptopProblemKind.BROKEN_SCREEN -> "-12deg 64deg auto"
+            LaptopProblemKind.KEYBOARD -> "18deg 44deg auto"
+            LaptopProblemKind.BATTERY -> "-155deg 74deg auto"
+            LaptopProblemKind.NOT_STARTING -> "66deg 72deg auto"
+            LaptopProblemKind.HEATING -> "155deg 68deg auto"
+            LaptopProblemKind.SLOW -> "-48deg 58deg auto"
+            LaptopProblemKind.BLUE_SCREEN -> "4deg 68deg auto"
+            LaptopProblemKind.WIFI -> "-64deg 66deg auto"
+            LaptopProblemKind.SOUND -> "52deg 76deg auto"
+            LaptopProblemKind.MOTHERBOARD -> "-145deg 52deg auto"
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         FixoraTopBar(
-            title = "Smart Laptop Diagnosis",
-            subtitle = "Tap any fault below to inspect the hardware zone",
+            title = "3D Laptop Diagnosis",
+            subtitle = "Drag 3D laptop & tap any fault below",
             onBack = onBack
         )
 
@@ -99,7 +120,7 @@ fun DiagnosisScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(210.dp)
+                            .height(236.dp)
                             .background(
                                 Brush.radialGradient(
                                     listOf(
@@ -111,14 +132,24 @@ fun DiagnosisScreen(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.sticker_ai_scanner),
-                            contentDescription = "ARU Smart AI Scanner",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .size(168.dp)
-                                .padding(8.dp)
-                        )
+                        if (showLiveGlb) {
+                            GamingLaptopGlbViewer(
+                                modifier = Modifier.fillMaxSize(),
+                                height = 236.dp,
+                                autoRotate = false,
+                                cameraOrbit = targetOrbit,
+                                accentColor = selectedInfo.accent,
+                                showHintBadge = true
+                            )
+                        } else {
+                            InteractiveLaptop3D(
+                                height = 236.dp,
+                                accentColor = selectedInfo.accent,
+                                showBackSide = state.selectedProblem == LaptopProblemKind.BATTERY ||
+                                    state.selectedProblem == LaptopProblemKind.MOTHERBOARD,
+                                highlightedProblem = state.selectedProblem
+                            )
+                        }
                         ScanningLaserOverlay(
                             modifier = Modifier.fillMaxSize(),
                             color = selectedInfo.accent,
@@ -134,13 +165,50 @@ fun DiagnosisScreen(
                                 .padding(12.dp)
                         ) {
                             Text(
-                                text = "Focus: ${state.selectedProblem.hotspotZone.replaceFirstChar { it.uppercase() }}",
+                                text = "Zone: ${state.selectedProblem.hotspotZone.replaceFirstChar { it.uppercase() }}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = selectedInfo.accent,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
+                        }
+
+                        // 3D Shining Mode Switcher (Live 360° <-> 3D Hotspots)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(12.dp)
+                        ) {
+                            Surface(
+                                color = Color(0xFF3E1486),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .graphicsLayer { translationY = 3.dp.toPx() }
+                            ) {}
+                            Surface(
+                                color = Color.Transparent,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.1.dp, Color.White.copy(alpha = 0.85f)),
+                                modifier = Modifier
+                                    .testTag("diagnosis_3d_mode_toggle")
+                                    .tactileClickable(scaleDown = 0.94f, strongHaptic = true) {
+                                        showLiveGlb = !showLiveGlb
+                                    }
+                            ) {
+                                Text(
+                                    text = if (showLiveGlb) "3D Hotspots" else "Live 360°",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    modifier = Modifier
+                                        .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                        .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -204,46 +272,69 @@ fun DiagnosisScreen(
             }
 
             items(problemRows) { pair ->
+                val density = LocalDensity.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     pair.forEach { info ->
                         val isSel = info.kind == state.selectedProblem
-                        Surface(
-                            color = if (isSel) info.accent.copy(alpha = 0.14f) else Color.White,
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(if (isSel) 1.6.dp else 1.dp, if (isSel) info.accent else GlassBorder),
-                            shadowElevation = if (isSel) 4.dp else 1.dp,
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp)
-                                .testTag("diag_problem_${info.kind.name.lowercase()}")
-                                .clickable { onSelectProblem(info.kind) }
+                                .height(58.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                            Surface(
+                                color = if (isSel) info.accent.copy(alpha = 0.45f) else Color(0xFF9487CF).copy(alpha = 0.34f),
+                                shape = RoundedCornerShape(16.dp),
+                                shadowElevation = if (isSel) 9.dp else 4.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
+                                    .align(Alignment.BottomCenter)
+                            ) {}
+                            Surface(
+                                color = if (isSel) info.accent.copy(alpha = 0.16f) else Color(0xF5FFFFFF),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(if (isSel) 1.6.dp else 1.1.dp, if (isSel) info.accent else Color.White),
+                                shadowElevation = 0.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
+                                    .align(Alignment.TopCenter)
+                                    .testTag("diag_problem_${info.kind.name.lowercase()}")
+                                    .tactileClickable(scaleDown = 0.96f) { onSelectProblem(info.kind) }
                             ) {
-                                Text(
-                                    text = info.kind.label,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = if (isSel) info.accent else PremiumWhite,
-                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.SemiBold
-                                    ),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                val itemPrice = state.services.firstOrNull { it.kind == info.linkedServiceKind }?.startingPrice
-                                Text(
-                                    text = itemPrice?.let { "₹$it" } ?: "Quote",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = if (isSel) info.accent else MistText,
-                                        fontWeight = FontWeight.Bold
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(
+                                            if (isSel) Modifier.glossyShineSweep(durationMs = 2400, maxAlpha = 0.48f)
+                                            else Modifier
+                                        )
+                                        .padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = info.kind.label,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            color = if (isSel) info.accent else PremiumWhite,
+                                            fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold
+                                        ),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                )
+                                    val itemPrice = state.services.firstOrNull { it.kind == info.linkedServiceKind }?.startingPrice
+                                    Text(
+                                        text = itemPrice?.let { "₹$it" } ?: "Quote",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = if (isSel) info.accent else MistText,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
+                                }
                             }
                         }
                     }

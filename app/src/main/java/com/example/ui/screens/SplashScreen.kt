@@ -65,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.glossyShineSweep
 import com.example.ui.components.tactileClickable
 
 /**
@@ -139,39 +140,56 @@ fun SplashScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 2. Top bar with Skip > pill (enabled only when 3D model is ready)
+            // 2. Top bar with 3D Glossy Skip > pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.94f),
-                    border = BorderStroke(1.5.dp, Color(0xFFD946EF)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("welcome_skip_button")
-                        .clickable(onClick = onFinished)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Box(modifier = Modifier.height(52.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF86198F).copy(alpha = 0.45f),
+                        shadowElevation = 8.dp,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .width(96.dp)
+                            .align(Alignment.BottomCenter)
+                    ) {}
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = 0.96f),
+                        border = BorderStroke(1.6.dp, Color(0xFFD946EF)),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .width(96.dp)
+                            .align(Alignment.TopCenter)
+                            .testTag("welcome_skip_button")
+                            .tactileClickable(scaleDown = 0.93f, strongHaptic = true, onClick = onFinished)
                     ) {
-                        Text(
-                            text = "Skip",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = Color(0xFF1E1B4B),
-                                fontWeight = FontWeight.ExtraBold
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .glossyShineSweep(durationMs = 2400, maxAlpha = 0.55f)
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "Skip",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = Color(0xFF1E1B4B),
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                             )
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = "Skip welcome",
-                            tint = Color(0xFF9333EA),
-                            modifier = Modifier.size(18.dp)
-                        )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = "Skip welcome",
+                                tint = Color(0xFF9333EA),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -340,12 +358,12 @@ fun SplashScreen(
                 )
             }
 
-            // 5. Glass Feature Highlights Pill Strip
+            // 5. Glass Feature Highlights Pill Strip with 3D Shine
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xB82E1065),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                shadowElevation = 6.dp,
+                color = Color(0xC22E1065),
+                border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.55f)),
+                shadowElevation = 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp, vertical = 6.dp)
@@ -353,6 +371,7 @@ fun SplashScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .glossyShineSweep(durationMs = 3200, maxAlpha = 0.35f)
                         .padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly
@@ -365,7 +384,7 @@ fun SplashScreen(
                 }
             }
 
-            // 6. 3D "Get Started" Sticker Button (activates ONLY once Home 3D model finishes loading)
+            // 6. 3D "Get Started" Sticker Button with moving shine sweep once 3D ready
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.88f)
@@ -374,6 +393,11 @@ fun SplashScreen(
                         scaleX = btnScale
                         scaleY = btnScale
                     }
+                    .clip(RoundedCornerShape(40.dp))
+                    .then(
+                        if (is3DReady) Modifier.glossyShineSweep(durationMs = 2000, maxAlpha = 0.52f)
+                        else Modifier
+                    )
                     .testTag("splash_enter_app_button")
                     .then(
                         if (is3DReady) {
