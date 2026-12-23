@@ -106,6 +106,7 @@ fun GamingLaptopGlbViewer(
             delay(12_000L)
             if (!isModelLoaded) {
                 hasGlbError = true
+                onLoaded?.invoke()
             }
         }
     }
@@ -320,6 +321,7 @@ fun GamingLaptopGlbViewer(
                                     post {
                                         isModelLoaded = false
                                         hasGlbError = true
+                                        onLoaded?.invoke()
                                     }
                                 }
                             },

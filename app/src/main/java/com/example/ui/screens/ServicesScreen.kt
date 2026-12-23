@@ -82,7 +82,6 @@ import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
 import com.example.viewmodel.FixoraUiState
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ServicesScreen(
     state: FixoraUiState,
@@ -90,12 +89,7 @@ fun ServicesScreen(
     onSelectCategory: (String) -> Unit,
     onOpenDiagnosis: () -> Unit,
     onBookService: (String) -> Unit,
-    onSubmitCustomProblem: (
-        selectedProblems: List<String>,
-        description: String,
-        photoUris: List<String>,
-        laptopName: String
-    ) -> Unit = { _, _, _, _ -> }
+    onOpenCustomProblem: () -> Unit = {}
 ) {
     val categories = remember(state.activeServices) {
         listOf("All", "Popular", "Recommended") + state.activeServices.map { it.category }.distinct()
@@ -172,11 +166,11 @@ fun ServicesScreen(
             }
         }
 
-        // PROMINENT CUSTOM PROBLEM CARD AT THE VERY TOP
+        // PROMINENT COLORFUL 3D CUSTOM PROBLEM BUTTON (opens dedicated CustomProblemScreen)
         item {
-            CustomProblemTopCard(
-                state = state,
-                onSubmitCustomProblem = onSubmitCustomProblem
+            CustomProblemCtaCard(
+                feeAmount = state.customProblemFee,
+                onClick = onOpenCustomProblem
             )
         }
 
@@ -360,251 +354,103 @@ fun ServicesScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CustomProblemTopCard(
-    state: FixoraUiState,
-    onSubmitCustomProblem: (List<String>, String, List<String>, String) -> Unit
+private fun CustomProblemCtaCard(
+    feeAmount: Int,
+    onClick: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(true) }
-    var laptopName by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    val selectedProblems = remember { mutableStateListOf<String>() }
-    val photoUris = remember { mutableStateListOf<String>() }
-
-    val problemChoices = remember(state.dynamicProblems) {
-        val base = if (state.dynamicProblems.isNotEmpty()) {
-            state.dynamicProblems.map { it.title }
-        } else {
-            state.problems.map { it.kind.label }
-        }
-        (base + "Custom").distinct()
-    }
-
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(4)
-    ) { uris ->
-        val merged = (photoUris + uris.map { it.toString() }).distinct().take(4)
-        photoUris.clear()
-        photoUris.addAll(merged)
-    }
-
-    GlassCard(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("services_custom_problem_card"),
-        shape = RoundedCornerShape(22.dp),
-        highlightAccent = ElectricBlue
+            .testTag("services_open_custom_problem_button")
+            .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
+        shadowElevation = 10.dp,
+        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.55f))
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFF7C3AED),
+                            ElectricBlue,
+                            Color(0xFFEC4899)
+                        )
+                    )
+                )
+                .padding(16.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(ElectricBlue.copy(alpha = 0.14f)),
+                            .size(50.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.22f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Build, contentDescription = "Custom problem", tint = ElectricBlue, modifier = Modifier.size(20.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.Build,
+                            contentDescription = "Custom Problem",
+                            tint = PureWhiteInk,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
                             text = "Custom Problem",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                color = PremiumWhite,
-                                fontWeight = FontWeight.Bold
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.ExtraBold
                             )
                         )
                         Text(
-                            text = "Upload 1–4 photos • Assessment ₹${state.customProblemFee}",
-                            style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                            text = "Upload 1–4 photos & describe issue",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color.White.copy(alpha = 0.92f)
+                            )
                         )
-                    }
-                }
-                Surface(
-                    color = ElectricBlue.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text(
-                        text = "₹${state.customProblemFee}",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = ElectricBlue,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-            }
-
-            if (expanded) {
-                Text(
-                    text = "Select Laptop Problem(s)",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = PremiumWhite,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    problemChoices.forEach { label ->
-                        val picked = label in selectedProblems
+                        Spacer(Modifier.height(4.dp))
                         Surface(
-                            color = if (picked) ElectricBlue else Color(0xFFF3F5FA),
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, if (picked) ElectricBlue else GlassBorder),
-                            modifier = Modifier
-                                .testTag("custom_problem_chip_$label")
-                                .clickable {
-                                    if (picked) selectedProblems.remove(label)
-                                    else selectedProblems.add(label)
-                                }
+                            color = Color.White.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(50)
                         ) {
                             Text(
-                                text = label,
+                                text = "Assessment ₹$feeAmount • Tap to Open",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = if (picked) PureWhiteInk else PremiumWhite,
-                                    fontWeight = FontWeight.SemiBold
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.Bold
                                 ),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                             )
                         }
                     }
                 }
-
-                OutlinedTextField(
-                    value = laptopName,
-                    onValueChange = { laptopName = it },
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("custom_problem_laptop_input"),
-                    placeholder = { Text("Laptop model (e.g., HP Pavilion 15)", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFFF7F8FC),
-                        unfocusedContainerColor = Color(0xFFF7F8FC),
-                        focusedBorderColor = ElectricBlue,
-                        unfocusedBorderColor = GlassBorder
-                    )
-                )
-
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("custom_problem_desc_input"),
-                    placeholder = { Text("Describe your exact issue...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                    minLines = 2,
-                    maxLines = 3,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFFF7F8FC),
-                        unfocusedContainerColor = Color(0xFFF7F8FC),
-                        focusedBorderColor = ElectricBlue,
-                        unfocusedBorderColor = GlassBorder
-                    )
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        color = PurpleAccent.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.35f)),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("custom_problem_add_photos_button")
-                            .clickable {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = "Add photos", tint = PurpleAccent, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Photos (${photoUris.size}/4)",
-                                style = MaterialTheme.typography.labelMedium.copy(color = PurpleAccent, fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
-
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        itemsIndexed(photoUris) { idx, uri ->
-                            Box(modifier = Modifier.size(48.dp)) {
-                                AsyncImage(
-                                    model = uri,
-                                    contentDescription = "Issue photo ${idx + 1}",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(10.dp))
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(20.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.68f))
-                                        .clickable { photoUris.remove(uri) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Remove photo", tint = Color.White, modifier = Modifier.size(12.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        val chosen = if (selectedProblems.isEmpty()) listOf("Custom") else selectedProblems.toList()
-                        onSubmitCustomProblem(chosen, description, photoUris.toList(), laptopName)
-                        laptopName = ""
-                        description = ""
-                        selectedProblems.clear()
-                        photoUris.clear()
-                    },
-                    enabled = !state.isSubmittingBooking && (description.isNotBlank() || selectedProblems.isNotEmpty() || photoUris.isNotEmpty()),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccess),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("custom_problem_submit_button")
-                ) {
-                    Text(
-                        text = if (state.isSubmittingBooking) "Uploading & Sending..." else "Submit Request • ₹${state.customProblemFee} (Razorpay Ready)",
-                        style = MaterialTheme.typography.labelLarge.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Open Custom Problem page",
+                        tint = PurpleAccent,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Text(
-                    text = "Razorpay online gateway integration is pending — request goes straight to ARU Admin for verification & confirmation.",
-                    style = MaterialTheme.typography.labelSmall.copy(color = MistText)
-                )
             }
         }
     }

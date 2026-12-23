@@ -76,13 +76,7 @@ fun ProfileScreen(
     onOpenTechnicians: () -> Unit,
     onSaveAddress: (String) -> Unit,
     onSaveProfileInfo: (name: String, phone: String, address: String) -> Unit = { _, _, addr -> onSaveAddress(addr) },
-    onSubmitExpertApp: (
-        phone: String,
-        specialty: String,
-        experienceYears: Int,
-        bio: String,
-        areaName: String
-    ) -> Unit = { _, _, _, _, _ -> },
+    onOpenExpertApplication: () -> Unit = {},
     onTogglePush: () -> Unit,
     onToggleEta: () -> Unit,
     onToggleWarrantySync: () -> Unit,
@@ -91,11 +85,6 @@ fun ProfileScreen(
     var nameInput by remember(state.userName) { mutableStateOf(state.userName) }
     var phoneInput by remember(state.userPhone) { mutableStateOf(state.userPhone) }
     var addressInput by remember(state.savedAddressText) { mutableStateOf(state.savedAddressText) }
-    var expertPhone by remember(state.userPhone) { mutableStateOf(state.userPhone) }
-    var expertSpecialty by remember { mutableStateOf("") }
-    var expertYears by remember { mutableStateOf("2") }
-    var expertBio by remember { mutableStateOf("") }
-    var expertArea by remember(state.selectedLocation) { mutableStateOf(state.selectedLocation) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
@@ -341,114 +330,110 @@ fun ProfileScreen(
             }
         }
 
-        // Apply as Expert (Admin approves -> appears in Support WebRTC calls)
+        // Apply as Expert CTA Button (opens dedicated ExpertApplicationScreen)
         item {
             val myApp = state.myExpertApp
-            GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = ElectricBlue) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_open_expert_button")
+                    .clickable(onClick = onOpenExpertApplication),
+                shape = RoundedCornerShape(22.dp),
+                color = Color.Transparent,
+                shadowElevation = 8.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(ElectricBlue, PurpleAccent, Color(0xFF06B6D4))
+                            )
+                        )
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Engineering, contentDescription = null, tint = ElectricBlue)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Apply as Expert", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                        }
-                        if (myApp != null) {
-                            val badgeColor = when (myApp.status.uppercase()) {
-                                "APPROVED" -> EmeraldSuccess
-                                "REJECTED" -> Color(0xFFDC2626)
-                                "PAUSED" -> VibrantOrange
-                                else -> ElectricBlue
-                            }
-                            Surface(color = badgeColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
-                                Text(
-                                    myApp.status,
-                                    style = MaterialTheme.typography.labelSmall.copy(color = badgeColor, fontWeight = FontWeight.Bold),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                    if (myApp != null) {
-                        Text(
-                            text = when (myApp.status.uppercase()) {
-                                "APPROVED" -> "You are APPROVED! Users can call you via WebRTC from Support -> Call Expert."
-                                "REJECTED" -> "Your previous application was rejected. You may submit an updated application."
-                                "PAUSED" -> "Your expert profile is currently paused by ARU Admin."
-                                else -> "Your application is pending ARU Admin approval."
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
-                        )
-                    } else {
-                        Text(
-                            "Join ARU as a verified laptop technician to receive in-app WebRTC support calls.",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
-                        )
-                    }
-                    if (myApp == null || myApp.status.equals("REJECTED", ignoreCase = true)) {
-                        OutlinedTextField(
-                            value = expertPhone,
-                            onValueChange = { expertPhone = it },
-                            modifier = Modifier.fillMaxWidth().testTag("expert_phone_input"),
-                            label = { Text("Phone") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        OutlinedTextField(
-                            value = expertSpecialty,
-                            onValueChange = { expertSpecialty = it },
-                            modifier = Modifier.fillMaxWidth().testTag("expert_specialty_input"),
-                            label = { Text("Specialty (e.g., Motherboard, MacBook)") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = expertYears,
-                                onValueChange = { expertYears = it.filter { ch -> ch.isDigit() } },
-                                modifier = Modifier.weight(0.4f),
-                                label = { Text("Yrs Exp") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            OutlinedTextField(
-                                value = expertArea,
-                                onValueChange = { expertArea = it },
-                                modifier = Modifier.weight(0.6f),
-                                label = { Text("Service Area") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                        }
-                        OutlinedTextField(
-                            value = expertBio,
-                            onValueChange = { expertBio = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Short Bio") },
-                            minLines = 2,
-                            maxLines = 3,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Button(
-                            onClick = {
-                                onSubmitExpertApp(
-                                    expertPhone,
-                                    expertSpecialty,
-                                    expertYears.toIntOrNull() ?: 1,
-                                    expertBio,
-                                    expertArea
-                                )
-                            },
-                            enabled = expertPhone.isNotBlank() && expertSpecialty.isNotBlank(),
-                            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("expert_apply_submit_button")
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("Submit Expert Application", color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                            Icon(
+                                imageVector = Icons.Rounded.Engineering,
+                                contentDescription = "Apply as Expert",
+                                tint = PureWhiteInk,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (myApp == null) "Apply as Expert" else "Expert Profile",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                )
+                                if (myApp != null) {
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(50)
+                                    ) {
+                                        val statusColor = when (myApp.status.uppercase()) {
+                                            "APPROVED" -> EmeraldSuccess
+                                            "REJECTED" -> Color(0xFFDC2626)
+                                            "PAUSED" -> VibrantOrange
+                                            else -> ElectricBlue
+                                        }
+                                        Text(
+                                            text = myApp.status,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = statusColor,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = when (myApp?.status?.uppercase()) {
+                                    "APPROVED" -> "Live for WebRTC support calls • Tap to view"
+                                    "PENDING" -> "Pending ARU Admin approval • Tap to view"
+                                    "PAUSED" -> "Paused by Admin • Tap for details"
+                                    "REJECTED" -> "Tap to update & reapply"
+                                    else -> "Join ARU technicians & take live support calls"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White.copy(alpha = 0.90f)
+                                )
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.24f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "Open Expert Application",
+                            tint = PureWhiteInk,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }

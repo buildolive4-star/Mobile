@@ -114,11 +114,12 @@ fun HomeScreen(
     onOpenOffers: () -> Unit,
     onOpenProfile: () -> Unit,
     onApplyOffer: (OfferItem) -> Unit,
-    onOpenActiveTracking: (String) -> Unit
+    onOpenActiveTracking: (String) -> Unit,
+    onOpenCustomProblem: () -> Unit = onOpenServices,
+    on3DModelReady: () -> Unit = {}
 ) {
     var showLocationSheet by remember { mutableStateOf(false) }
     var showNotifSheet by remember { mutableStateOf(false) }
-    var live3DEnabled by remember { mutableStateOf(false) }
     var homeOrbitIdx by remember { mutableIntStateOf(0) }
     var reset3DSignal by remember { mutableIntStateOf(0) }
 
@@ -339,48 +340,71 @@ fun HomeScreen(
                     )
                 }
                 Surface(
-                    color = ElectricBlue.copy(alpha = 0.08f),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
+                    color = Color.Transparent,
+                    shape = RoundedCornerShape(18.dp),
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_custom_problem_shortcut")
-                        .tactileClickable(scaleDown = 0.97f, onClick = onOpenServices)
+                        .tactileClickable(scaleDown = 0.97f, strongHaptic = true, onClick = onOpenCustomProblem)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
+                                )
+                            )
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Build, contentDescription = "Custom issue", tint = ElectricBlue, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Build, contentDescription = "Custom issue", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
                             Text(
                                 text = "Custom Problem? Upload 1–4 photos",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    color = PremiumWhite,
-                                    fontWeight = FontWeight.SemiBold
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Text(
-                            text = "Open →",
-                            style = MaterialTheme.typography.labelMedium.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
-                        )
+                        Surface(
+                            color = Color.White.copy(alpha = 0.24f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "Open →",
+                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 6. Clean Interactive 3D Studio Card (instant native art, live GLB mounts ONLY on tap = 120fps scroll!)
+        // 6. Direct Live 3D Studio Card (GLB loads automatically with NO launch button)
         item {
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_3d_glb_showcase"),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(24.dp),
+                highlightAccent = PurpleAccent
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                     Row(
@@ -391,35 +415,43 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(PurpleAccent.copy(alpha = 0.12f)),
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        Brush.linearGradient(listOf(PurpleAccent, ElectricBlue, Color(0xFFEC4899)))
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = PurpleAccent, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(20.dp))
                             }
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
                                     text = "ARU 3D Studio",
-                                    style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold)
+                                    style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
                                 )
                                 Text(
-                                    text = if (live3DEnabled) "Drag to spin 360° model" else "Interactive 3D gaming laptop",
+                                    text = "Drag or pinch to spin live 360°",
                                     style = MaterialTheme.typography.labelSmall.copy(color = MistText)
                                 )
                             }
                         }
                         Surface(
-                            color = ElectricBlue.copy(alpha = 0.10f),
+                            color = Color.Transparent,
                             shape = RoundedCornerShape(50),
+                            shadowElevation = 4.dp,
                             modifier = Modifier.tactileClickable(scaleDown = 0.93f, onClick = onOpenDiagnosis)
                         ) {
-                            Text(
-                                text = "Scan Faults",
-                                style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold),
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "Scan Faults",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                                )
+                            }
                         }
                     }
 
@@ -428,109 +460,85 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(210.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .height(220.dp)
+                            .clip(RoundedCornerShape(18.dp))
                             .background(
                                 Brush.radialGradient(
-                                    listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
+                                    listOf(Color(0xFFDCEBFF), Color(0xFFF2E6FF), Color(0xFFFFEEF6))
                                 )
+                            )
+                            .border(
+                                1.dp,
+                                Brush.linearGradient(
+                                    listOf(ElectricBlue.copy(alpha = 0.25f), PurpleAccent.copy(alpha = 0.22f), Color(0xFFEC4899).copy(alpha = 0.18f))
+                                ),
+                                RoundedCornerShape(18.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (live3DEnabled) {
-                            GamingLaptopGlbViewer(
-                                height = 210.dp,
-                                autoRotate = homeOrbitIdx == 0,
-                                interactive = true,
-                                cameraOrbit = homeOrbits[homeOrbitIdx].second,
-                                rotationSpeed = "20deg",
-                                resetSignal = reset3DSignal,
-                                accentColor = ElectricBlue
-                            )
-                            Surface(
-                                color = Color.White.copy(alpha = 0.94f),
-                                shape = RoundedCornerShape(50),
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(10.dp)
-                                    .tactileClickable(scaleDown = 0.92f) {
-                                        homeOrbitIdx = 0
-                                        reset3DSignal++
-                                    }
-                            ) {
-                                Text(
-                                    text = "Reset",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        } else {
-                            InteractiveLaptop3D(
-                                height = 210.dp,
-                                accentColor = ElectricBlue,
-                                interactive = true,
-                                resetTrigger = reset3DSignal
-                            )
-                            Surface(
-                                color = Color.White.copy(alpha = 0.96f),
-                                shape = RoundedCornerShape(50),
-                                shadowElevation = 4.dp,
-                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 10.dp)
-                                    .tactileClickable(
-                                        scaleDown = 0.93f,
-                                        strongHaptic = true,
-                                        onClick = { live3DEnabled = true }
-                                    )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = "Launch Live 360° GLB",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            color = ElectricBlue,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    )
+                        GamingLaptopGlbViewer(
+                            height = 220.dp,
+                            autoRotate = homeOrbitIdx == 0,
+                            interactive = true,
+                            cameraOrbit = homeOrbits[homeOrbitIdx].second,
+                            rotationSpeed = "20deg",
+                            resetSignal = reset3DSignal,
+                            accentColor = PurpleAccent,
+                            onLoaded = on3DModelReady
+                        )
+                        Surface(
+                            color = Color.White.copy(alpha = 0.94f),
+                            shape = RoundedCornerShape(50),
+                            shadowElevation = 4.dp,
+                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.25f)),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                                .tactileClickable(scaleDown = 0.92f) {
+                                    homeOrbitIdx = 0
+                                    reset3DSignal++
                                 }
-                            }
+                        ) {
+                            Text(
+                                text = "Reset",
+                                style = MaterialTheme.typography.labelSmall.copy(color = PurpleAccent, fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
                         }
                     }
 
-                    if (live3DEnabled) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            homeOrbits.forEachIndexed { idx, (label, _) ->
-                                val isSel = idx == homeOrbitIdx
-                                Surface(
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        homeOrbits.forEachIndexed { idx, (label, _) ->
+                            val isSel = idx == homeOrbitIdx
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tactileClickable(scaleDown = 0.93f, onClick = { homeOrbitIdx = idx }),
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSel) Color.Transparent else Color(0xFFF3F1FC),
+                                shadowElevation = if (isSel) 4.dp else 0.dp
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .tactileClickable(scaleDown = 0.93f, onClick = { homeOrbitIdx = idx }),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSel) ElectricBlue else Color(0xFFF3F5FA)
-                                ) {
-                                    Box(
-                                        modifier = Modifier.padding(vertical = 8.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (isSel) PureWhiteInk else PremiumWhite,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
+                                        .then(
+                                            if (isSel) Modifier.background(
+                                                Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent))
+                                            ) else Modifier
                                         )
-                                    }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = if (isSel) PureWhiteInk else PremiumWhite,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
                                 }
                             }
                         }

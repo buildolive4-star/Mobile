@@ -1,5 +1,6 @@
 package com.example.admin.ui
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -102,14 +103,13 @@ fun ImgBbImagePickerField(
     var uploading by remember { mutableStateOf(false) }
     var uploadError by remember { mutableStateOf<String?>(null) }
 
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    fun handlePickedUri(uri: Uri?) {
+        if (uri == null) return
+        val preBytes = ImgBbUploader.readUriBytesSafely(context, uri)
         uploadError = null
         uploading = true
         scope.launch {
-            val res = ImgBbUploader.uploadImage(context, uri)
+            val res = ImgBbUploader.uploadImage(context, uri, preBytes)
             uploading = false
             res.onSuccess { url ->
                 onImageUploaded(url)
@@ -119,11 +119,19 @@ fun ImgBbImagePickerField(
         }
     }
 
+    val picker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri -> handlePickedUri(uri) }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri -> handlePickedUri(uri) }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             if (imageUrl.isNotBlank()) {
@@ -155,19 +163,36 @@ fun ImgBbImagePickerField(
                 } else {
                     Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (imageUrl.isBlank()) "Upload Photo" else "Change Photo")
+                    Text(if (imageUrl.isBlank()) "Upload Photo" else "Change", maxLines = 1)
                 }
             }
-            if (imageUrl.isNotBlank() && !uploading) {
-                IconButton(onClick = { onImageUploaded("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Remove photo", tint = CoralAlert)
-                }
+            OutlinedButton(
+                onClick = {
+                    if (!uploading) {
+                        filePicker.launch("image/*")
+                    }
+                },
+                enabled = !uploading,
+                modifier = Modifier.height(48.dp)
+            ) {
+                Text("File", maxLines = 1)
             }
         }
         if (uploadError != null) {
             Text(uploadError!!, style = MaterialTheme.typography.labelSmall.copy(color = CoralAlert))
         } else if (imageUrl.isNotBlank()) {
-            Text("Uploaded to ImgBB ✓", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Uploaded to ImgBB ✓", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess))
+                if (!uploading) {
+                    IconButton(onClick = { onImageUploaded("") }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Remove photo", tint = CoralAlert)
+                    }
+                }
+            }
         }
     }
 }

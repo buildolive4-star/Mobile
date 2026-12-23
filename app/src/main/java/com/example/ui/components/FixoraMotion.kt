@@ -45,8 +45,8 @@ import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.PurpleAccent
 
 /**
- * Clean, airy studio background — zero visual noise, zero continuous CPU redraws.
- * Crisp white-to-lavender base with one whisper-soft top ambient glow.
+ * Vibrant, glossy 3D studio background — crisp luminous base with soft multi-color ambient glows
+ * (electric blue, royal purple, and warm sunset pink/gold) without continuous CPU redraws.
  */
 @Composable
 fun FixoraAmbientCanvas(
@@ -61,22 +61,39 @@ fun FixoraAmbientCanvas(
                 Brush.verticalGradient(
                     colors = listOf(
                         Color(0xFFFFFFFF),
-                        Color(0xFFF7F8FC),
-                        Color(0xFFF3F4FA)
+                        Color(0xFFF6F4FF),
+                        Color(0xFFF0F4FF),
+                        Color(0xFFFFF5FA)
                     )
                 )
             )
             .drawWithCache {
-                val a = (glowIntensity * 0.09f).coerceIn(0f, 0.14f)
-                val glowCenter = Offset(size.width * 0.85f, size.height * 0.06f)
-                val glowRadius = size.width * 0.9f
-                val glowBrush = Brush.radialGradient(
-                    colors = listOf(ElectricBlue.copy(alpha = a), PurpleAccent.copy(alpha = a * 0.45f), Color.Transparent),
-                    center = glowCenter,
-                    radius = glowRadius
+                val a = (glowIntensity * 0.14f).coerceIn(0f, 0.22f)
+                val blueCenter = Offset(size.width * 0.88f, size.height * 0.05f)
+                val blueRadius = size.width * 0.92f
+                val blueBrush = Brush.radialGradient(
+                    colors = listOf(ElectricBlue.copy(alpha = a), PurpleAccent.copy(alpha = a * 0.55f), Color.Transparent),
+                    center = blueCenter,
+                    radius = blueRadius
+                )
+                val pinkCenter = Offset(size.width * 0.10f, size.height * 0.34f)
+                val pinkRadius = size.width * 0.72f
+                val pinkBrush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFEC4899).copy(alpha = a * 0.65f), Color(0xFFF97316).copy(alpha = a * 0.25f), Color.Transparent),
+                    center = pinkCenter,
+                    radius = pinkRadius
+                )
+                val cyanCenter = Offset(size.width * 0.82f, size.height * 0.78f)
+                val cyanRadius = size.width * 0.76f
+                val cyanBrush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF06B6D4).copy(alpha = a * 0.55f), PurpleAccent.copy(alpha = a * 0.28f), Color.Transparent),
+                    center = cyanCenter,
+                    radius = cyanRadius
                 )
                 onDrawBehind {
-                    drawCircle(brush = glowBrush, radius = glowRadius, center = glowCenter)
+                    drawCircle(brush = blueBrush, radius = blueRadius, center = blueCenter)
+                    drawCircle(brush = pinkBrush, radius = pinkRadius, center = pinkCenter)
+                    drawCircle(brush = cyanBrush, radius = cyanRadius, center = cyanCenter)
                 }
             }
     )
@@ -118,14 +135,13 @@ fun Modifier.tactileClickable(
 }
 
 /**
- * Clean, single-layer Apple/Urban-Company style elevated card.
- * Zero nested shadow boxes, zero heavy bevel lips, locked 120fps scrolling.
+ * Glossy 3D elevated studio card with crisp highlight rim and smooth spring press feedback.
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(20.dp),
-    borderColor: Color = Color(0xFFE8EAF2),
+    borderColor: Color = Color(0xFFE3E4F6),
     borderWidth: Dp = 1.dp,
     highlightAccent: Color? = null,
     bevelDepthDp: Dp = 0.dp,
@@ -137,8 +153,8 @@ fun GlassCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 550f),
+        targetValue = if (onClick != null && pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.66f, stiffness = 550f),
         label = "card_press"
     )
 
@@ -150,7 +166,7 @@ fun GlassCard(
             }
             .clickable(
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.12f)),
+                indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.14f)),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
@@ -161,11 +177,23 @@ fun GlassCard(
     Surface(
         modifier = modifier.then(clickMod),
         shape = shape,
-        color = Color.White,
-        shadowElevation = if (onClick != null && pressed) 1.dp else 2.dp,
+        color = Color(0xFAFFFFFF),
+        shadowElevation = if (onClick != null && pressed) 2.dp else 6.dp,
         border = BorderStroke(
-            width = borderWidth,
-            color = if (highlightAccent != null) highlightAccent.copy(alpha = 0.18f) else borderColor
+            width = if (highlightAccent != null) 1.2.dp else borderWidth,
+            brush = if (highlightAccent != null) {
+                Brush.linearGradient(
+                    listOf(
+                        highlightAccent.copy(alpha = 0.42f),
+                        Color(0xFFFFFFFF),
+                        PurpleAccent.copy(alpha = 0.22f)
+                    )
+                )
+            } else {
+                Brush.linearGradient(
+                    listOf(Color.White, borderColor, Color(0xFFDCDCF2))
+                )
+            }
         )
     ) {
         Box(content = content)

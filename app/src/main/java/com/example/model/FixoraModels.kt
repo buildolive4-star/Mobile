@@ -46,6 +46,8 @@ sealed interface FixoraDestination {
     data class Technicians(val selectedTechId: String? = null) : FixoraDestination
     data class LiveTracking(val bookingId: String) : FixoraDestination
     data object Support : FixoraDestination
+    data object CustomProblem : FixoraDestination
+    data object ExpertApplication : FixoraDestination
 }
 
 enum class LaptopServiceKind {

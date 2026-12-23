@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -55,10 +56,13 @@ import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
+import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.WebRtcCallDialog
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
+import com.example.ui.screens.CustomProblemScreen
 import com.example.ui.screens.DiagnosisScreen
+import com.example.ui.screens.ExpertApplicationScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LaptopBrandsScreen
 import com.example.ui.screens.LaptopModelDetailScreen
@@ -101,36 +105,63 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AruRootHost() {
     var showSplash by remember { mutableStateOf(true) }
+    var is3DReady by remember { mutableStateOf(false) }
     val authUser by remember { firebaseAuthUserFlow() }
         .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
 
     Box(modifier = Modifier.fillMaxSize()) {
         FixoraAmbientCanvas(
-            glowIntensity = if (showSplash) 1.15f else 0.78f,
+            glowIntensity = if (showSplash) 1.15f else 0.92f,
             showParticles = showSplash
         )
 
+        // Keep app mounted behind Welcome Splash so the Home 3D model preloads immediately
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            if (showSplash) {
-                SplashScreen(onFinished = { showSplash = false })
-            } else if (authUser == null) {
-                AruGoogleAuthScreen()
+            if (authUser == null) {
+                if (showSplash) {
+                    // Warm up WebGL & cache the GLB behind the Welcome screen even before sign-in
+                    GamingLaptopGlbViewer(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(0.01f),
+                        height = 220.dp,
+                        interactive = false,
+                        showHintBadge = false,
+                        onLoaded = { is3DReady = true }
+                    )
+                } else {
+                    AruGoogleAuthScreen()
+                }
             } else {
                 val signedInUser = authUser!!
                 key(signedInUser.uid) {
-                    FixoraApp(user = signedInUser)
+                    FixoraApp(
+                        user = signedInUser,
+                        onHome3DLoaded = { is3DReady = true }
+                    )
                 }
             }
+        }
+
+        // Edge-to-edge full-screen Welcome UI on top until Get Started (unlocked by is3DReady)
+        if (showSplash) {
+            SplashScreen(
+                is3DReady = is3DReady,
+                onFinished = { showSplash = false }
+            )
         }
     }
 }
 
 @Composable
-fun FixoraApp(user: FirebaseUser) {
+fun FixoraApp(
+    user: FirebaseUser,
+    onHome3DLoaded: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val db = remember(user.uid) {
@@ -184,7 +215,7 @@ fun FixoraApp(user: FirebaseUser) {
         ) { dest ->
             when (dest) {
                 FixoraDestination.Splash -> {
-                    SplashScreen(onFinished = vm::finishSplash)
+                    SplashScreen(is3DReady = true, onFinished = vm::finishSplash)
                 }
 
                 is FixoraDestination.MainShell -> {
@@ -208,7 +239,9 @@ fun FixoraApp(user: FirebaseUser) {
                                 vm.applyCoupon(off.code)
                                 vm.openBooking()
                             },
-                            onOpenActiveTracking = vm::openLiveTracking
+                            onOpenActiveTracking = vm::openLiveTracking,
+                            onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) },
+                            on3DModelReady = onHome3DLoaded
                         )
 
                         FixoraTab.SERVICES -> ServicesScreen(
@@ -217,7 +250,7 @@ fun FixoraApp(user: FirebaseUser) {
                             onSelectCategory = vm::setServiceCategory,
                             onOpenDiagnosis = { vm.openDiagnosis() },
                             onBookService = { srvId -> vm.openBooking(serviceId = srvId) },
-                            onSubmitCustomProblem = vm::submitCustomProblemBooking
+                            onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) }
                         )
 
                         FixoraTab.BOOKINGS -> BookingsScreen(
@@ -245,7 +278,7 @@ fun FixoraApp(user: FirebaseUser) {
                             onOpenTechnicians = { vm.openTechnicians() },
                             onSaveAddress = vm::saveUserAddress,
                             onSaveProfileInfo = vm::updateProfileInfo,
-                            onSubmitExpertApp = vm::submitExpertApplication,
+                            onOpenExpertApplication = { vm.navigateTo(FixoraDestination.ExpertApplication) },
                             onTogglePush = vm::togglePushNotifications,
                             onToggleEta = vm::toggleLiveEtaAlerts,
                             onToggleWarrantySync = vm::toggleAutoWarrantySync,
@@ -344,6 +377,23 @@ fun FixoraApp(user: FirebaseUser) {
                         onStartExpertCall = vm::startExpertCall,
                         onSubmitComplaint = vm::submitComplaint,
                         onShowMessage = vm::showMessage
+                    )
+
+                    FixoraDestination.CustomProblem -> CustomProblemScreen(
+                        state = state,
+                        onBack = vm::navigateBack,
+                        onSubmitCustomProblem = { problems, desc, uris, laptop ->
+                            vm.submitCustomProblemBooking(problems, desc, uris, laptop)
+                            vm.navigateBack()
+                        }
+                    )
+
+                    FixoraDestination.ExpertApplication -> ExpertApplicationScreen(
+                        state = state,
+                        onBack = vm::navigateBack,
+                        onSubmitExpertApp = { phone, spec, yrs, bio, area ->
+                            vm.submitExpertApplication(phone, spec, yrs, bio, area)
+                        }
                     )
                 }
             }

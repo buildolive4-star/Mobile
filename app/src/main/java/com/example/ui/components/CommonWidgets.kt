@@ -98,13 +98,18 @@ fun FixoraPrimaryButton(
                     onClick()
                 }
             ),
-        shape = RoundedCornerShape(16.dp),
-        color = ElectricBlue,
-        shadowElevation = if (enabled && !pressed) 4.dp else 1.dp
+        shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+        shadowElevation = if (enabled && !pressed) 10.dp else 3.dp
     ) {
         Box(
             modifier = Modifier
-                .background(Brush.horizontalGradient(listOf(ElectricBlue, Color(0xFF3B82F6))))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
+                    )
+                )
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {

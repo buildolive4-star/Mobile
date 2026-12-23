@@ -106,11 +106,20 @@ fun FloatingBottomNav(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
-            shape = RoundedCornerShape(28.dp),
+                .height(66.dp),
+            shape = RoundedCornerShape(30.dp),
             color = Color(0xFCFFFFFF),
-            shadowElevation = 10.dp,
-            border = BorderStroke(1.dp, Color(0xFFE6E9F2))
+            shadowElevation = 16.dp,
+            border = BorderStroke(
+                1.2.dp,
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(
+                        ElectricBlue.copy(alpha = 0.28f),
+                        Color(0xFF9333EA).copy(alpha = 0.26f),
+                        Color(0xFFEC4899).copy(alpha = 0.24f)
+                    )
+                )
+            )
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -120,19 +129,32 @@ fun FloatingBottomNav(
                 val tabWidth = maxWidth / navItems.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = tabWidth * selectedIndex,
-                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 460f),
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
                     label = "nav_slide_x"
                 )
 
-                // Calm sliding active pill
+                // Vibrant 3D gradient active pill
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
                         .padding(horizontal = 3.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(ElectricBlue.copy(alpha = 0.11f))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(
+                                    ElectricBlue.copy(alpha = 0.16f),
+                                    Color(0xFF9333EA).copy(alpha = 0.16f),
+                                    Color(0xFFEC4899).copy(alpha = 0.12f)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = ElectricBlue.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(22.dp)
+                        )
                 )
 
                 Row(
