@@ -334,11 +334,29 @@ private fun ExtendedStorefrontCard(config: AdminStorefrontConfig, onSave: (Admin
             )
             Text("WhatsApp Numbers (Users pick whom to message)", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
             waEntries.forEachIndexed { idx, (lbl, num) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = lbl, onValueChange = { waEntries[idx] = it to num }, label = { Text("Label") }, singleLine = true, modifier = Modifier.weight(0.45f))
-                    OutlinedTextField(value = num, onValueChange = { waEntries[idx] = lbl to it.filter(Char::isDigit) }, label = { Text("91...") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.weight(0.55f))
-                    IconButton(onClick = { if (waEntries.size > 1) waEntries.removeAt(idx) else waEntries[0] = "Support" to "" }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Remove WhatsApp", tint = CoralAlert)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    OutlinedTextField(
+                        value = lbl,
+                        onValueChange = { waEntries[idx] = it to num },
+                        label = { Text("WhatsApp Label (e.g. Main Support)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = num,
+                            onValueChange = { waEntries[idx] = lbl to it.filter(Char::isDigit) },
+                            label = { Text("Number with 91...") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { if (waEntries.size > 1) waEntries.removeAt(idx) else waEntries[0] = "Support" to "" }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "Remove WhatsApp", tint = CoralAlert)
+                        }
                     }
                 }
             }

@@ -314,71 +314,70 @@ fun AdminHomeScreen(
                     )
                 }
             }
-        }
 
-        Surface(
-            color = PureWhite.copy(alpha = 0.97f),
-            shape = RoundedCornerShape(28.dp),
-            shadowElevation = 10.dp,
-            border = BorderStroke(1.dp, Color(0xFFE6E9F2)),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            Surface(
+                color = PureWhite.copy(alpha = 0.98f),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                shadowElevation = 10.dp,
+                border = BorderStroke(1.dp, Color(0xFFE6E9F2)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                val visibleTabs = remember(state.adminRole, state.myPermissions) {
-                    AdminTab.entries.filter { t ->
-                        when (t) {
-                            AdminTab.DASHBOARD, AdminTab.TEAM -> true
-                            AdminTab.ORDERS -> state.can { it.canOrders }
-                            AdminTab.MAP -> state.can { it.canMap }
-                            AdminTab.CATALOG -> state.can { it.canCatalog || it.canHome || it.canSupport || it.canExperts }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    val visibleTabs = remember(state.adminRole, state.myPermissions) {
+                        AdminTab.entries.filter { t ->
+                            when (t) {
+                                AdminTab.DASHBOARD, AdminTab.TEAM -> true
+                                AdminTab.ORDERS -> state.can { it.canOrders }
+                                AdminTab.MAP -> state.can { it.canMap }
+                                AdminTab.CATALOG -> state.can { it.canCatalog || it.canHome || it.canSupport || it.canExperts }
+                            }
                         }
                     }
-                }
-                visibleTabs.forEach { tab ->
-                    val selected = tab == state.tab
-                    val icon = when (tab) {
-                        AdminTab.DASHBOARD -> Icons.Rounded.Dashboard
-                        AdminTab.ORDERS -> Icons.AutoMirrored.Rounded.ReceiptLong
-                        AdminTab.MAP -> Icons.Rounded.Map
-                        AdminTab.CATALOG -> Icons.Rounded.Storefront
-                        AdminTab.TEAM -> Icons.Rounded.Groups
-                    }
-                    val badge = if (tab == AdminTab.ORDERS) state.pendingCount + state.unreadOrders else 0
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (selected) Color(0xFFEEF2FF) else Color.Transparent)
-                            .clickable { onSelectTab(tab) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box {
-                                Icon(icon, contentDescription = tab.label, tint = if (selected) ElectricBlue else SlateMuted, modifier = Modifier.size(21.dp))
-                                if (badge > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .offset(x = 6.dp, y = (-3).dp)
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(CoralAlert),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(badge.coerceAtMost(9).toString(), style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                    visibleTabs.forEach { tab ->
+                        val selected = tab == state.tab
+                        val icon = when (tab) {
+                            AdminTab.DASHBOARD -> Icons.Rounded.Dashboard
+                            AdminTab.ORDERS -> Icons.AutoMirrored.Rounded.ReceiptLong
+                            AdminTab.MAP -> Icons.Rounded.Map
+                            AdminTab.CATALOG -> Icons.Rounded.Storefront
+                            AdminTab.TEAM -> Icons.Rounded.Groups
+                        }
+                        val badge = if (tab == AdminTab.ORDERS) state.pendingCount + state.unreadOrders else 0
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(if (selected) Color(0xFFEEF2FF) else Color.Transparent)
+                                .clickable { onSelectTab(tab) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box {
+                                    Icon(icon, contentDescription = tab.label, tint = if (selected) ElectricBlue else SlateMuted, modifier = Modifier.size(21.dp))
+                                    if (badge > 0) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = 6.dp, y = (-3).dp)
+                                                .size(16.dp)
+                                                .clip(CircleShape)
+                                                .background(CoralAlert),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(badge.coerceAtMost(9).toString(), style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                                        }
                                     }
                                 }
+                                Spacer(Modifier.height(2.dp))
+                                Text(tab.label, style = MaterialTheme.typography.labelSmall.copy(color = if (selected) ElectricBlue else SlateMuted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp), maxLines = 1)
                             }
-                            Spacer(Modifier.height(2.dp))
-                            Text(tab.label, style = MaterialTheme.typography.labelSmall.copy(color = if (selected) ElectricBlue else SlateMuted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp), maxLines = 1)
                         }
                     }
                 }
@@ -391,7 +390,7 @@ fun AdminHomeScreen(
 private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, onAdvanceOrder: (String) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -508,7 +507,7 @@ private fun OrdersTab(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -640,7 +639,7 @@ private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTe
     val job = if (tech != null) state.bookings.firstOrNull { it.technicianId == tech.id && (it.status == "ACTIVE" || it.status == "PENDING") } else null
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

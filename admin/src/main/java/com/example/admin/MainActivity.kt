@@ -1,7 +1,9 @@
 package com.example.admin
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -655,8 +657,23 @@ class MainActivity : ComponentActivity() {
                         AdminAuthenticatedShell(
                             user = signedIn,
                             onOpenUserApp = {
-                                val intent = packageManager.getLaunchIntentForPackage(AdminSyncClient.USER_PACKAGE)
-                                if (intent != null) startActivity(intent)
+                                val launched = runCatching {
+                                    val launchIntent = packageManager.getLaunchIntentForPackage(AdminSyncClient.USER_PACKAGE)
+                                        ?: Intent(Intent.ACTION_MAIN).apply {
+                                            addCategory(Intent.CATEGORY_LAUNCHER)
+                                            setPackage(AdminSyncClient.USER_PACKAGE)
+                                        }
+                                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    startActivity(launchIntent)
+                                    true
+                                }.getOrDefault(false)
+                                if (!launched) {
+                                    Toast.makeText(
+                                        this,
+                                        "ARU User app not found on this device. Please install ARU User first.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                             }
                         )
                     }

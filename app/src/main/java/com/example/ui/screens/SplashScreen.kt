@@ -147,33 +147,31 @@ fun SplashScreen(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = if (is3DReady) 0.94f else 0.55f),
+                    color = Color.White.copy(alpha = 0.94f),
                     border = BorderStroke(1.5.dp, Color(0xFFD946EF)),
-                    shadowElevation = if (is3DReady) 4.dp else 0.dp,
+                    shadowElevation = 4.dp,
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("welcome_skip_button")
-                        .clickable(enabled = is3DReady, onClick = onFinished)
+                        .clickable(onClick = onFinished)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (is3DReady) "Skip" else "Loading...",
+                            text = "Skip",
                             style = MaterialTheme.typography.labelLarge.copy(
                                 color = Color(0xFF1E1B4B),
                                 fontWeight = FontWeight.ExtraBold
                             )
                         )
-                        if (is3DReady) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = "Skip welcome",
-                                tint = Color(0xFF9333EA),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = "Skip welcome",
+                            tint = Color(0xFF9333EA),
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }

@@ -59,6 +59,8 @@ import com.example.model.FixoraTab
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
 import com.example.ui.components.GamingLaptopGlbViewer
+import com.example.ui.components.GlbLocalCache
+import com.example.ui.components.FIXORA_GAMING_LAPTOP_GLB_URL
 import com.example.ui.components.WebRtcCallDialog
 import com.example.ui.screens.AllCategoriesScreen
 import com.example.ui.screens.BookingFlowScreen
@@ -94,6 +96,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Configure Firebase App Check with launch intent before UI or Firebase operations.
         configureAppCheck(this, intent)
+        // Start caching 3D engine & hero laptop GLB immediately on app launch
+        GlbLocalCache.prefetchDefaults(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -108,10 +112,32 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AruRootHost() {
+    val context = LocalContext.current
     var showSplash by remember { mutableStateOf(true) }
-    var is3DReady by remember { mutableStateOf(false) }
+    var is3DReady by remember {
+        mutableStateOf(
+            GlbLocalCache.isCached(context, GlbLocalCache.MODEL_VIEWER_JS_URL) &&
+                GlbLocalCache.isCached(context, FIXORA_GAMING_LAPTOP_GLB_URL)
+        )
+    }
     val authUser by remember { firebaseAuthUserFlow() }
         .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+
+    // Guarantee Welcome button unlocks quickly even when signed in (Home's 3D card can be below the fold)
+    LaunchedEffect(Unit) {
+        if (!is3DReady) {
+            for (step in 1..20) {
+                if (GlbLocalCache.isCached(context, GlbLocalCache.MODEL_VIEWER_JS_URL) &&
+                    GlbLocalCache.isCached(context, FIXORA_GAMING_LAPTOP_GLB_URL)
+                ) {
+                    is3DReady = true
+                    break
+                }
+                kotlinx.coroutines.delay(250L)
+            }
+            is3DReady = true
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         FixoraAmbientCanvas(

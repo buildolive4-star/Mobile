@@ -145,16 +145,17 @@ fun AllCategoriesScreen(
 fun BigCategoryCard(
     item: QuickCategoryItem,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier
-            .height(176.dp)
+            .height(if (compact) 138.dp else 176.dp)
             .testTag("big_cat_${item.id}")
             .tactileClickable(scaleDown = 0.95f, strongHaptic = true, onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(if (compact) 18.dp else 22.dp),
         color = Color(0xFCFFFFFF),
-        shadowElevation = 8.dp,
+        shadowElevation = if (compact) 6.dp else 8.dp,
         border = BorderStroke(
             1.2.dp,
             Brush.linearGradient(
@@ -167,13 +168,13 @@ fun BigCategoryCard(
         )
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top ~68% dedicated to large crisp image / 3D sticker
+            // Upper ~70% (compact) / ~68% (full) dedicated to large crisp image / 3D sticker
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.68f)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .weight(if (compact) 0.72f else 0.68f)
+                    .padding(if (compact) 5.dp else 6.dp)
+                    .clip(RoundedCornerShape(if (compact) 13.dp else 16.dp))
                     .background(
                         Brush.verticalGradient(
                             listOf(Color(0xFFF3ECFF), Color(0xFFEAF3FF))
@@ -195,30 +196,37 @@ fun BigCategoryCard(
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(4.dp)
+                            .padding(if (compact) 2.dp else 4.dp)
                     )
                 }
             }
-            // Bottom ~32% compact crisp title & optional subtitle
+            // Lower compact crisp title
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.32f)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                    .weight(if (compact) 0.28f else 0.32f)
+                    .padding(horizontal = if (compact) 5.dp else 8.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = item.name,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        color = PremiumWhite,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    maxLines = 1,
+                    style = if (compact) {
+                        MaterialTheme.typography.labelSmall.copy(
+                            color = PremiumWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    } else {
+                        MaterialTheme.typography.labelLarge.copy(
+                            color = PremiumWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    maxLines = if (compact) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-                if (item.subtitle.isNotBlank()) {
+                if (!compact && item.subtitle.isNotBlank()) {
                     Text(
                         text = item.subtitle,
                         style = MaterialTheme.typography.labelSmall.copy(

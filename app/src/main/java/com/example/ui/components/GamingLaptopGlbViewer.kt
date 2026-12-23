@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -47,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,12 +64,12 @@ const val FIXORA_GAMING_LAPTOP_GLB_URL =
     "https://res.cloudinary.com/qv3ejner/image/upload/v1797754893/gaming_laptop_3d_model.glb"
 
 /**
- * Studio-framed 3D GLB model viewer backed by <model-viewer> inside a hardware-accelerated
+ * Fast disk-cached 3D GLB model viewer backed by <model-viewer> inside a hardware-accelerated
  * transparent WebView with:
- * - Tight auto-centered framing (`bounds="tight"`, `camera-target="auto auto auto"`)
- * - Orbit & FOV clamping so the laptop never flips upside-down or clips off-screen
+ * - Instant local disk cache (`GlbLocalCache`) for BOTH `model-viewer.min.js` and `.glb` models
+ * - Zero duplicate preload fetches (single streamed request on first run, instant offline after)
+ * - Fast 4.5s timeout fallback to native InteractiveLaptop3D so users are never stuck waiting
  * - Live JS camera/rotation sync without tearing down the WebGL context
- * - Instant interactive 3D Canvas / ImgBB photo fallback if GLB fails or times out
  */
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
@@ -84,29 +87,39 @@ fun GamingLaptopGlbViewer(
     accentColor: Color = ElectricBlue,
     onLoaded: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val activeGlbUrl = remember(glbUrl) {
         glbUrl.trim().ifBlank { FIXORA_GAMING_LAPTOP_GLB_URL }
     }
-    var shouldMountWebView by remember { mutableStateOf(false) }
     var isModelLoaded by remember(activeGlbUrl) { mutableStateOf(false) }
     var hasGlbError by remember(activeGlbUrl) { mutableStateOf(false) }
+    var didNotifyReady by remember(activeGlbUrl) { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    // Defer WebView inflation slightly so screen transitions stay fluid
+    fun notifyReadyOnce() {
+        if (!didNotifyReady) {
+            didNotifyReady = true
+            onLoaded?.invoke()
+        }
+    }
+
+    // Kick off prefetch immediately and ensure screen unlocks swiftly even on slow 4G
     LaunchedEffect(activeGlbUrl) {
         isModelLoaded = false
         hasGlbError = false
-        delay(100L)
-        shouldMountWebView = true
+        didNotifyReady = false
+        GlbLocalCache.prefetchAsync(context, GlbLocalCache.MODEL_VIEWER_JS_URL)
+        GlbLocalCache.prefetchAsync(context, activeGlbUrl)
     }
 
-    // Timeout guard: fallback cleanly to InteractiveLaptop3D if remote GLB stalls
+    // Fast fallback guard: unlock UI promptly if remote GLB stalls over slow mobile networks
+    // (the GLB keeps downloading into disk cache so it loads instantaneously next time).
     LaunchedEffect(activeGlbUrl, isModelLoaded) {
         if (!isModelLoaded) {
-            delay(12_000L)
+            delay(4_500L)
             if (!isModelLoaded) {
                 hasGlbError = true
-                onLoaded?.invoke()
+                notifyReadyOnce()
             }
         }
     }
@@ -120,8 +133,7 @@ fun GamingLaptopGlbViewer(
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-          <link rel="preload" as="fetch" href="$activeGlbUrl" crossorigin />
-          <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+          <script type="module" src="${GlbLocalCache.MODEL_VIEWER_JS_URL}"></script>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             html, body {
@@ -147,7 +159,7 @@ fun GamingLaptopGlbViewer(
             alt="Interactive 3D Laptop"
             $controlsAttr
             auto-rotate
-            auto-rotate-delay="600"
+            auto-rotate-delay="400"
             bounds="tight"
             camera-target="auto auto auto"
             min-camera-orbit="auto 20deg auto"
@@ -159,7 +171,7 @@ fun GamingLaptopGlbViewer(
             reveal="auto"
             rotation-per-second="$rotationSpeed"
             camera-orbit="$cameraOrbit"
-            shadow-intensity="1.2"
+            shadow-intensity="1.0"
             shadow-softness="0.85"
             exposure="1.15"
             tone-mapping="commerce"
@@ -224,11 +236,11 @@ fun GamingLaptopGlbViewer(
                 )
         )
 
-        // Fallback or Loading Stage (instant interactive 3D laptop OR Admin-uploaded ImgBB photo)
+        // Instant Native 3D or ImgBB photo while disk-cached GLB inflates
         AnimatedVisibility(
             visible = !isModelLoaded || hasGlbError,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(260))
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(220))
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (posterImageUrl.isNotBlank()) {
@@ -271,7 +283,7 @@ fun GamingLaptopGlbViewer(
                                 color = accentColor
                             )
                             Text(
-                                text = "Loading 360° Studio...",
+                                text = "Preparing 3D Studio...",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = accentColor,
                                     fontWeight = FontWeight.SemiBold
@@ -283,11 +295,12 @@ fun GamingLaptopGlbViewer(
             }
         }
 
-        // Hardware-accelerated cached GLB WebView
-        if (shouldMountWebView && !hasGlbError) {
+        // Hardware-accelerated disk-cached GLB WebView (mounts immediately with zero artificial delay)
+        if (!hasGlbError) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
+                    val appCtx = ctx.applicationContext
                     WebView(ctx).apply {
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -304,7 +317,22 @@ fun GamingLaptopGlbViewer(
                             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                         }
                         webChromeClient = WebChromeClient()
-                        webViewClient = WebViewClient()
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldInterceptRequest(
+                                view: WebView?,
+                                request: WebResourceRequest?
+                            ): WebResourceResponse? {
+                                val req = request ?: return null
+                                val urlStr = req.url?.toString().orEmpty()
+                                if (req.method.equals("OPTIONS", ignoreCase = true)) {
+                                    if (urlStr.contains(".glb", ignoreCase = true) || urlStr == GlbLocalCache.MODEL_VIEWER_JS_URL) {
+                                        return GlbLocalCache.optionsPreflightResponse()
+                                    }
+                                }
+                                return GlbLocalCache.interceptWebResource(appCtx, urlStr)
+                                    ?: super.shouldInterceptRequest(view, req)
+                            }
+                        }
                         addJavascriptInterface(
                             object {
                                 @JavascriptInterface
@@ -312,7 +340,7 @@ fun GamingLaptopGlbViewer(
                                     post {
                                         isModelLoaded = true
                                         hasGlbError = false
-                                        onLoaded?.invoke()
+                                        notifyReadyOnce()
                                     }
                                 }
 
@@ -321,7 +349,7 @@ fun GamingLaptopGlbViewer(
                                     post {
                                         isModelLoaded = false
                                         hasGlbError = true
-                                        onLoaded?.invoke()
+                                        notifyReadyOnce()
                                     }
                                 }
                             },

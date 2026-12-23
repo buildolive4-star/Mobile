@@ -937,9 +937,8 @@ private fun HomeHeroCarousel16x9(
 }
 
 /**
- * Shows 4 large visual cards at a time (2 columns x 2 rows) with horizontal scrolling
- * so users swipe left-to-right to explore extra categories without crowding the Home screen.
- * Each card dedicates ~68% height to a crisp large image/sticker and ~32% to compact text.
+ * Shows ONLY 1 single horizontal row of 3 large visual cards across the screen
+ * (no second row stacked underneath). Users scroll left-to-right to see more categories.
  */
 @Composable
 private fun DynamicQuickCategoryGrid(
@@ -958,28 +957,21 @@ private fun DynamicQuickCategoryGrid(
             )
         }
     }
-    val columns = remember(displayItems) { displayItems.chunked(2) }
 
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val gap = 10.dp
-        val cardWidth = (maxWidth - gap) / 2f
+        val gap = 9.dp
+        val cardWidth = (maxWidth - gap * 2f) / 3f
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(columns) { pair ->
-                Column(
-                    modifier = Modifier.width(cardWidth),
-                    verticalArrangement = Arrangement.spacedBy(gap)
-                ) {
-                    pair.forEach { item ->
-                        BigCategoryCard(
-                            item = item,
-                            onClick = { onItemClick(item) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+            items(displayItems, key = { it.id }) { item ->
+                BigCategoryCard(
+                    item = item,
+                    onClick = { onItemClick(item) },
+                    compact = true,
+                    modifier = Modifier.width(cardWidth)
+                )
             }
         }
     }
