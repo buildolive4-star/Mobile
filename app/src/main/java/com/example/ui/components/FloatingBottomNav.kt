@@ -1,8 +1,14 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -31,16 +37,18 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Engineering
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Engineering
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +59,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,9 +73,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.FixoraTab
 import com.example.ui.theme.CoralAlert
-import com.example.ui.theme.ElectricBlue
+import com.example.ui.theme.EmeraldSuccess
+import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PureWhiteInk
-import com.example.ui.theme.SlateMuted
+import com.example.ui.theme.PurpleAccent
+import com.example.ui.theme.SoftPink
+import com.example.ui.theme.VibrantOrange
 
 private data class NavTabItem(
     val tab: FixoraTab,
@@ -72,51 +86,118 @@ private data class NavTabItem(
     val unselectedIcon: ImageVector
 )
 
-private val navItems = listOf(
-    NavTabItem(FixoraTab.HOME, Icons.Rounded.Home, Icons.Outlined.Home),
-    NavTabItem(FixoraTab.SERVICES, Icons.Rounded.Build, Icons.Outlined.Build),
-    NavTabItem(FixoraTab.BOOKINGS, Icons.Rounded.ReceiptLong, Icons.Outlined.ReceiptLong),
-    NavTabItem(FixoraTab.OFFERS, Icons.Rounded.LocalOffer, Icons.Outlined.LocalOffer),
-    NavTabItem(FixoraTab.PROFILE, Icons.Rounded.Person, Icons.Outlined.Person)
-)
-
 /**
- * Clean, calm, Apple-inspired 5-tab floating frosted dock.
- * Smooth spring-sliding subtle blue pill indicator, sharp filled/outlined icon contrast,
- * crisp micro-labels, minimal badges, and real haptic tap feedback.
+ * Rock-solid, glowing, glassy bottom navigation dock styled to match the Welcome Studio theme.
+ *
+ * Placed in a pinned bottom slot (never overlapping scrolling cards mid-screen).
+ * Automatically swaps Tab 4 between Offers (regular users) and Expert Portal (approved experts).
  */
 @Composable
 fun FloatingBottomNav(
     selectedTab: FixoraTab,
     onSelectTab: (FixoraTab) -> Unit,
     modifier: Modifier = Modifier,
+    isApprovedExpert: Boolean = false,
     hasActiveBooking: Boolean = false,
-    offersCount: Int = 5
+    offersCount: Int = 0
 ) {
+    val navItems = remember(isApprovedExpert) {
+        listOf(
+            NavTabItem(FixoraTab.HOME, Icons.Rounded.Home, Icons.Outlined.Home),
+            NavTabItem(FixoraTab.SERVICES, Icons.Rounded.Build, Icons.Outlined.Build),
+            NavTabItem(
+                FixoraTab.BOOKINGS,
+                Icons.AutoMirrored.Rounded.ReceiptLong,
+                Icons.AutoMirrored.Outlined.ReceiptLong
+            ),
+            if (isApprovedExpert) {
+                NavTabItem(FixoraTab.EXPERT_PORTAL, Icons.Rounded.Engineering, Icons.Outlined.Engineering)
+            } else {
+                NavTabItem(FixoraTab.OFFERS, Icons.Rounded.LocalOffer, Icons.Outlined.LocalOffer)
+            },
+            NavTabItem(FixoraTab.PROFILE, Icons.Rounded.Person, Icons.Outlined.Person)
+        )
+    }
+
     val selectedIndex = navItems.indexOfFirst { it.tab == selectedTab }.coerceAtLeast(0)
     val haptic = LocalHapticFeedback.current
+
+    // Soft shimmering glass glow sweep matching the Welcome Studio palette
+    val infinite = rememberInfiniteTransition(label = "dock_glow")
+    val glowShift by infinite.animateFloat(
+        initialValue = -0.3f,
+        targetValue = 1.3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "glow_shift"
+    )
+    val haloAlpha by infinite.animateFloat(
+        initialValue = 0.24f,
+        targetValue = 0.42f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "halo_alpha"
+    )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0x00F4ECFF),
+                        Color(0xEEF2EAFF),
+                        Color(0xF8EDE4FF)
+                    )
+                )
+            )
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
+        // Subtle glowing neon aura directly beneath the glass dock
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .shadow(
+                    elevation = 18.dp,
+                    shape = RoundedCornerShape(32.dp),
+                    ambientColor = PurpleAccent.copy(alpha = haloAlpha),
+                    spotColor = SoftPink.copy(alpha = haloAlpha)
+                )
+                .clip(RoundedCornerShape(32.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            VibrantOrange.copy(alpha = haloAlpha * 0.42f),
+                            SoftPink.copy(alpha = haloAlpha * 0.55f),
+                            PurpleAccent.copy(alpha = haloAlpha * 0.55f),
+                            NeonCyan.copy(alpha = haloAlpha * 0.42f)
+                        )
+                    )
+                )
+        )
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp),
-            shape = RoundedCornerShape(30.dp),
-            color = Color(0xFCFFFFFF),
-            shadowElevation = 16.dp,
+                .height(68.dp),
+            shape = RoundedCornerShape(32.dp),
+            color = Color(0xECFFFFFF),
+            shadowElevation = 0.dp,
             border = BorderStroke(
-                1.2.dp,
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                width = 1.6.dp,
+                brush = Brush.horizontalGradient(
                     listOf(
-                        ElectricBlue.copy(alpha = 0.28f),
-                        Color(0xFF9333EA).copy(alpha = 0.26f),
-                        Color(0xFFEC4899).copy(alpha = 0.24f)
+                        VibrantOrange.copy(alpha = 0.85f),
+                        SoftPink.copy(alpha = 0.90f),
+                        PurpleAccent.copy(alpha = 0.92f),
+                        NeonCyan.copy(alpha = 0.85f)
                     )
                 )
             )
@@ -124,6 +205,18 @@ fun FloatingBottomNav(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0x00FFFFFF),
+                                Color(0x70FFFFFF),
+                                Color(0x28F3E8FF),
+                                Color(0x00FFFFFF)
+                            ),
+                            start = Offset(glowShift * 600f, 0f),
+                            end = Offset((glowShift + 0.45f) * 600f, 160f)
+                        )
+                    )
                     .padding(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 val tabWidth = maxWidth / navItems.size
@@ -133,27 +226,33 @@ fun FloatingBottomNav(
                     label = "nav_slide_x"
                 )
 
-                // Vibrant 3D gradient active pill
+                // Glowing Welcome-theme gradient pill under active tab
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
-                        .padding(horizontal = 3.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .padding(horizontal = 2.dp)
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = RoundedCornerShape(24.dp),
+                            ambientColor = PurpleAccent.copy(alpha = 0.35f),
+                            spotColor = SoftPink.copy(alpha = 0.40f)
+                        )
+                        .clip(RoundedCornerShape(24.dp))
                         .background(
-                            androidx.compose.ui.graphics.Brush.linearGradient(
+                            Brush.linearGradient(
                                 listOf(
-                                    ElectricBlue.copy(alpha = 0.16f),
-                                    Color(0xFF9333EA).copy(alpha = 0.16f),
-                                    Color(0xFFEC4899).copy(alpha = 0.12f)
+                                    Color(0xFF7C3AED),
+                                    Color(0xFF9333EA),
+                                    Color(0xFFEC4899)
                                 )
                             )
                         )
                         .border(
                             width = 1.dp,
-                            color = ElectricBlue.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(22.dp)
+                            color = Color.White.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(24.dp)
                         )
                 )
 
@@ -167,7 +266,7 @@ fun FloatingBottomNav(
                         val pressed by interaction.collectIsPressedAsState()
 
                         val tint by animateColorAsState(
-                            targetValue = if (isSelected) ElectricBlue else SlateMuted,
+                            targetValue = if (isSelected) PureWhiteInk else Color(0xFF534770),
                             animationSpec = tween(160),
                             label = "nav_tint_${item.tab}"
                         )
@@ -185,7 +284,7 @@ fun FloatingBottomNav(
                                     scaleX = scale
                                     scaleY = scale
                                 }
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(RoundedCornerShape(24.dp))
                                 .testTag("nav_tab_${item.tab.name.lowercase()}")
                                 .clickable(
                                     interactionSource = interaction,
@@ -213,9 +312,20 @@ fun FloatingBottomNav(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 3.dp, y = (-2).dp)
-                                                .size(7.dp)
+                                                .size(8.dp)
                                                 .clip(CircleShape)
-                                                .background(ElectricBlue)
+                                                .background(if (isSelected) Color(0xFFFDE047) else NeonCyan)
+                                                .border(1.dp, Color.White, CircleShape)
+                                        )
+                                    }
+                                    if (item.tab == FixoraTab.EXPERT_PORTAL) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = 4.dp, y = (-2).dp)
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(EmeraldSuccess)
                                                 .border(1.dp, Color.White, CircleShape)
                                         )
                                     }
@@ -246,7 +356,7 @@ fun FloatingBottomNav(
                                     text = item.tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = tint,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                         fontSize = 10.sp,
                                         letterSpacing = 0.sp
                                     ),

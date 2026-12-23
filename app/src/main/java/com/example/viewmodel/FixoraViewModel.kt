@@ -122,6 +122,9 @@ data class FixoraUiState(
     val activeOffers: List<OfferItem>
         get() = offers
 
+    val isApprovedExpert: Boolean
+        get() = myExpertApp?.status?.equals("APPROVED", ignoreCase = true) == true
+
     val hasActiveBooking: Boolean
         get() = bookings.any { it.status == BookingStatus.ACTIVE }
 

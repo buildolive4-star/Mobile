@@ -16,8 +16,10 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -58,11 +60,13 @@ import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
 import com.example.ui.components.GamingLaptopGlbViewer
 import com.example.ui.components.WebRtcCallDialog
+import com.example.ui.screens.AllCategoriesScreen
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
 import com.example.ui.screens.CustomProblemScreen
 import com.example.ui.screens.DiagnosisScreen
 import com.example.ui.screens.ExpertApplicationScreen
+import com.example.ui.screens.ExpertPortalScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LaptopBrandsScreen
 import com.example.ui.screens.LaptopModelDetailScreen
@@ -200,94 +204,123 @@ fun FixoraApp(
     val showBottomBar = destination is FixoraDestination.MainShell
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedContent(
-            targetState = destination,
-            transitionSpec = {
-                val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
-                if (isTabSwitch) {
-                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                } else {
-                    (slideInHorizontally(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
-                        (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(150)))
-                }
-            },
-            label = "fixora_nav"
-        ) { dest ->
-            when (dest) {
-                FixoraDestination.Splash -> {
-                    SplashScreen(is3DReady = true, onFinished = vm::finishSplash)
-                }
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                AnimatedContent(
+                    targetState = destination,
+                    transitionSpec = {
+                        val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
+                        if (isTabSwitch) {
+                            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                        } else {
+                            (slideInHorizontally(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
+                                (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(150)))
+                        }
+                    },
+                    label = "fixora_nav"
+                ) { dest ->
+                    when (dest) {
+                        FixoraDestination.Splash -> {
+                            SplashScreen(is3DReady = true, onFinished = vm::finishSplash)
+                        }
 
-                is FixoraDestination.MainShell -> {
-                    when (dest.tab) {
-                        FixoraTab.HOME -> HomeScreen(
-                            state = state,
-                            onSelectLocation = vm::setLocation,
-                            onMarkNotificationsRead = vm::markAllNotificationsRead,
-                            onSearchChange = vm::setSearchQuery,
-                            onOpenServices = { vm.selectTab(FixoraTab.SERVICES) },
-                            onOpenBrands = { vm.navigateTo(FixoraDestination.LaptopBrands) },
-                            onOpenBrandModels = vm::openBrandModels,
-                            onOpenDiagnosis = { vm.openDiagnosis() },
-                            onOpenBooking = { srvId -> vm.openBooking(serviceId = srvId) },
-                            onQuickAction = vm::openBookingForQuickAction,
-                            onOpenTechnicians = { vm.openTechnicians() },
-                            onOpenSupport = vm::openSupport,
-                            onOpenOffers = { vm.selectTab(FixoraTab.OFFERS) },
-                            onOpenProfile = { vm.selectTab(FixoraTab.PROFILE) },
-                            onApplyOffer = { off ->
-                                vm.applyCoupon(off.code)
-                                vm.openBooking()
-                            },
-                            onOpenActiveTracking = vm::openLiveTracking,
-                            onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) },
-                            on3DModelReady = onHome3DLoaded
-                        )
+                        is FixoraDestination.MainShell -> {
+                            when (dest.tab) {
+                                FixoraTab.HOME -> HomeScreen(
+                                    state = state,
+                                    onSelectLocation = vm::setLocation,
+                                    onMarkNotificationsRead = vm::markAllNotificationsRead,
+                                    onSearchChange = vm::setSearchQuery,
+                                    onOpenServices = { vm.selectTab(FixoraTab.SERVICES) },
+                                    onOpenBrands = { vm.navigateTo(FixoraDestination.LaptopBrands) },
+                                    onOpenBrandModels = vm::openBrandModels,
+                                    onOpenDiagnosis = { vm.openDiagnosis() },
+                                    onOpenBooking = { srvId -> vm.openBooking(serviceId = srvId) },
+                                    onQuickAction = vm::openBookingForQuickAction,
+                                    onOpenTechnicians = { vm.openTechnicians() },
+                                    onOpenSupport = vm::openSupport,
+                                    onOpenOffers = {
+                                        if (state.isApprovedExpert) vm.navigateTo(FixoraDestination.Offers)
+                                        else vm.selectTab(FixoraTab.OFFERS)
+                                    },
+                                    onOpenProfile = { vm.selectTab(FixoraTab.PROFILE) },
+                                    onApplyOffer = { off ->
+                                        vm.applyCoupon(off.code)
+                                        vm.openBooking()
+                                    },
+                                    onOpenActiveTracking = vm::openLiveTracking,
+                                    onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) },
+                                    onOpenAllCategories = { vm.navigateTo(FixoraDestination.AllCategories) },
+                                    on3DModelReady = onHome3DLoaded
+                                )
 
-                        FixoraTab.SERVICES -> ServicesScreen(
-                            state = state,
-                            onSearchChange = vm::setSearchQuery,
-                            onSelectCategory = vm::setServiceCategory,
-                            onOpenDiagnosis = { vm.openDiagnosis() },
-                            onBookService = { srvId -> vm.openBooking(serviceId = srvId) },
-                            onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) }
-                        )
+                                FixoraTab.SERVICES -> ServicesScreen(
+                                    state = state,
+                                    onSearchChange = vm::setSearchQuery,
+                                    onSelectCategory = vm::setServiceCategory,
+                                    onOpenDiagnosis = { vm.openDiagnosis() },
+                                    onBookService = { srvId -> vm.openBooking(serviceId = srvId) },
+                                    onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) }
+                                )
 
-                        FixoraTab.BOOKINGS -> BookingsScreen(
-                            state = state,
-                            onSelectFilter = vm::setBookingFilter,
-                            onTrackRepair = vm::openLiveTracking,
-                            onCancelBooking = vm::cancelBooking,
-                            onBookNew = { vm.openBooking() }
-                        )
+                                FixoraTab.BOOKINGS -> BookingsScreen(
+                                    state = state,
+                                    onSelectFilter = vm::setBookingFilter,
+                                    onTrackRepair = vm::openLiveTracking,
+                                    onCancelBooking = vm::cancelBooking,
+                                    onBookNew = { vm.openBooking() }
+                                )
 
-                        FixoraTab.OFFERS -> OffersScreen(
-                            state = state,
-                            onApplyOffer = { off ->
-                                vm.applyCoupon(off.code)
-                                vm.openBooking()
-                            },
-                            onTogglePrime = vm::togglePrime
-                        )
+                                FixoraTab.OFFERS -> {
+                                    if (state.isApprovedExpert) {
+                                        ExpertPortalScreen(
+                                            state = state,
+                                            onOpenSupport = vm::openSupport,
+                                            onTrackBooking = vm::openLiveTracking,
+                                            onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) }
+                                        )
+                                    } else {
+                                        OffersScreen(
+                                            state = state,
+                                            onApplyOffer = { off ->
+                                                vm.applyCoupon(off.code)
+                                                vm.openBooking()
+                                            },
+                                            onTogglePrime = vm::togglePrime
+                                        )
+                                    }
+                                }
 
-                        FixoraTab.PROFILE -> ProfileScreen(
-                            state = state,
-                            onOpenSavedLaptop = vm::openModelDetail,
-                            onOpenSupport = vm::openSupport,
-                            onOpenBookings = { vm.selectTab(FixoraTab.BOOKINGS) },
-                            onOpenTechnicians = { vm.openTechnicians() },
-                            onSaveAddress = vm::saveUserAddress,
-                            onSaveProfileInfo = vm::updateProfileInfo,
-                            onOpenExpertApplication = { vm.navigateTo(FixoraDestination.ExpertApplication) },
-                            onTogglePush = vm::togglePushNotifications,
-                            onToggleEta = vm::toggleLiveEtaAlerts,
-                            onToggleWarrantySync = vm::toggleAutoWarrantySync,
-                            onSignOut = {
-                                scope.launch { signOutUser(context) }
+                                FixoraTab.EXPERT_PORTAL -> ExpertPortalScreen(
+                                    state = state,
+                                    onOpenSupport = vm::openSupport,
+                                    onTrackBooking = vm::openLiveTracking,
+                                    onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) }
+                                )
+
+                                FixoraTab.PROFILE -> ProfileScreen(
+                                    state = state,
+                                    onOpenSavedLaptop = vm::openModelDetail,
+                                    onOpenSupport = vm::openSupport,
+                                    onOpenBookings = { vm.selectTab(FixoraTab.BOOKINGS) },
+                                    onOpenTechnicians = { vm.openTechnicians() },
+                                    onSaveAddress = vm::saveUserAddress,
+                                    onSaveProfileInfo = vm::updateProfileInfo,
+                                    onOpenExpertApplication = { vm.navigateTo(FixoraDestination.ExpertApplication) },
+                                    onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) },
+                                    onTogglePush = vm::togglePushNotifications,
+                                    onToggleEta = vm::toggleLiveEtaAlerts,
+                                    onToggleWarrantySync = vm::toggleAutoWarrantySync,
+                                    onSignOut = {
+                                        scope.launch { signOutUser(context) }
+                                    }
+                                )
                             }
-                        )
-                    }
-                }
+                        }
 
                     FixoraDestination.LaptopBrands -> LaptopBrandsScreen(
                         state = state,
@@ -395,18 +428,45 @@ fun FixoraApp(
                             vm.submitExpertApplication(phone, spec, yrs, bio, area)
                         }
                     )
+
+                    FixoraDestination.AllCategories -> AllCategoriesScreen(
+                        state = state,
+                        onBack = vm::navigateBack,
+                        onCategoryClick = { cat ->
+                            val matched = state.activeServices.firstOrNull {
+                                it.kind.name.equals(cat.targetKind, ignoreCase = true) ||
+                                    it.category.equals(cat.name, ignoreCase = true)
+                            }
+                            if (matched != null) vm.openBooking(serviceId = matched.id)
+                            else vm.openBooking()
+                        },
+                        onOpenCustomProblem = { vm.navigateTo(FixoraDestination.CustomProblem) }
+                    )
+
+                    FixoraDestination.Offers -> OffersScreen(
+                        state = state,
+                        onApplyOffer = { off ->
+                            vm.applyCoupon(off.code)
+                            vm.openBooking()
+                        },
+                        onTogglePrime = vm::togglePrime,
+                        onBack = vm::navigateBack
+                    )
                 }
             }
+            }
 
-        // Persistent floating bottom nav across main tabs
-        if (showBottomBar) {
-            FloatingBottomNav(
-                selectedTab = state.currentTab,
-                onSelectTab = vm::selectTab,
-                hasActiveBooking = state.hasActiveBooking,
-                offersCount = state.offers.size,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
+            // Rock-solid pinned glowing glass bottom dock — never floats mid-screen over cards
+            if (showBottomBar) {
+                FloatingBottomNav(
+                    selectedTab = state.currentTab,
+                    onSelectTab = vm::selectTab,
+                    isApprovedExpert = state.isApprovedExpert,
+                    hasActiveBooking = state.hasActiveBooking,
+                    offersCount = state.offers.size,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         // Elevated frosted toast feedback

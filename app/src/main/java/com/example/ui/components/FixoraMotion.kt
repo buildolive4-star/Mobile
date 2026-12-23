@@ -60,39 +60,47 @@ fun FixoraAmbientCanvas(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFFFFFFFF),
-                        Color(0xFFF6F4FF),
-                        Color(0xFFF0F4FF),
-                        Color(0xFFFFF5FA)
+                        Color(0xFFFFF4FC),
+                        Color(0xFFF4ECFF),
+                        Color(0xFFEBEBFF),
+                        Color(0xFFFFF2F8)
                     )
                 )
             )
             .drawWithCache {
-                val a = (glowIntensity * 0.14f).coerceIn(0f, 0.22f)
-                val blueCenter = Offset(size.width * 0.88f, size.height * 0.05f)
-                val blueRadius = size.width * 0.92f
-                val blueBrush = Brush.radialGradient(
-                    colors = listOf(ElectricBlue.copy(alpha = a), PurpleAccent.copy(alpha = a * 0.55f), Color.Transparent),
-                    center = blueCenter,
-                    radius = blueRadius
+                val a = (glowIntensity * 0.22f).coerceIn(0f, 0.30f)
+                val violetCenter = Offset(size.width * 0.88f, size.height * 0.06f)
+                val violetRadius = size.width * 0.95f
+                val violetBrush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF9333EA).copy(alpha = a), Color(0xFF6366F1).copy(alpha = a * 0.48f), Color.Transparent),
+                    center = violetCenter,
+                    radius = violetRadius
                 )
-                val pinkCenter = Offset(size.width * 0.10f, size.height * 0.34f)
-                val pinkRadius = size.width * 0.72f
+                val pinkCenter = Offset(size.width * 0.08f, size.height * 0.28f)
+                val pinkRadius = size.width * 0.80f
                 val pinkBrush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFEC4899).copy(alpha = a * 0.65f), Color(0xFFF97316).copy(alpha = a * 0.25f), Color.Transparent),
+                    colors = listOf(Color(0xFFEC4899).copy(alpha = a * 0.82f), Color(0xFFF59E0B).copy(alpha = a * 0.34f), Color.Transparent),
                     center = pinkCenter,
                     radius = pinkRadius
                 )
-                val cyanCenter = Offset(size.width * 0.82f, size.height * 0.78f)
+                val goldCenter = Offset(size.width * 0.85f, size.height * 0.86f)
+                val goldRadius = size.width * 0.84f
+                val goldBrush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFF59E0B).copy(alpha = a * 0.55f), Color(0xFFEC4899).copy(alpha = a * 0.42f), Color.Transparent),
+                    center = goldCenter,
+                    radius = goldRadius
+                )
+                val cyanCenter = Offset(size.width * 0.16f, size.height * 0.78f)
                 val cyanRadius = size.width * 0.76f
                 val cyanBrush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF06B6D4).copy(alpha = a * 0.55f), PurpleAccent.copy(alpha = a * 0.28f), Color.Transparent),
+                    colors = listOf(Color(0xFF06B6D4).copy(alpha = a * 0.58f), Color(0xFF7C3AED).copy(alpha = a * 0.30f), Color.Transparent),
                     center = cyanCenter,
                     radius = cyanRadius
                 )
                 onDrawBehind {
-                    drawCircle(brush = blueBrush, radius = blueRadius, center = blueCenter)
+                    drawCircle(brush = violetBrush, radius = violetRadius, center = violetCenter)
                     drawCircle(brush = pinkBrush, radius = pinkRadius, center = pinkCenter)
+                    drawCircle(brush = goldBrush, radius = goldRadius, center = goldCenter)
                     drawCircle(brush = cyanBrush, radius = cyanRadius, center = cyanCenter)
                 }
             }

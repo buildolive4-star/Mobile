@@ -59,19 +59,35 @@ import com.example.viewmodel.FixoraUiState
 fun OffersScreen(
     state: FixoraUiState,
     onApplyOffer: (OfferItem) -> Unit,
-    onTogglePrime: () -> Unit
+    onTogglePrime: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            FixoraSectionHeader(
-                eyebrow = "Deals & Care+",
-                title = "Offers & Rewards"
+    if (onBack != null) {
+        androidx.activity.compose.BackHandler(onBack = onBack)
+    }
+    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
+        if (onBack != null) {
+            com.example.ui.components.FixoraTopBar(
+                title = "Offers & Care+",
+                subtitle = "Exclusive deals & loyalty points",
+                onBack = onBack
             )
         }
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (onBack == null) {
+                item {
+                    FixoraSectionHeader(
+                        eyebrow = "Deals & Care+",
+                        title = "Offers & Rewards"
+                    )
+                }
+            }
 
         // Clean ARU Loyalty Vault card
         item {
@@ -97,13 +113,10 @@ fun OffersScreen(
                                 Text("${state.loyaltyPoints} Pts", style = MaterialTheme.typography.displaySmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                             }
                             Image(
-                                painter = painterResource(R.drawable.ic_aur_logo),
-                                contentDescription = "ARU crown logo",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .border(1.5.dp, Color(0xFFFDE047), CircleShape)
+                                painter = painterResource(R.drawable.sticker_gaming_laptop),
+                                contentDescription = "ARU rewards",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(64.dp)
                             )
                         }
                         val completedCount = state.bookings.count { it.status == com.example.model.BookingStatus.COMPLETED }
@@ -145,15 +158,12 @@ fun OffersScreen(
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(EmeraldSuccess.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(22.dp))
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.sticker_warranty_protected),
+                        contentDescription = "ARU Care+ Prime",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(46.dp)
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("ARU Care+ Prime", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
@@ -309,15 +319,12 @@ fun OffersScreen(
                                     .clip(RoundedCornerShape(12.dp))
                             )
                         } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(EmeraldSuccess.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = EmeraldSuccess)
-                            }
+                            Image(
+                                painter = painterResource(R.drawable.sticker_warranty_protected),
+                                contentDescription = wo.title,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(56.dp)
+                            )
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Surface(color = EmeraldSuccess.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
@@ -339,6 +346,7 @@ fun OffersScreen(
                     }
                 }
             }
+        }
         }
     }
 }

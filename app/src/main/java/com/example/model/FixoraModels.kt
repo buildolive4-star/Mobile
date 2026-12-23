@@ -7,6 +7,7 @@ enum class FixoraTab(val label: String) {
     SERVICES("Services"),
     BOOKINGS("Bookings"),
     OFFERS("Offers"),
+    EXPERT_PORTAL("Expert"),
     PROFILE("Profile")
 }
 
@@ -48,6 +49,8 @@ sealed interface FixoraDestination {
     data object Support : FixoraDestination
     data object CustomProblem : FixoraDestination
     data object ExpertApplication : FixoraDestination
+    data object AllCategories : FixoraDestination
+    data object Offers : FixoraDestination
 }
 
 enum class LaptopServiceKind {

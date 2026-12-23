@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +63,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.AiChatUiState
 import com.example.model.ExpertProfile
 import com.example.ui.components.FixoraTopBar
@@ -127,6 +130,48 @@ fun SupportScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Support Welcome Banner with ARU Sticker
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    highlightAccent = PurpleAccent
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFFF3ECFF), Color(0xFFEAF3FF), Color(0xFFFFF1F7))
+                                )
+                            )
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.sticker_customer_support),
+                            contentDescription = "ARU Customer Support",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(68.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Need Quick Help?",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            )
+                            Text(
+                                text = "Chat with our AI assistant, message on WhatsApp, or call an approved ARU expert live.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                            )
+                        }
+                    }
+                }
+            }
+
             // Instant Support Actions (Multi-WhatsApp + WebRTC Expert Call)
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -240,11 +285,25 @@ fun SupportScreen(
 
                         if (chatTab == "AI") {
                             Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
-                                Text(
-                                    text = state.aiConfig.welcomeMessage.ifBlank { "Namaste! Ask me any laptop repair question." },
-                                    style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.sticker_ai_scanner),
+                                        contentDescription = "ARU AI Assistant",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(44.dp)
+                                    )
+                                    Text(
+                                        text = state.aiConfig.welcomeMessage.ifBlank { "Namaste! Ask me any laptop repair question." },
+                                        style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                             state.aiTurns.forEach { turn ->
                                 Row(
@@ -491,7 +550,12 @@ fun SupportScreen(
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), highlightAccent = EmeraldSuccess) {
                     Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Shield, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(28.dp))
+                        Image(
+                            painter = painterResource(R.drawable.sticker_warranty_protected),
+                            contentDescription = "Warranty Protected",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(54.dp)
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text("Zero-Hassle Warranty Assistance", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))

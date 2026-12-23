@@ -73,6 +73,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.QuickCategoryItem
+import com.example.ui.components.AruStickerMapper
 import com.example.ui.components.tactileClickable
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MistText
@@ -113,7 +115,7 @@ fun ServicesScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Clean header
@@ -277,6 +279,15 @@ fun ServicesScreen(
                                 )
                             )
                     )
+                    Image(
+                        painter = painterResource(R.drawable.sticker_ai_scanner),
+                        contentDescription = "AI 3D Fault Scanner",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = 10.dp)
+                            .size(82.dp)
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
@@ -327,26 +338,79 @@ fun ServicesScreen(
         }
 
         if (filtered.isEmpty()) {
-            item {
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE6E9F2)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            if (state.activeServices.isEmpty()) {
+                val quickShowcase = if (state.quickCategories.isNotEmpty()) {
+                    state.quickCategories
+                } else {
+                    AruStickerMapper.defaultQuickShowcase.mapIndexed { idx, (label, _) ->
+                        QuickCategoryItem(
+                            id = "srv_showcase_$idx",
+                            name = label,
+                            subtitle = "Tap to diagnose & book",
+                            iconUrl = "",
+                            targetKind = label.uppercase()
+                        )
+                    }
+                }
+                val quickRows = quickShowcase.chunked(2)
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Quick Repair Categories",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                color = PremiumWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        Text(
+                            text = "Tap any issue to run 3D scan or submit a custom request",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                        )
+                    }
+                }
+                items(quickRows) { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = if (state.activeServices.isEmpty()) "Waiting for ARU Admin catalog" else "No matching services",
-                            style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = if (state.activeServices.isEmpty()) "Services uploaded in ARU Admin will appear here live." else "Try clearing search or picking 'All'",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MistText)
-                        )
+                        pair.forEach { cat ->
+                            BigCategoryCard(
+                                item = cat,
+                                onClick = {
+                                    val matching = state.activeServices.firstOrNull {
+                                        it.name.contains(cat.name, ignoreCase = true) ||
+                                            it.category.contains(cat.name, ignoreCase = true)
+                                    }
+                                    if (matching != null) onBookService(matching.id) else onOpenDiagnosis()
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                item {
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Color(0xFFE6E9F2)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "No matching services",
+                                style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold)
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Try clearing search or picking 'All'",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                            )
+                        }
                     }
                 }
             }
@@ -394,16 +458,18 @@ private fun CustomProblemCtaCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(58.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.22f)),
+                            .background(Color.White.copy(alpha = 0.24f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Build,
+                        Image(
+                            painter = painterResource(R.drawable.sticker_hardware_repair),
                             contentDescription = "Custom Problem",
-                            tint = PureWhiteInk,
-                            modifier = Modifier.size(26.dp)
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(3.dp)
                         )
                     }
                     Spacer(Modifier.width(12.dp))

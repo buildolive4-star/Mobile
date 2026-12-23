@@ -62,7 +62,7 @@ fun BookingsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -193,6 +193,13 @@ fun BookingsScreen(
                             .padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.sticker_repair_booking),
+                            contentDescription = "Book a repair",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            modifier = Modifier.height(110.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
                         Text("No ${state.selectedBookingFilter.label.lowercase()} bookings", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(4.dp))
                         Text("Book a doorstep laptop repair in 30 seconds.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))

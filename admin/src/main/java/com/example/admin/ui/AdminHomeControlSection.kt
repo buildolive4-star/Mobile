@@ -379,7 +379,7 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
     var subtitle by remember { mutableStateOf(initial?.subtitle.orEmpty()) }
     var mediaType by remember { mutableStateOf(initial?.mediaType ?: "IMAGE") }
     var mediaUrl by remember { mutableStateOf(initial?.mediaUrl.orEmpty()) }
-    var cta by remember { mutableStateOf(initial?.ctaLabel ?: "Explore") }
+    var cta by remember { mutableStateOf(initial?.ctaLabel.orEmpty()) }
     var orderText by remember { mutableStateOf((initial?.order ?: 0).toString()) }
     var enabled by remember { mutableStateOf(initial?.enabled ?: true) }
 
@@ -394,6 +394,10 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
                 }
                 if (mediaType == "IMAGE") {
                     ImgBbImagePickerField(imageUrl = mediaUrl, onImageUploaded = { mediaUrl = it }, label = "16:9 Banner Image (ImgBB)")
+                    Text(
+                        "Just upload the image & press Save — title/subtitle/button are completely optional.",
+                        style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted)
+                    )
                 } else {
                     OutlinedTextField(
                         value = mediaUrl,
@@ -403,9 +407,9 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = subtitle, onValueChange = { subtitle = it }, label = { Text("Subtitle") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = cta, onValueChange = { cta = it }, label = { Text("Button Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = subtitle, onValueChange = { subtitle = it }, label = { Text("Subtitle (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = cta, onValueChange = { cta = it }, label = { Text("Button Label (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = orderText, onValueChange = { orderText = it.filter(Char::isDigit) }, label = { Text("Order (0, 1, 2...)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     Text("Visible on Home")

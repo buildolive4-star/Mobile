@@ -299,7 +299,7 @@ fun LaptopServiceGridCard(
 }
 
 /**
- * Calm 4-column feature strip with clean white cards and tinted icon wells.
+ * Vibrant 4-column feature strip showcasing ARU's custom 3D stickers on glossy glass cards.
  */
 @Composable
 fun HomeFeatureMiniStrip(
@@ -309,12 +309,18 @@ fun HomeFeatureMiniStrip(
     onOpenTechnicians: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    data class FeatureTile(val title: String, val icon: ImageVector, val color: Color, val onClick: () -> Unit)
+    data class FeatureTile(
+        val title: String,
+        val stickerRes: Int,
+        val tintBg: Color,
+        val accent: Color,
+        val onClick: () -> Unit
+    )
     val tiles = listOf(
-        FeatureTile("3D Scan", Icons.Rounded.ViewInAr, PurpleAccent, onOpenDiagnosis),
-        FeatureTile("Support", Icons.Rounded.SupportAgent, SoftPink, onOpenSupport),
-        FeatureTile("Warranty", Icons.Rounded.Shield, EmeraldSuccess, onOpenOffers),
-        FeatureTile("Experts", Icons.Rounded.Handshake, ElectricBlue, onOpenTechnicians)
+        FeatureTile("3D Scan", com.example.R.drawable.sticker_3d_scan, Color(0xFFEDE9FE), PurpleAccent, onOpenDiagnosis),
+        FeatureTile("Support", com.example.R.drawable.sticker_customer_support, Color(0xFFFCE7F3), SoftPink, onOpenSupport),
+        FeatureTile("Warranty", com.example.R.drawable.sticker_warranty_protected, Color(0xFFDCFCE7), EmeraldSuccess, onOpenOffers),
+        FeatureTile("Experts", com.example.R.drawable.sticker_expert_technician, Color(0xFFDBEAFE), ElectricBlue, onOpenTechnicians)
     )
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -325,28 +331,35 @@ fun HomeFeatureMiniStrip(
                 modifier = Modifier
                     .weight(1f)
                     .tactileClickable(
-                        rippleColor = t.color.copy(alpha = 0.14f),
+                        rippleColor = t.accent.copy(alpha = 0.16f),
                         scaleDown = 0.94f,
                         onClick = t.onClick
                     ),
-                shape = RoundedCornerShape(14.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, CardBorder)
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFAFFFFFF),
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.dp, t.accent.copy(alpha = 0.25f))
             ) {
                 Column(
-                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.White, t.tintBg.copy(alpha = 0.55f))))
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = t.icon,
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(t.stickerRes),
                         contentDescription = t.title,
-                        tint = t.color,
-                        modifier = Modifier.size(20.dp)
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(48.dp)
                     )
                     Text(
                         text = t.title,
-                        style = MaterialTheme.typography.labelSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Medium),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = PremiumWhite,
+                            fontWeight = FontWeight.Bold
+                        ),
                         maxLines = 1,
                         textAlign = TextAlign.Center
                     )
@@ -373,7 +386,7 @@ fun OfferMiniCarouselCard(
             ),
         shape = RoundedCornerShape(18.dp),
         color = offer.startColor,
-        shadowElevation = 2.dp
+        shadowElevation = 4.dp
     ) {
         Box(
             modifier = Modifier
@@ -444,15 +457,15 @@ fun OfferMiniCarouselCard(
     }
 }
 
-private data class TrustBadge(val title: String, val subtitle: String, val icon: ImageVector, val color: Color)
+private data class TrustBadge(val title: String, val subtitle: String, val stickerRes: Int, val color: Color)
 
 @Composable
 fun TrustGrid(modifier: Modifier = Modifier) {
     val badges = listOf(
-        TrustBadge("Verified Engineers", "Assigned by Admin", Icons.Rounded.VerifiedUser, ElectricBlue),
-        TrustBadge("OEM Parts", "Serial-verified spares", Icons.Rounded.Memory, PurpleAccent),
-        TrustBadge("Doorstep Service", "Home or office ESD kit", Icons.Rounded.LocalShipping, VibrantOrange),
-        TrustBadge("Service Warranty", "Digital warranty cover", Icons.Rounded.Shield, EmeraldSuccess)
+        TrustBadge("Verified Engineers", "Assigned by Admin", com.example.R.drawable.sticker_expert_technician, ElectricBlue),
+        TrustBadge("OEM Parts", "Serial-verified spares", com.example.R.drawable.sticker_motherboard_repair, PurpleAccent),
+        TrustBadge("Doorstep Service", "Home or office ESD kit", com.example.R.drawable.sticker_doorstep_repair, VibrantOrange),
+        TrustBadge("Service Warranty", "Digital warranty cover", com.example.R.drawable.sticker_warranty_protected, EmeraldSuccess)
     )
     val rows = badges.chunked(2)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -461,30 +474,28 @@ fun TrustGrid(modifier: Modifier = Modifier) {
                 pair.forEach { b ->
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, CardBorder)
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color(0xFAFFFFFF),
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, b.color.copy(alpha = 0.22f))
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(11.dp),
+                                .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(b.color.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(imageVector = b.icon, contentDescription = b.title, tint = b.color, modifier = Modifier.size(18.dp))
-                            }
-                            Spacer(Modifier.width(9.dp))
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(b.stickerRes),
+                                contentDescription = b.title,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
                             Column {
                                 Text(
                                     text = b.title,
-                                    style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold),
+                                    style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

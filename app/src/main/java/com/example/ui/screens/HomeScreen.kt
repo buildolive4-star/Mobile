@@ -116,6 +116,7 @@ fun HomeScreen(
     onApplyOffer: (OfferItem) -> Unit,
     onOpenActiveTracking: (String) -> Unit,
     onOpenCustomProblem: () -> Unit = onOpenServices,
+    onOpenAllCategories: () -> Unit = onOpenServices,
     on3DModelReady: () -> Unit = {}
 ) {
     var showLocationSheet by remember { mutableStateOf(false) }
@@ -144,7 +145,7 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. Minimal Brand Header
@@ -319,26 +320,19 @@ fun HomeScreen(
                 FixoraSectionHeader(
                     eyebrow = "Quick Services",
                     title = "What needs fixing?",
-                    actionLabel = if (state.activeServices.isNotEmpty()) "All ${state.activeServices.size}" else "Catalog",
-                    onAction = onOpenServices
+                    actionLabel = "View All",
+                    onAction = onOpenAllCategories
                 )
-                if (state.quickCategories.isNotEmpty()) {
-                    DynamicQuickCategoryGrid(
-                        items = state.quickCategories,
-                        onItemClick = { cat ->
-                            val matched = state.activeServices.firstOrNull {
-                                it.kind.name.equals(cat.targetKind, ignoreCase = true) ||
-                                    it.category.equals(cat.name, ignoreCase = true)
-                            }
-                            if (matched != null) onOpenBooking(matched.id) else onOpenServices()
+                DynamicQuickCategoryGrid(
+                    items = state.quickCategories,
+                    onItemClick = { cat ->
+                        val matched = state.activeServices.firstOrNull {
+                            it.kind.name.equals(cat.targetKind, ignoreCase = true) ||
+                                it.category.equals(cat.name, ignoreCase = true)
                         }
-                    )
-                } else {
-                    QuickActionGrid(
-                        items = state.quickActions,
-                        onActionClick = onQuickAction
-                    )
-                }
+                        if (matched != null) onOpenBooking(matched.id) else onOpenAllCategories()
+                    }
+                )
                 Surface(
                     color = Color.Transparent,
                     shape = RoundedCornerShape(18.dp),
@@ -362,15 +356,12 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.White.copy(alpha = 0.22f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.Build, contentDescription = "Custom issue", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
-                            }
+                            Image(
+                                painter = painterResource(R.drawable.sticker_hardware_repair),
+                                contentDescription = "Custom issue",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(42.dp)
+                            )
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = "Custom Problem? Upload 1–4 photos",
@@ -413,17 +404,12 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        Brush.linearGradient(listOf(PurpleAccent, ElectricBlue, Color(0xFFEC4899)))
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.ViewInAr, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(20.dp))
-                            }
+                            Image(
+                                painter = painterResource(R.drawable.sticker_ai_scanner),
+                                contentDescription = "ARU 3D Studio",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(44.dp)
+                            )
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
@@ -885,7 +871,11 @@ private fun HomeHeroCarousel16x9(
                 shape = RoundedCornerShape(22.dp),
                 color = Color(0xFF071746)
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(onClick = onBookClick)
+                ) {
                     if (isGlb) {
                         GamingLaptopGlbViewer(
                             modifier = Modifier.fillMaxSize(),
@@ -896,79 +886,6 @@ private fun HomeHeroCarousel16x9(
                             showHintBadge = false,
                             accentColor = ElectricBlue
                         )
-                    } else {
-                        AsyncImage(
-                            model = banner.mediaUrl,
-                            contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                    if (!isGlb && (banner.title.isNotBlank() || banner.subtitle.isNotBlank() || banner.ctaLabel.isNotBlank())) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        0.0f to Color(0xD9051238),
-                                        0.55f to Color(0x660A2368),
-                                        1.0f to Color.Transparent
-                                    )
-                                )
-                        )
-                    }
-                    if (banner.title.isNotBlank() || banner.subtitle.isNotBlank() || banner.ctaLabel.isNotBlank()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth(0.72f)) {
-                                if (banner.subtitle.isNotBlank()) {
-                                    Text(
-                                        text = banner.subtitle,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = Color(0xFF7DD3FC),
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (banner.title.isNotBlank()) {
-                                    Text(
-                                        text = banner.title,
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            color = PureWhiteInk,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            if (banner.ctaLabel.isNotBlank()) {
-                                Surface(
-                                    color = PureWhiteInk,
-                                    shape = RoundedCornerShape(50),
-                                    modifier = Modifier
-                                        .testTag("hero_book_repair_button")
-                                        .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onBookClick)
-                                ) {
-                                    Text(
-                                        text = banner.ctaLabel,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            color = Color(0xFF0F172A),
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (isGlb) {
                         Surface(
                             color = Color.Black.copy(alpha = 0.55f),
                             shape = RoundedCornerShape(50),
@@ -985,6 +902,14 @@ private fun HomeHeroCarousel16x9(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
+                    } else {
+                        // Clean full-bleed 16:9 image banner — ZERO dark scrim or forced text overlay
+                        AsyncImage(
+                            model = banner.mediaUrl,
+                            contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
             }
@@ -1011,77 +936,50 @@ private fun HomeHeroCarousel16x9(
     }
 }
 
+/**
+ * Shows 4 large visual cards at a time (2 columns x 2 rows) with horizontal scrolling
+ * so users swipe left-to-right to explore extra categories without crowding the Home screen.
+ * Each card dedicates ~68% height to a crisp large image/sticker and ~32% to compact text.
+ */
 @Composable
 private fun DynamicQuickCategoryGrid(
     items: List<QuickCategoryItem>,
     onItemClick: (QuickCategoryItem) -> Unit
 ) {
-    val rows = remember(items) { items.chunked(3) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                rowItems.forEach { item ->
-                    GlassCard(
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_cat_${item.id}"),
-                        shape = RoundedCornerShape(16.dp),
-                        onClick = { onItemClick(item) }
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (item.iconUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = item.iconUrl,
-                                    contentDescription = item.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(ElectricBlue.copy(alpha = 0.12f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Rounded.Build, contentDescription = item.name, tint = ElectricBlue, modifier = Modifier.size(24.dp))
-                                }
-                            }
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = PremiumWhite,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                            if (item.subtitle.isNotBlank()) {
-                                Text(
-                                    text = item.subtitle,
-                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+    val displayItems = remember(items) {
+        if (items.isNotEmpty()) items
+        else com.example.ui.components.AruStickerMapper.defaultQuickShowcase.mapIndexed { idx, (label, _) ->
+            QuickCategoryItem(
+                id = "default_$idx",
+                name = label,
+                subtitle = "",
+                iconUrl = "",
+                targetKind = label.uppercase()
+            )
+        }
+    }
+    val columns = remember(displayItems) { displayItems.chunked(2) }
+
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val gap = 10.dp
+        val cardWidth = (maxWidth - gap) / 2f
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(columns) { pair ->
+                Column(
+                    modifier = Modifier.width(cardWidth),
+                    verticalArrangement = Arrangement.spacedBy(gap)
+                ) {
+                    pair.forEach { item ->
+                        BigCategoryCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
-                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

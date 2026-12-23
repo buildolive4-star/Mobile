@@ -77,6 +77,7 @@ fun ProfileScreen(
     onSaveAddress: (String) -> Unit,
     onSaveProfileInfo: (name: String, phone: String, address: String) -> Unit = { _, _, addr -> onSaveAddress(addr) },
     onOpenExpertApplication: () -> Unit = {},
+    onOpenOffers: () -> Unit = {},
     onTogglePush: () -> Unit,
     onToggleEta: () -> Unit,
     onToggleWarrantySync: () -> Unit,
@@ -87,7 +88,7 @@ fun ProfileScreen(
     var addressInput by remember(state.savedAddressText) { mutableStateOf(state.savedAddressText) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Clean User Profile Header
@@ -358,20 +359,12 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White.copy(alpha = 0.22f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Engineering,
-                                contentDescription = "Apply as Expert",
-                                tint = PureWhiteInk,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
+                        Image(
+                            painter = painterResource(R.drawable.sticker_expert_technician),
+                            contentDescription = "Apply as Expert",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(56.dp)
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Row(
@@ -439,6 +432,53 @@ fun ProfileScreen(
             }
         }
 
+        // Offers & Care+ card (moved into Profile when user is an Approved Expert)
+        if (state.myExpertApp?.status?.equals("APPROVED", ignoreCase = true) == true) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profile_offers_button")
+                        .clickable(onClick = onOpenOffers),
+                    shape = RoundedCornerShape(20.dp),
+                    shadowElevation = 8.dp,
+                    color = Color.Transparent
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Brush.linearGradient(listOf(PurpleAccent, SoftPink, VibrantOrange)))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.sticker_warranty_protected),
+                                contentDescription = "Offers and Care+",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Column {
+                                Text(
+                                    "Offers & Care+ Deals",
+                                    style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    "${state.activeOffers.size} active deals • ${state.loyaltyPoints} pts",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.92f))
+                                )
+                            }
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
+                    }
+                }
+            }
+        }
+
         // Clean Support CTA
         item {
             Surface(
@@ -447,7 +487,8 @@ fun ProfileScreen(
                     .testTag("profile_support_button")
                     .clickable(onClick = onOpenSupport),
                 shape = RoundedCornerShape(18.dp),
-                color = VibrantOrange
+                color = VibrantOrange,
+                shadowElevation = 6.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -458,8 +499,13 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(12.dp))
+                        Image(
+                            painter = painterResource(R.drawable.sticker_customer_support),
+                            contentDescription = "Customer Support",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Column {
                             Text("Customer Support & Warranty", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
                             Text("Live chat, WhatsApp, Call & tickets", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
