@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import com.example.model.LaptopProblemKind
 import com.example.model.LaptopServiceKind
+import com.example.R
 import com.example.ui.components.FixoraPrimaryButton
 import com.example.ui.components.FixoraTopBar
 import com.example.ui.components.GamingLaptopGlbViewer
@@ -125,8 +126,8 @@ fun DiagnosisScreen(
                                 Brush.radialGradient(
                                     listOf(
                                         selectedInfo.accent.copy(alpha = 0.22f),
-                                        Color(0xFFF3ECFF),
-                                        Color(0xE8FFFFFF)
+                                        Color(0xFF141132),
+                                        Color(0xFF0A091E)
                                     )
                                 )
                             ),
@@ -136,6 +137,7 @@ fun DiagnosisScreen(
                             GamingLaptopGlbViewer(
                                 modifier = Modifier.fillMaxSize(),
                                 height = 236.dp,
+                                backdropDrawableRes = R.drawable.img_scan_banner_1797753925665,
                                 autoRotate = false,
                                 cameraOrbit = targetOrbit,
                                 accentColor = selectedInfo.accent,

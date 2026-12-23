@@ -167,6 +167,8 @@ data class AdminHomeBanner(
     val subtitle: String = "",
     val mediaType: String = "IMAGE", // IMAGE or GLB_3D
     val mediaUrl: String,
+    val bgImageUrl: String = "",
+    val bgColorHex: String = "",
     val ctaLabel: String = "Book Now",
     val order: Int = 0,
     val enabled: Boolean = true

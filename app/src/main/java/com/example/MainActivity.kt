@@ -159,6 +159,7 @@ fun AruRootHost() {
                             .fillMaxSize()
                             .alpha(0.01f),
                         height = 220.dp,
+                        backdropDrawableRes = null,
                         interactive = false,
                         showHintBadge = false,
                         onLoaded = { is3DReady = true }

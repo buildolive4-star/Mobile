@@ -60,6 +60,11 @@ import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PurpleAccent
 import kotlinx.coroutines.delay
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.R
+
 const val FIXORA_GAMING_LAPTOP_GLB_URL =
     "https://res.cloudinary.com/qv3ejner/image/upload/v1797754893/gaming_laptop_3d_model.glb"
 
@@ -67,7 +72,7 @@ const val FIXORA_GAMING_LAPTOP_GLB_URL =
  * Fast disk-cached 3D GLB model viewer backed by <model-viewer> inside a hardware-accelerated
  * transparent WebView with:
  * - Instant local disk cache (`GlbLocalCache`) for BOTH `model-viewer.min.js` and `.glb` models
- * - Zero duplicate preload fetches (single streamed request on first run, instant offline after)
+ * - Custom or default vibrant studio backdrop image/color behind the 3D model
  * - Fast 4.5s timeout fallback to native InteractiveLaptop3D so users are never stuck waiting
  * - Live JS camera/rotation sync without tearing down the WebGL context
  */
@@ -78,6 +83,9 @@ fun GamingLaptopGlbViewer(
     height: Dp = 224.dp,
     glbUrl: String = FIXORA_GAMING_LAPTOP_GLB_URL,
     posterImageUrl: String = "",
+    backdropImageUrl: String = "",
+    backdropColor: Color? = null,
+    @DrawableRes backdropDrawableRes: Int? = R.drawable.bg_welcome_studio,
     autoRotate: Boolean = true,
     interactive: Boolean = true,
     cameraOrbit: String = "-26deg 72deg auto",
@@ -221,20 +229,80 @@ fun GamingLaptopGlbViewer(
             .height(height),
         contentAlignment = Alignment.Center
     ) {
-        // Studio radial lighting stage
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.16f),
-                            PurpleAccent.copy(alpha = 0.08f),
-                            Color.Transparent
-                        )
-                    )
+        // Studio backdrop (Admin custom image/color OR default vibrant ARU 3D studio stage)
+        when {
+            backdropImageUrl.isNotBlank() -> {
+                AsyncImage(
+                    model = backdropImageUrl,
+                    contentDescription = "3D studio backdrop",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
-        )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0x55090D24)
+                                )
+                            )
+                        )
+                )
+            }
+            backdropColor != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.24f),
+                                    backdropColor,
+                                    Color(0xFF090D24)
+                                )
+                            )
+                        )
+                )
+            }
+            backdropDrawableRes != null -> {
+                Image(
+                    painter = painterResource(backdropDrawableRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    accentColor.copy(alpha = 0.16f),
+                                    Color(0x55120A38),
+                                    Color(0x880B0726)
+                                )
+                            )
+                        )
+                )
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    accentColor.copy(alpha = 0.18f),
+                                    PurpleAccent.copy(alpha = 0.10f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
+        }
 
         // Instant Native 3D or ImgBB photo while disk-cached GLB inflates
         AnimatedVisibility(

@@ -244,12 +244,15 @@ service cloud.firestore {
 
     function isValidHomeBanner(d) {
       return d.keys().hasOnly([
-          'title', 'subtitle', 'mediaType', 'mediaUrl', 'ctaLabel', 'order', 'enabled', 'updatedAt'
+          'title', 'subtitle', 'mediaType', 'mediaUrl', 'bgImageUrl', 'bgColorHex',
+          'ctaLabel', 'order', 'enabled', 'updatedAt'
         ])
         && d.title is string && d.title.size() <= 100
         && d.subtitle is string && d.subtitle.size() <= 180
         && d.mediaType in ['IMAGE', 'GLB_3D']
         && isValidOptionalHttpsUrl(d.mediaUrl) && d.mediaUrl.size() >= 8
+        && (!('bgImageUrl' in d) || isValidOptionalHttpsUrl(d.bgImageUrl))
+        && (!('bgColorHex' in d) || (d.bgColorHex is string && d.bgColorHex.size() <= 16))
         && d.ctaLabel is string && d.ctaLabel.size() <= 40
         && d.order is int && d.order >= 0 && d.order <= 500
         && d.enabled is bool

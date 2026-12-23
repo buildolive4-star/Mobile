@@ -48,6 +48,8 @@ class AdminContentRepository(
                         subtitle = d.getString("subtitle").orEmpty(),
                         mediaType = d.getString("mediaType") ?: "IMAGE",
                         mediaUrl = url,
+                        bgImageUrl = d.getString("bgImageUrl").orEmpty(),
+                        bgColorHex = d.getString("bgColorHex").orEmpty(),
                         ctaLabel = d.getString("ctaLabel").orEmpty(),
                         order = d.getLong("order")?.toInt() ?: 0,
                         enabled = d.getBoolean("enabled") ?: true
@@ -60,6 +62,10 @@ class AdminContentRepository(
         val id = item.id.ifBlank { "ban_${System.currentTimeMillis()}" }
         val cleanUrl = sanitizeUrl(item.mediaUrl)
         if (cleanUrl.isBlank()) return Result.failure(IllegalArgumentException("Provide a valid HTTPS ImgBB or Cloudinary URL"))
+        val cleanBgImage = sanitizeUrl(item.bgImageUrl)
+        val cleanBgHex = item.bgColorHex.trim().take(12).let { hex ->
+            if (Regex("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$").matches(hex)) hex else ""
+        }
         return runCatching {
             db.collection("home_banners").document(id).set(
                 mapOf(
@@ -67,6 +73,8 @@ class AdminContentRepository(
                     "subtitle" to item.subtitle.trim().take(180),
                     "mediaType" to if (item.mediaType == "GLB_3D") "GLB_3D" else "IMAGE",
                     "mediaUrl" to cleanUrl,
+                    "bgImageUrl" to cleanBgImage,
+                    "bgColorHex" to cleanBgHex,
                     "ctaLabel" to item.ctaLabel.trim().take(40),
                     "order" to item.order.coerceIn(0, 500),
                     "enabled" to item.enabled,

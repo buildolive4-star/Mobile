@@ -931,13 +931,16 @@ private fun HomeHeroCarousel16x9(
     }
 
     val pagerState = rememberPagerState(pageCount = { banners.size })
-    LaunchedEffect(banners.size) {
+    LaunchedEffect(banners, pagerState.currentPage) {
         if (banners.size <= 1) return@LaunchedEffect
-        while (true) {
-            delay(3000L)
-            val next = (pagerState.currentPage + 1) % banners.size
-            pagerState.animateScrollToPage(next)
-        }
+        val current = banners.getOrNull(pagerState.currentPage)
+        val currentIsGlb = current != null && (
+            current.mediaType.equals("GLB_3D", ignoreCase = true) ||
+                current.mediaUrl.lowercase().contains(".glb")
+            )
+        delay(if (currentIsGlb) 40_000L else 3_000L)
+        val next = (pagerState.currentPage + 1) % banners.size
+        pagerState.animateScrollToPage(next)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -952,10 +955,15 @@ private fun HomeHeroCarousel16x9(
             val banner = banners[page]
             val isGlb = banner.mediaType.equals("GLB_3D", ignoreCase = true) ||
                 banner.mediaUrl.lowercase().contains(".glb")
+            val parsedBgColor = remember(banner.bgColorHex) {
+                banner.bgColorHex.takeIf { it.isNotBlank() }?.let { hex ->
+                    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+                }
+            }
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF071746)
+                color = parsedBgColor ?: Color(0xFF071746)
             ) {
                 Box(
                     modifier = Modifier
@@ -967,14 +975,17 @@ private fun HomeHeroCarousel16x9(
                             modifier = Modifier.fillMaxSize(),
                             height = 200.dp,
                             glbUrl = banner.mediaUrl,
+                            backdropImageUrl = banner.bgImageUrl,
+                            backdropColor = parsedBgColor,
+                            backdropDrawableRes = R.drawable.bg_welcome_studio,
                             interactive = true,
                             autoRotate = true,
                             showHintBadge = false
                         )
                         Surface(
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = Color.White.copy(alpha = 0.94f),
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.65f)),
                             shadowElevation = 4.dp,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
@@ -982,7 +993,7 @@ private fun HomeHeroCarousel16x9(
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .glossyShineSweep(durationMs = 2600, maxAlpha = 0.45f)
+                                    .glossyShineSweep(durationMs = 3600, maxAlpha = 0.24f)
                                     .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)

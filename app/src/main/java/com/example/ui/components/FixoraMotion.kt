@@ -184,41 +184,36 @@ fun GlassCard(
             shadowElevation = if (onClick != null && pressed) 2.dp else 11.dp
         ) {}
 
-        // Raised Frosted Glass Top Face with Glossy 3D Shine
+        // Raised Crystal-Clear 3D Glass Top Face
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = animOffsetY }
                 .then(clickMod),
             shape = shape,
-            color = Color(0xD4FFFFFF),
+            color = Color(0xECFFFFFF),
             shadowElevation = 0.dp,
             border = BorderStroke(
                 width = if (highlightAccent != null) 1.6.dp else borderWidth,
                 brush = Brush.verticalGradient(
                     listOf(
                         Color.White,
-                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.48f) else borderColor.copy(alpha = 0.90f),
-                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.30f) else Color(0xFFB4A5F5).copy(alpha = 0.60f)
+                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.55f) else borderColor.copy(alpha = 0.92f),
+                        if (highlightAccent != null) highlightAccent.copy(alpha = 0.34f) else Color(0xFFB4A5F5).copy(alpha = 0.65f)
                     )
                 )
             )
         ) {
             Box(
-                modifier = Modifier
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.68f),
-                                Color.White.copy(alpha = 0.16f),
-                                Color(0xFFEDE9FE).copy(alpha = 0.22f)
-                            )
+                modifier = Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.30f),
+                            Color.Transparent,
+                            if (highlightAccent != null) highlightAccent.copy(alpha = 0.05f) else Color(0xFFEDE9FE).copy(alpha = 0.14f)
                         )
                     )
-                    .then(
-                        if (highlightAccent != null) Modifier.glossyShineSweep(durationMs = 3600, maxAlpha = 0.38f)
-                        else Modifier
-                    ),
+                ),
                 content = content
             )
         }
@@ -226,18 +221,20 @@ fun GlassCard(
 }
 
 /**
- * Smooth diagonal specular light gleam for 3D buttons, glass docks, and hero cards.
+ * Crisp, narrow intermittent specular diamond glint for 3D buttons and glowing pills.
+ * Pauses cleanly between sweeps so gradients, icons, and text remain 100% vivid and never dull.
  */
 fun Modifier.glossyShineSweep(
-    durationMs: Int = 2600,
-    maxAlpha: Float = 0.50f
+    durationMs: Int = 3600,
+    maxAlpha: Float = 0.24f
 ): Modifier = composed {
+    val cycleMs = durationMs.coerceAtLeast(3200)
     val infinite = rememberInfiniteTransition(label = "glossy_shine")
     val progress by infinite.animateFloat(
-        initialValue = -0.6f,
-        targetValue = 1.6f,
+        initialValue = -0.35f,
+        targetValue = 3.1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMs, easing = LinearEasing),
+            animation = tween(cycleMs, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "shine_sweep"
@@ -245,23 +242,26 @@ fun Modifier.glossyShineSweep(
     this.drawWithCache {
         onDrawWithContent {
             drawContent()
-            val w = size.width
-            val h = size.height
-            val cx = w * progress
-            val band = (w * 0.36f).coerceAtLeast(80f)
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = maxAlpha * 0.45f),
-                        Color.White.copy(alpha = maxAlpha),
-                        Color.White.copy(alpha = maxAlpha * 0.45f),
-                        Color.Transparent
-                    ),
-                    start = Offset(cx - band, 0f),
-                    end = Offset(cx + band, h)
+            if (progress in -0.25f..1.25f) {
+                val w = size.width
+                val h = size.height
+                val cx = w * progress
+                val band = (w * 0.14f).coerceIn(22f, 46f)
+                val peak = maxAlpha.coerceAtMost(0.28f)
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = peak * 0.35f),
+                            Color.White.copy(alpha = peak),
+                            Color.White.copy(alpha = peak * 0.35f),
+                            Color.Transparent
+                        ),
+                        start = Offset(cx - band, 0f),
+                        end = Offset(cx + band * 0.75f, h)
+                    )
                 )
-            )
+            }
         }
     }
 }

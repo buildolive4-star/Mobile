@@ -42,6 +42,8 @@ class AruContentRepository(
                         subtitle = d.getString("subtitle").orEmpty(),
                         mediaType = d.getString("mediaType") ?: "IMAGE",
                         mediaUrl = url,
+                        bgImageUrl = d.getString("bgImageUrl").orEmpty(),
+                        bgColorHex = d.getString("bgColorHex").orEmpty(),
                         ctaLabel = d.getString("ctaLabel").orEmpty(),
                         order = d.getLong("order")?.toInt() ?: 0
                     )

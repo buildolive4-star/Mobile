@@ -342,6 +342,8 @@ data class HomeBanner(
     val subtitle: String = "",
     val mediaType: String = "IMAGE",
     val mediaUrl: String,
+    val bgImageUrl: String = "",
+    val bgColorHex: String = "",
     val ctaLabel: String = "",
     val order: Int = 0
 )

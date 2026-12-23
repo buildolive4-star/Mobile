@@ -211,13 +211,13 @@ fun LaptopModelDetailScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(
                                     Brush.radialGradient(
-                                        listOf(Color(0xFFE0ECFF), Color(0xFFF3ECFF), Color(0xFFFAF9FE))
+                                        listOf(Color(0xFF1E1B4B), Color(0xFF120C2B), Color(0xFF080618))
                                     )
                                 )
                                 .border(
                                     1.3.dp,
                                     Brush.verticalGradient(
-                                        listOf(Color.White, activeFinish.accentColor.copy(alpha = 0.35f))
+                                        listOf(Color.White, activeFinish.accentColor.copy(alpha = 0.45f))
                                     ),
                                     RoundedCornerShape(20.dp)
                                 ),
@@ -228,6 +228,7 @@ fun LaptopModelDetailScreen(
                                     modifier = Modifier.fillMaxSize(),
                                     height = 268.dp,
                                     posterImageUrl = model.imageUrl,
+                                    backdropDrawableRes = com.example.R.drawable.img_hero_glow_laptop_1797753896132,
                                     autoRotate = true,
                                     cameraOrbit = orbitPresets[orbitIdx].second,
                                     resetSignal = resetSignal,

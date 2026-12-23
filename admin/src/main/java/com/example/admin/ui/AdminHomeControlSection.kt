@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -379,9 +381,22 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
     var subtitle by remember { mutableStateOf(initial?.subtitle.orEmpty()) }
     var mediaType by remember { mutableStateOf(initial?.mediaType ?: "IMAGE") }
     var mediaUrl by remember { mutableStateOf(initial?.mediaUrl.orEmpty()) }
+    var bgImageUrl by remember { mutableStateOf(initial?.bgImageUrl.orEmpty()) }
+    var bgColorHex by remember { mutableStateOf(initial?.bgColorHex.orEmpty()) }
     var cta by remember { mutableStateOf(initial?.ctaLabel.orEmpty()) }
     var orderText by remember { mutableStateOf((initial?.order ?: 0).toString()) }
     var enabled by remember { mutableStateOf(initial?.enabled ?: true) }
+    val backdropPresets = remember {
+        listOf(
+            "Studio Auto" to "",
+            "Cosmic Violet" to "#2E1065",
+            "Electric Indigo" to "#1E1B4B",
+            "Midnight Blue" to "#0B193D",
+            "Emerald Dark" to "#064E3B",
+            "Ruby Sunset" to "#7C2D12",
+            "Obsidian" to "#0F172A"
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -406,6 +421,24 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Text(
+                        "Holds on Home banner for 40 sec automatically. Choose a custom 3D backdrop image or color below (optional):",
+                        style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted)
+                    )
+                    ImgBbImagePickerField(
+                        imageUrl = bgImageUrl,
+                        onImageUploaded = { bgImageUrl = it },
+                        label = "3D Backdrop Image (Optional, ImgBB)"
+                    )
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(backdropPresets) { (label, hex) ->
+                            FilterChip(
+                                selected = bgColorHex.equals(hex, ignoreCase = true),
+                                onClick = { bgColorHex = hex },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                 }
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = subtitle, onValueChange = { subtitle = it }, label = { Text("Subtitle (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -427,6 +460,8 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
                             subtitle = subtitle,
                             mediaType = mediaType,
                             mediaUrl = mediaUrl,
+                            bgImageUrl = bgImageUrl,
+                            bgColorHex = bgColorHex,
                             ctaLabel = cta,
                             order = orderText.toIntOrNull() ?: 0,
                             enabled = enabled
