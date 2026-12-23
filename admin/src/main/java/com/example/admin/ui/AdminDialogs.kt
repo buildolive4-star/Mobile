@@ -445,6 +445,10 @@ fun ModelEditorDialog(
     var glbUrl by remember { mutableStateOf(initial?.glbUrl ?: "") }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl ?: "") }
     var isPopular by remember { mutableStateOf(initial?.isPopular ?: true) }
+    val finishChoices = remember {
+        listOf("Silver Frost", "Midnight Slate", "Ocean Blue", "Quartz Rose", "Space Gray", "Cosmic Gold")
+    }
+    var selectedFinishes by remember { mutableStateOf(initial?.finishes ?: emptyList()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -532,6 +536,22 @@ fun ModelEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 ImgBbImagePickerField(imageUrl = imageUrl, onImageUploaded = { imageUrl = it }, label = "Laptop Photo (ImgBB)")
+                Text("Available Finishes (only selected appear in User app)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    finishChoices.forEach { fin ->
+                        val isSel = fin in selectedFinishes
+                        FilterChip(
+                            selected = isSel,
+                            onClick = {
+                                selectedFinishes = if (isSel) selectedFinishes - fin else selectedFinishes + fin
+                            },
+                            label = { Text(fin) }
+                        )
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     Text("Featured / Popular Model", style = MaterialTheme.typography.bodySmall)
                     Switch(checked = isPopular, onCheckedChange = { isPopular = it })
@@ -554,6 +574,7 @@ fun ModelEditorDialog(
                             startingRepairPrice = (startPrice.toIntOrNull() ?: 999).coerceIn(99, 50000),
                             imageUrl = imageUrl,
                             glbUrl = glbUrl.trim(),
+                            finishes = selectedFinishes,
                             isPopular = isPopular
                         )
                     )

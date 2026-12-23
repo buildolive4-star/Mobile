@@ -82,6 +82,8 @@ data class AdminBooking(
     val issueImageUrls: List<String> = emptyList(),
     val isCustomProblem: Boolean = false,
     val selectedProblems: List<String> = emptyList(),
+    val arrivalStatus: String = "NONE",
+    val expertUid: String = "",
     val milestonesJson: String = "[]"
 )
 
@@ -142,6 +144,7 @@ data class AdminModel(
     val startingRepairPrice: Int = 1499,
     val imageUrl: String = "",
     val glbUrl: String = "",
+    val finishes: List<String> = emptyList(),
     val isPopular: Boolean = true
 )
 
@@ -239,6 +242,30 @@ data class AdminExpertApplication(
     val lng: Double = 75.7873,
     val photoUrl: String = "",
     val status: String = "PENDING"
+)
+
+data class AdminExpertLocation(
+    val userId: String,
+    val displayName: String,
+    val areaName: String = "",
+    val lat: Double = 26.9124,
+    val lng: Double = 75.7873,
+    val isOnTrip: Boolean = false,
+    val activeBookingId: String = "",
+    val updatedAtMillis: Long = 0L
+)
+
+data class AdminCallSession(
+    val callId: String,
+    val callerUid: String,
+    val callerName: String,
+    val expertUid: String,
+    val expertName: String,
+    val offerSdp: String,
+    val answerSdp: String,
+    val callerIce: List<String>,
+    val calleeIce: List<String>,
+    val status: String
 )
 
 data class AdminCustomerProfile(
@@ -343,6 +370,8 @@ data class AdminUiState(
     val warrantyOffers: List<AdminWarrantyOffer> = emptyList(),
     val faqs: List<AdminFaq> = emptyList(),
     val expertApplications: List<AdminExpertApplication> = emptyList(),
+    val expertLocations: List<AdminExpertLocation> = emptyList(),
+    val activeCall: AdminCallSession? = null,
     val customers: List<AdminCustomerProfile> = emptyList(),
     val coAdminInvites: List<AdminCoAdminInvite> = emptyList(),
     val coAdmins: List<AdminMemberRecord> = emptyList(),

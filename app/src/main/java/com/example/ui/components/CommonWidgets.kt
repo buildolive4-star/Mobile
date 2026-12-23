@@ -174,12 +174,18 @@ fun FixoraGlassButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(4.dp, shape, ambientColor = Color(0xFFB3C5E5), spotColor = accentColor.copy(alpha = 0.14f))
+            .shadow(8.dp, shape, ambientColor = accentColor.copy(alpha = 0.25f), spotColor = PurpleAccent.copy(alpha = 0.22f))
             .clip(shape)
-            .background(Color.White)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.88f), Color.White.copy(alpha = 0.68f))
+                )
+            )
             .border(
-                width = 1.dp,
-                color = accentColor.copy(alpha = 0.35f),
+                width = 1.4.dp,
+                brush = Brush.linearGradient(
+                    listOf(Color.White, accentColor.copy(alpha = 0.45f))
+                ),
                 shape = shape
             )
             .testTag(testTag)
@@ -206,7 +212,7 @@ fun FixoraGlassButton(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite),
+                style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -275,50 +281,112 @@ fun FixoraSectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    Row(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.SpaceBetween
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xCEFFFFFF),
+        shadowElevation = 7.dp,
+        border = BorderStroke(
+            1.4.dp,
+            Brush.horizontalGradient(
+                listOf(Color.White, ElectricBlue.copy(alpha = 0.32f), PurpleAccent.copy(alpha = 0.28f))
+            )
+        )
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = eyebrow.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = ElectricBlue,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.9.sp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.55f),
+                            ElectricBlue.copy(alpha = 0.06f),
+                            PurpleAccent.copy(alpha = 0.08f)
+                        )
+                    )
                 )
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    color = PremiumWhite,
-                    fontWeight = FontWeight.Bold
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (actionLabel != null && onAction != null) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onAction)
-                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .width(5.dp)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
+                            )
+                        )
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(ElectricBlue, PurpleAccent)
+                                )
+                            )
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = eyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp,
+                                fontSize = 9.sp
+                            ),
+                            maxLines = 1
+                        )
+                    }
                     Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.titleSmall.copy(color = ElectricBlue)
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = PremiumWhite,
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.width(2.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        tint = ElectricBlue,
-                        modifier = Modifier.size(14.dp)
-                    )
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.90f),
+                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.30f)),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clickable(onClick = onAction)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = ElectricBlue,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = actionLabel,
+                            tint = PurpleAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                 }
             }
         }

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.admin.model.AdminBooking
 import com.example.admin.model.AdminCoAdminInvite
+import com.example.admin.model.AdminExpertLocation
 import com.example.admin.model.AdminMemberRecord
 import com.example.admin.model.AdminTechnician
 import com.example.admin.theme.ElectricBlue
@@ -47,6 +48,7 @@ fun AdminDispatchMap(
     modifier: Modifier = Modifier,
     coAdminInvites: List<AdminCoAdminInvite> = emptyList(),
     coAdmins: List<AdminMemberRecord> = emptyList(),
+    expertLocations: List<AdminExpertLocation> = emptyList(),
     showCoAdminAreas: Boolean = false,
     height: Dp = 320.dp
 ) {
@@ -54,8 +56,25 @@ fun AdminDispatchMap(
         bookings.filter { it.status == "ACTIVE" || it.status == "PENDING" }
     }
 
-    val markers = remember(technicians, activeBookings, selectedTechId, coAdminInvites, coAdmins, showCoAdminAreas) {
+    val markers = remember(technicians, activeBookings, selectedTechId, coAdminInvites, coAdmins, expertLocations, showCoAdminAreas) {
         buildList {
+            expertLocations.forEach { loc ->
+                if (loc.lat != 0.0 || loc.lng != 0.0) {
+                    add(
+                        AdminLeafletMarker(
+                            id = "exp_${loc.userId}",
+                            lat = loc.lat,
+                            lng = loc.lng,
+                            title = "${loc.displayName} (${if (loc.isOnTrip) "ON TRIP" else "LIVE"})",
+                            subtitle = buildString {
+                                append(loc.areaName.ifBlank { "Live GPS" })
+                                if (loc.activeBookingId.isNotBlank()) append(" • ${loc.activeBookingId}")
+                            },
+                            colorHex = if (loc.isOnTrip) "#EC4899" else "#7C3AED"
+                        )
+                    )
+                }
+            }
             if (showCoAdminAreas) {
                 coAdminInvites.filter { it.active }.forEach { inv ->
                     add(
@@ -176,6 +195,7 @@ fun AdminDispatchMap(
                     MapDot(ElectricBlue, "Tech")
                     MapDot(EmeraldSuccess, "Active")
                     MapDot(VibrantOrange, "Pending")
+                    if (expertLocations.isNotEmpty()) MapDot(Color(0xFFEC4899), "Expert")
                     if (showCoAdminAreas) MapDot(PurpleAccent, "Zones")
                 }
             }

@@ -44,92 +44,82 @@ fun BrandTile3D(
 ) {
     GlassCard(
         modifier = modifier
-            .then(if (compact) Modifier.width(128.dp) else Modifier.fillMaxWidth())
+            .then(if (compact) Modifier.width(126.dp) else Modifier.fillMaxWidth())
             .testTag("brand_card_${brand.id}"),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         highlightAccent = brand.accentStart,
         onClick = onClick
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (compact) 86.dp else 112.dp)
+                    .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = brand.accentStart.copy(alpha = 0.35f), spotColor = brand.accentEnd.copy(alpha = 0.35f))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd)))
+                    .border(1.2.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(if (compact) 44.dp else 52.dp)
-                        .shadow(10.dp, RoundedCornerShape(15.dp), ambientColor = brand.accentStart.copy(alpha = 0.45f), spotColor = brand.accentEnd.copy(alpha = 0.45f))
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(brand.accentStart.copy(alpha = 0.65f))
-                        .padding(bottom = 3.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd)))
-                        .border(1.2.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f), RoundedCornerShape(15.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (brand.imageUrl.isNotBlank()) {
-                        coil.compose.AsyncImage(
-                            model = brand.imageUrl,
-                            contentDescription = brand.name,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.matchParentSize()
+                if (brand.imageUrl.isNotBlank()) {
+                    coil.compose.AsyncImage(
+                        model = brand.imageUrl,
+                        contentDescription = brand.name,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.matchParentSize()
+                    )
+                } else {
+                    Text(
+                        text = brand.monogram,
+                        style = (if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium).copy(
+                            color = PureWhiteInk,
+                            fontWeight = FontWeight.ExtraBold
                         )
-                    } else {
-                        GlassSheenOverlay(durationMs = 4600, alpha = 0.22f)
-                        Text(
-                            text = brand.monogram,
-                            style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
-                                color = PureWhiteInk,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
+                    )
                 }
-                Surface(
-                    color = brand.accentStart.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, brand.accentStart.copy(alpha = 0.25f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (brand.modelCount > 0) {
+                    Surface(
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.90f),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, brand.accentStart.copy(alpha = 0.28f)),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(5.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LaptopMac,
-                            contentDescription = null,
-                            tint = brand.accentStart,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = "${brand.modelCount}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = brand.accentStart,
-                                fontWeight = FontWeight.Bold
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LaptopMac,
+                                contentDescription = null,
+                                tint = brand.accentStart,
+                                modifier = Modifier.size(10.dp)
                             )
-                        )
+                            Spacer(Modifier.width(2.dp))
+                            Text(
+                                text = "${brand.modelCount}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = brand.accentStart,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
             }
-            Column {
-                Text(
-                    text = brand.name,
-                    style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    text = brand.popularModelsText,
-                    style = MaterialTheme.typography.bodySmall.copy(color = MistText),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = brand.name,
+                style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.ExtraBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

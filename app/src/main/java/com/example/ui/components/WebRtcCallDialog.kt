@@ -113,12 +113,13 @@ fun WebRtcCallDialog(
     }
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var pageLoaded by remember(session.callId) { mutableStateOf(false) }
     var isMuted by remember { mutableStateOf(false) }
     var connectionLabel by remember {
         mutableStateOf(
             when {
                 !isCaller && session.status == "RINGING" -> "Incoming WebRTC Call..."
-                isCaller && session.status == "RINGING" -> "Ringing expert..."
+                isCaller && session.status == "RINGING" -> "Ringing..."
                 else -> "Connecting WebRTC audio..."
             }
         )
@@ -139,9 +140,30 @@ fun WebRtcCallDialog(
             let pc = null;
             let localStream = null;
             let started = false;
+            let pendingOffer = null;
+            let pendingAnswer = null;
+            let pendingIce = [];
 
             function logState(msg) {
               if (window.RtcBridge && window.RtcBridge.onState) window.RtcBridge.onState(msg);
+            }
+
+            async function drainPending() {
+              if (!pc) return;
+              if (pendingOffer) {
+                const o = pendingOffer; pendingOffer = null;
+                await window.applyRemoteOffer(o);
+              }
+              if (pendingAnswer) {
+                const a = pendingAnswer; pendingAnswer = null;
+                await window.applyRemoteAnswer(a);
+              }
+              if (pendingIce.length > 0 && pc.remoteDescription) {
+                const list = pendingIce.slice(); pendingIce = [];
+                for (const c of list) {
+                  try { await pc.addIceCandidate(new RTCIceCandidate(JSON.parse(c))); } catch (e) {}
+                }
+              }
             }
 
             async function startRtc(isCaller) {
@@ -150,12 +172,16 @@ fun WebRtcCallDialog(
               try {
                 localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
                 pc = new RTCPeerConnection({
-                  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }]
+                  iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:stun2.l.google.com:19302' }
+                  ]
                 });
                 localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
                 pc.ontrack = (ev) => {
                   const audio = document.getElementById('remoteAudio');
-                  if (audio && ev.streams[0]) { audio.srcObject = ev.streams[0]; }
+                  if (audio && ev.streams[0]) { audio.srcObject = ev.streams[0]; audio.play && audio.play().catch(()=>{}); }
                   logState('Connected • Live HD Audio');
                 };
                 pc.onicecandidate = (ev) => {
@@ -165,6 +191,7 @@ fun WebRtcCallDialog(
                 };
                 pc.onconnectionstatechange = () => {
                   if (pc.connectionState === 'connected') logState('Connected • Live HD Audio');
+                  else if (pc.connectionState === 'connecting') logState('Connecting audio...');
                   else if (pc.connectionState === 'failed') logState('Connection interrupted');
                 };
                 if (isCaller) {
@@ -173,17 +200,19 @@ fun WebRtcCallDialog(
                   if (window.RtcBridge && window.RtcBridge.onOffer) {
                     window.RtcBridge.onOffer(JSON.stringify(offer));
                   }
-                  logState('Ringing expert...');
+                  logState('Ringing...');
                 } else {
-                  logState('Ready for offer...');
+                  logState('Accepting call...');
                 }
+                await drainPending();
               } catch (err) {
                 logState('Mic/WebRTC error: ' + err.message);
               }
             }
 
             window.applyRemoteOffer = async function(sdpJson) {
-              if (!pc) return;
+              if (!pc) { pendingOffer = sdpJson; return; }
+              if (pc.signalingState !== 'stable') return;
               const desc = JSON.parse(sdpJson);
               await pc.setRemoteDescription(new RTCSessionDescription(desc));
               const answer = await pc.createAnswer();
@@ -191,18 +220,21 @@ fun WebRtcCallDialog(
               if (window.RtcBridge && window.RtcBridge.onAnswer) {
                 window.RtcBridge.onAnswer(JSON.stringify(answer));
               }
+              await drainPending();
               logState('Connecting audio...');
             };
 
             window.applyRemoteAnswer = async function(sdpJson) {
-              if (!pc || pc.currentRemoteDescription) return;
+              if (!pc) { pendingAnswer = sdpJson; return; }
+              if (pc.currentRemoteDescription) return;
               const desc = JSON.parse(sdpJson);
               await pc.setRemoteDescription(new RTCSessionDescription(desc));
+              await drainPending();
               logState('Connecting audio...');
             };
 
             window.addRemoteIce = async function(candJson) {
-              if (!pc) return;
+              if (!pc || !pc.remoteDescription) { pendingIce.push(candJson); return; }
               try {
                 await pc.addIceCandidate(new RTCIceCandidate(JSON.parse(candJson)));
               } catch (e) {}
@@ -218,32 +250,32 @@ fun WebRtcCallDialog(
         """.trimIndent()
     }
 
-    // Apply remote SDP once available
-    LaunchedEffect(canStartEngine, session.offerSdp, session.answerSdp, webViewRef, appliedRemoteSdp) {
+    // Apply remote SDP once WebView HTML is ready
+    LaunchedEffect(canStartEngine, pageLoaded, session.offerSdp, session.answerSdp, webViewRef, appliedRemoteSdp) {
         val wv = webViewRef ?: return@LaunchedEffect
-        if (!canStartEngine) return@LaunchedEffect
+        if (!canStartEngine || !pageLoaded) return@LaunchedEffect
         if (isCaller && !appliedRemoteSdp && session.answerSdp.isNotBlank()) {
             appliedRemoteSdp = true
             val q = JSONObject.quote(session.answerSdp)
-            wv.evaluateJavascript("window.applyRemoteAnswer($q);", null)
+            wv.evaluateJavascript("window.applyRemoteAnswer && window.applyRemoteAnswer($q);", null)
         } else if (!isCaller && !appliedRemoteSdp && session.offerSdp.isNotBlank()) {
             appliedRemoteSdp = true
             val q = JSONObject.quote(session.offerSdp)
-            wv.evaluateJavascript("window.applyRemoteOffer($q);", null)
+            wv.evaluateJavascript("window.applyRemoteOffer && window.applyRemoteOffer($q);", null)
         }
     }
 
-    // Apply new remote ICE candidates
+    // Apply new remote ICE candidates once WebView HTML is ready
     val remoteIceList = if (isCaller) session.calleeIce else session.callerIce
-    LaunchedEffect(canStartEngine, remoteIceList.size, webViewRef) {
+    LaunchedEffect(canStartEngine, pageLoaded, remoteIceList.size, webViewRef) {
         val wv = webViewRef ?: return@LaunchedEffect
-        if (!canStartEngine) return@LaunchedEffect
+        if (!canStartEngine || !pageLoaded) return@LaunchedEffect
         if (remoteIceList.size > seenRemoteIceCount) {
             val newItems = remoteIceList.subList(seenRemoteIceCount, remoteIceList.size)
             seenRemoteIceCount = remoteIceList.size
             val arr = JSONArray(newItems)
             wv.evaluateJavascript(
-                "(function(list){list.forEach(function(c){window.addRemoteIce(c);});})(${arr});",
+                "(function(list){list.forEach(function(c){window.addRemoteIce && window.addRemoteIce(c);});})(${arr});",
                 null
             )
         }
@@ -383,6 +415,7 @@ fun WebRtcCallDialog(
                             webViewClient = object : WebViewClient() {
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
+                                    pageLoaded = true
                                     view?.evaluateJavascript("window.startRtc($isCaller);", null)
                                 }
                             }

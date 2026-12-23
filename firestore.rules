@@ -38,6 +38,12 @@ service cloud.firestore {
         );
     }
 
+    function isApprovedExpert() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/expert_applications/$(request.auth.uid))
+        && get(/databases/$(database)/documents/expert_applications/$(request.auth.uid)).data.status == 'APPROVED';
+    }
+
     function isValidId(id) {
       return id is string && id.matches('^[a-zA-Z0-9_-]{1,100}$');
     }
@@ -98,10 +104,11 @@ service cloud.firestore {
       return d.keys().hasOnly([
           'userId', 'customerName', 'customerPhone', 'customerLat', 'customerLng',
           'serviceId', 'serviceName', 'serviceKind', 'laptopName', 'brandName',
-          'technicianId', 'price', 'discount', 'status', 'statusLabel', 'etaText',
+          'technicianId', 'expertUid', 'price', 'discount', 'status', 'statusLabel', 'etaText',
           'progress', 'scheduledLabel', 'paymentLabel', 'destX', 'destY', 'destLat',
           'destLng', 'addressArea', 'addressText', 'problemNote', 'issueImageUrls',
-          'isCustomProblem', 'selectedProblems', 'milestonesJson', 'createdAt', 'updatedAt'
+          'isCustomProblem', 'selectedProblems', 'arrivalStatus', 'arrivalVerifiedAt',
+          'milestonesJson', 'createdAt', 'updatedAt'
         ])
         && nonEmptyStr(d.userId, 128)
         && (!('customerName' in d) || (d.customerName is string && d.customerName.size() <= 120))
@@ -114,6 +121,7 @@ service cloud.firestore {
         && nonEmptyStr(d.laptopName, 120)
         && nonEmptyStr(d.brandName, 64)
         && nonEmptyStr(d.technicianId, 80)
+        && (!('expertUid' in d) || (d.expertUid is string && d.expertUid.size() <= 128))
         && d.price is int && d.price >= 0 && d.price <= 200000
         && d.discount is int && d.discount >= 0 && d.discount <= 50000
         && d.status in ['PENDING', 'ACTIVE', 'COMPLETED', 'CANCELLED']
@@ -132,6 +140,8 @@ service cloud.firestore {
         && (!('issueImageUrls' in d) || (d.issueImageUrls is list && d.issueImageUrls.size() <= 5))
         && (!('isCustomProblem' in d) || d.isCustomProblem is bool)
         && (!('selectedProblems' in d) || (d.selectedProblems is list && d.selectedProblems.size() <= 20))
+        && (!('arrivalStatus' in d) || d.arrivalStatus in ['NONE', 'PENDING_USER', 'VERIFIED'])
+        && (!('arrivalVerifiedAt' in d) || (d.arrivalVerifiedAt is string && d.arrivalVerifiedAt.size() <= 64) || d.arrivalVerifiedAt is timestamp)
         && d.milestonesJson is string && d.milestonesJson.size() <= 4000
         && d.createdAt is timestamp
         && d.updatedAt is timestamp;
@@ -198,7 +208,7 @@ service cloud.firestore {
     function isValidCatalogModel(d) {
       return d.keys().hasOnly([
           'brandId', 'brandName', 'name', 'processor', 'ram', 'storage',
-          'screenSize', 'startingRepairPrice', 'imageUrl', 'glbUrl', 'isPopular', 'updatedAt'
+          'screenSize', 'startingRepairPrice', 'imageUrl', 'glbUrl', 'finishes', 'isPopular', 'updatedAt'
         ])
         && nonEmptyStr(d.brandId, 80)
         && nonEmptyStr(d.brandName, 60)
@@ -210,6 +220,7 @@ service cloud.firestore {
         && d.startingRepairPrice is int && d.startingRepairPrice >= 0 && d.startingRepairPrice <= 50000
         && isValidOptionalHttpsUrl(d.imageUrl)
         && isValidOptionalHttpsUrl(d.glbUrl)
+        && (!('finishes' in d) || (d.finishes is list && d.finishes.size() <= 12))
         && d.isPopular is bool
         && d.updatedAt is timestamp;
     }
@@ -335,10 +346,11 @@ service cloud.firestore {
 
     function isValidCallSession(d) {
       return d.keys().hasOnly([
-          'callerUid', 'callerName', 'expertUid', 'expertName',
+          'callId', 'callerUid', 'callerName', 'expertUid', 'expertName',
           'offerSdp', 'answerSdp', 'callerIce', 'calleeIce',
           'status', 'createdAt', 'updatedAt'
         ])
+        && (!('callId' in d) || nonEmptyStr(d.callId, 128))
         && nonEmptyStr(d.callerUid, 128)
         && nonEmptyStr(d.callerName, 100)
         && nonEmptyStr(d.expertUid, 128)
@@ -349,6 +361,21 @@ service cloud.firestore {
         && d.calleeIce is list && d.calleeIce.size() <= 40
         && d.status in ['RINGING', 'ACCEPTED', 'ENDED', 'DECLINED']
         && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidExpertLocation(d) {
+      return d.keys().hasOnly([
+          'userId', 'displayName', 'areaName', 'lat', 'lng',
+          'isOnTrip', 'activeBookingId', 'updatedAt'
+        ])
+        && nonEmptyStr(d.userId, 128)
+        && nonEmptyStr(d.displayName, 120)
+        && d.areaName is string && d.areaName.size() <= 140
+        && isNum(d.lat)
+        && isNum(d.lng)
+        && d.isOnTrip is bool
+        && d.activeBookingId is string && d.activeBookingId.size() <= 128
         && d.updatedAt is timestamp;
     }
 
@@ -518,9 +545,9 @@ service cloud.firestore {
 
     match /bookings/{bookingId} {
       allow get: if isSignedIn() && isValidId(bookingId)
-        && (existing().userId == request.auth.uid || hasAdminPerm('canOrders'));
+        && (existing().userId == request.auth.uid || hasAdminPerm('canOrders') || isApprovedExpert());
       allow list: if isSignedIn()
-        && (existing().userId == request.auth.uid || hasAdminPerm('canOrders'));
+        && (existing().userId == request.auth.uid || hasAdminPerm('canOrders') || isApprovedExpert());
       allow create: if isSignedIn() && isValidId(bookingId)
         && isValidBooking(incoming())
         && incoming().createdAt <= request.time
@@ -538,6 +565,17 @@ service cloud.firestore {
             && existing().status in ['PENDING', 'ACTIVE']
             && incoming().status == 'CANCELLED'
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusLabel', 'etaText', 'progress', 'updatedAt'])
+          )
+          || (
+            existing().userId == request.auth.uid
+            && existing().get('arrivalStatus', 'NONE') == 'PENDING_USER'
+            && incoming().arrivalStatus == 'VERIFIED'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'arrivalVerifiedAt', 'statusLabel', 'updatedAt'])
+          )
+          || (
+            isApprovedExpert()
+            && incoming().arrivalStatus == 'PENDING_USER'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'statusLabel', 'etaText', 'progress', 'expertUid', 'updatedAt'])
           )
         );
       allow delete: if hasAdminPerm('canOrders');
@@ -657,11 +695,22 @@ service cloud.firestore {
       allow delete: if hasAdminPerm('canExperts');
     }
 
+    match /expert_locations/{uid} {
+      allow get: if isOwner(uid) || isActiveAdmin();
+      allow list: if isActiveAdmin();
+      allow create, update: if (isOwner(uid) || isActiveAdmin())
+        && isValidId(uid)
+        && isValidExpertLocation(incoming())
+        && incoming().userId == uid
+        && incoming().updatedAt <= request.time;
+      allow delete: if isActiveAdmin();
+    }
+
     match /call_sessions/{callId} {
       allow get: if isSignedIn() && isValidId(callId)
-        && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid);
+        && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid || isActiveAdmin());
       allow list: if isSignedIn()
-        && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid);
+        && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid || isActiveAdmin());
       allow create: if isSignedIn() && isValidId(callId)
         && isValidCallSession(incoming())
         && incoming().callerUid == request.auth.uid
@@ -669,7 +718,7 @@ service cloud.firestore {
         && incoming().createdAt <= request.time
         && incoming().updatedAt <= request.time;
       allow update: if isSignedIn() && isValidId(callId)
-        && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid)
+        && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid || isActiveAdmin())
         && isValidCallSession(incoming())
         && incoming().callerUid == existing().callerUid
         && incoming().expertUid == existing().expertUid

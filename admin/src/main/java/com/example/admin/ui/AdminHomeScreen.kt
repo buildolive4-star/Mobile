@@ -37,15 +37,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +155,8 @@ fun AdminHomeScreen(
     ) -> Unit,
     onToggleInviteActive: (AdminCoAdminInvite) -> Unit,
     onDeleteInvite: (String) -> Unit,
-    onSetCoAdminActive: (AdminMemberRecord, Boolean) -> Unit
+    onSetCoAdminActive: (AdminMemberRecord, Boolean) -> Unit,
+    onCallExpert: (String, String) -> Unit = { _, _ -> }
 ) {
     Box(
         modifier = Modifier
@@ -264,7 +268,7 @@ fun AdminHomeScreen(
                         onSelectTech(techId)
                         onSelectTab(AdminTab.MAP)
                     }
-                    AdminTab.MAP -> MapTab(state, onSelectTech, onMoveTech, onAdvanceOrder)
+                    AdminTab.MAP -> MapTab(state, onSelectTech, onMoveTech, onAdvanceOrder, onCallExpert)
                     AdminTab.CATALOG -> CatalogTab(
                         state = state,
                         onSelectSection = onSelectCatalogSection,
@@ -572,6 +576,20 @@ private fun OrderCard(
                 Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.bodySmall)
                 Text("${b.addressArea}${if (b.addressText.isNotBlank()) " • ${b.addressText}" else ""}", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
                 Text("Engineer: ${tech?.name ?: "Unassigned"}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold))
+                if (b.arrivalStatus != "NONE") {
+                    val (arrLabel, arrColor) = when (b.arrivalStatus) {
+                        "VERIFIED" -> "Arrival Verified ✓" to EmeraldSuccess
+                        "PENDING_USER" -> "Pending User Approval" to VibrantOrange
+                        else -> "Not Arrived" to SlateMuted
+                    }
+                    Surface(color = arrColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                        Text(
+                            arrLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(color = arrColor, fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
                 if (b.problemNote.isNotBlank()) {
                     Text("Issue: ${b.problemNote}", style = MaterialTheme.typography.labelSmall.copy(color = InkDark))
                 }
@@ -634,9 +652,18 @@ private fun OrderCard(
 }
 
 @Composable
-private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTech: (String) -> Unit, onAdvanceOrder: (String) -> Unit) {
+private fun MapTab(
+    state: AdminUiState,
+    onSelectTech: (String) -> Unit,
+    onMoveTech: (String) -> Unit,
+    onAdvanceOrder: (String) -> Unit,
+    onCallExpert: (String, String) -> Unit
+) {
     val tech = state.technicians.find { it.id == state.selectedTechId } ?: state.technicians.firstOrNull()
     val job = if (tech != null) state.bookings.firstOrNull { it.technicianId == tech.id && (it.status == "ACTIVE" || it.status == "PENDING") } else null
+    val approvedExperts = remember(state.expertApplications) {
+        state.expertApplications.filter { it.status == "APPROVED" }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
@@ -645,7 +672,7 @@ private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTe
         item {
             Column {
                 Text("Live Dispatch Map", style = MaterialTheme.typography.titleMedium)
-                Text("Move any engineer GPS stop — updates ARU User tracking live", style = MaterialTheme.typography.labelSmall)
+                Text("Track doorstep experts, verify arrivals & place check-in calls", style = MaterialTheme.typography.labelSmall)
             }
         }
         item {
@@ -656,9 +683,120 @@ private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTe
                 onSelectTech = onSelectTech,
                 coAdminInvites = state.coAdminInvites,
                 coAdmins = state.coAdmins,
+                expertLocations = state.expertLocations,
                 showCoAdminAreas = state.isSuperAdmin,
                 height = 330.dp
             )
+        }
+        item {
+            Text("Live Field Experts (GPS)", style = MaterialTheme.typography.titleMedium)
+        }
+        if (state.expertLocations.isEmpty() && approvedExperts.isEmpty()) {
+            item {
+                AdminCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "No live field experts yet. Approve experts in Control → Experts; once they start a doorstep trip, live GPS appears here.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted),
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            }
+        } else {
+            val locationByUid = state.expertLocations.associateBy { it.userId }
+            val combinedIds = (state.expertLocations.map { it.userId } + approvedExperts.map { it.userId }).distinct()
+            items(combinedIds, key = { "exp_card_$it" }) { uid ->
+                val loc = locationByUid[uid]
+                val app = approvedExperts.find { it.userId == uid }
+                val displayName = loc?.displayName?.ifBlank { app?.displayName.orEmpty() } ?: app?.displayName ?: "Field Expert"
+                val isOnTrip = loc?.isOnTrip == true
+                val statusLabel = when {
+                    isOnTrip -> "TRIP LIVE"
+                    loc != null -> "IDLE"
+                    else -> "OFFLINE"
+                }
+                val statusColor = when {
+                    isOnTrip -> Color(0xFFEC4899)
+                    loc != null -> EmeraldSuccess
+                    else -> SlateMuted
+                }
+                val linkedJob = state.bookings.firstOrNull {
+                    (it.expertUid == uid || (loc?.activeBookingId?.isNotBlank() == true && it.bookingId == loc.activeBookingId)) &&
+                        (it.status == "ACTIVE" || it.status == "PENDING")
+                }
+                AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = if (isOnTrip) Color(0xFFEC4899) else null) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(statusColor.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = statusColor, modifier = Modifier.size(20.dp))
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    val coordText = if (loc != null) {
+                                        "${loc.areaName.ifBlank { "Live GPS" }} • %.4f, %.4f".format(java.util.Locale.US, loc.lat, loc.lng)
+                                    } else {
+                                        app?.areaName?.ifBlank { "Awaiting trip GPS" } ?: "Awaiting trip GPS"
+                                    }
+                                    Text(coordText, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Surface(color = statusColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    statusLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = statusColor, fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        if (linkedJob != null) {
+                            val (arrText, arrColor) = when (linkedJob.arrivalStatus) {
+                                "VERIFIED" -> "Arrival Verified ✓" to EmeraldSuccess
+                                "PENDING_USER" -> "Pending User Approval" to VibrantOrange
+                                else -> "Not Arrived" to SlateMuted
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = arrColor, modifier = Modifier.size(14.dp))
+                                Text(
+                                    "${linkedJob.bookingId} • $arrText",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = arrColor, fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        }
+                        Surface(
+                            color = ElectricBlue,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("call_expert_checkin_$uid"),
+                            onClick = { onCallExpert(uid, displayName) }
+                        ) {
+                            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Call, contentDescription = "Call Expert", tint = PureWhite, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "Call Expert (Check-In)",
+                                    style = MaterialTheme.typography.labelMedium.copy(color = PureWhite, fontWeight = FontWeight.Bold)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("Assigned Engineers", style = MaterialTheme.typography.titleMedium)
         }
         item {
             if (tech == null) {
@@ -693,9 +831,23 @@ private fun MapTab(state: AdminUiState, onSelectTech: (String) -> Unit, onMoveTe
                             }
                         }
                         if (job != null) {
+                            val (arrLabel, arrColor) = when (job.arrivalStatus) {
+                                "VERIFIED" -> "Arrival Verified ✓" to EmeraldSuccess
+                                "PENDING_USER" -> "Pending User Approval" to VibrantOrange
+                                else -> "Not Arrived" to SlateMuted
+                            }
                             Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text("Job ${job.bookingId}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Job ${job.bookingId}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                                        Surface(color = arrColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                                            Text(
+                                                arrLabel,
+                                                style = MaterialTheme.typography.labelSmall.copy(color = arrColor, fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
                                     Text("${job.laptopName} • ${job.serviceName}", style = MaterialTheme.typography.bodySmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
                                     Text("Dest: ${job.addressArea} • ${job.etaText}", style = MaterialTheme.typography.labelSmall)
                                 }

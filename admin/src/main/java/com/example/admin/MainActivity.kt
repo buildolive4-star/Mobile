@@ -73,6 +73,7 @@ import com.example.admin.theme.ElectricBlue
 import com.example.admin.theme.InkDark
 import com.example.admin.theme.PureWhite
 import com.example.admin.ui.AdminHomeScreen
+import com.example.admin.ui.AdminWebRtcCallDialog
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -222,6 +223,14 @@ class AdminViewModel(
         }
         operationalJobs += viewModelScope.launch {
             contentRepo.observeCustomers().collect { items -> _state.update { it.copy(customers = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeExpertLocations().collect { locs -> _state.update { it.copy(expertLocations = locs) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observeActiveAdminCalls(adminUid).collect { calls ->
+                _state.update { it.copy(activeCall = calls.firstOrNull()) }
+            }
         }
     }
 
@@ -635,6 +644,41 @@ class AdminViewModel(
             }
         }
     }
+
+    fun callExpert(expertUid: String, expertName: String) {
+        val callerName = _state.value.adminDisplayName.ifBlank { "ARU Admin" }
+        viewModelScope.launch {
+            val res = contentRepo.createCheckInCall(callerName, expertUid, expertName)
+            if (res.isFailure) {
+                _state.update {
+                    it.copy(snackbarMessage = "Call failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}")
+                }
+            }
+        }
+    }
+
+    fun sendCallOffer(callId: String, sdp: String) {
+        viewModelScope.launch { contentRepo.sendOfferSdp(callId, sdp) }
+    }
+
+    fun sendCallAnswer(callId: String, sdp: String) {
+        viewModelScope.launch { contentRepo.sendAnswerSdp(callId, sdp) }
+    }
+
+    fun sendCallIce(callId: String, isCaller: Boolean, candidateJson: String) {
+        viewModelScope.launch { contentRepo.appendIceCandidate(callId, isCaller, candidateJson) }
+    }
+
+    fun acceptCall(callId: String) {
+        viewModelScope.launch { contentRepo.updateCallStatus(callId, "ACCEPTED") }
+    }
+
+    fun endCall(callId: String) {
+        viewModelScope.launch {
+            contentRepo.updateCallStatus(callId, "ENDED")
+            _state.update { it.copy(activeCall = null) }
+        }
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -788,8 +832,21 @@ fun AdminAuthenticatedShell(
                     onCreateCoAdminInvite = vm::createCoAdminInvite,
                     onToggleInviteActive = vm::toggleInviteActive,
                     onDeleteInvite = vm::deleteInvite,
-                    onSetCoAdminActive = vm::setCoAdminActive
+                    onSetCoAdminActive = vm::setCoAdminActive,
+                    onCallExpert = vm::callExpert
                 )
+                state.activeCall?.let { session ->
+                    val isCaller = session.callerUid == state.adminUid
+                    AdminWebRtcCallDialog(
+                        session = session,
+                        isCaller = isCaller,
+                        onSendOffer = { sdp -> vm.sendCallOffer(session.callId, sdp) },
+                        onSendAnswer = { sdp -> vm.sendCallAnswer(session.callId, sdp) },
+                        onSendIce = { cand -> vm.sendCallIce(session.callId, isCaller, cand) },
+                        onAcceptCall = { vm.acceptCall(session.callId) },
+                        onEndCall = { vm.endCall(session.callId) }
+                    )
+                }
             }
         }
 

@@ -377,64 +377,74 @@ fun OfferMiniCarouselCard(
 ) {
     Surface(
         modifier = modifier
-            .width(220.dp)
+            .width(214.dp)
             .testTag("home_offer_${offer.id}")
             .tactileClickable(
                 rippleColor = Color.White.copy(alpha = 0.25f),
                 scaleDown = 0.96f,
                 onClick = onApply
             ),
-        shape = RoundedCornerShape(18.dp),
-        color = offer.startColor,
-        shadowElevation = 4.dp
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xD8FFFFFF),
+        border = BorderStroke(1.4.dp, Color.White.copy(alpha = 0.9f)),
+        shadowElevation = 8.dp
     ) {
-        Box(
-            modifier = Modifier
-                .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor)))
-                .padding(14.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = Color.White.copy(alpha = 0.24f),
-                        shape = RoundedCornerShape(50)
-                    ) {
-                        Text(
-                            text = offer.badge,
-                            style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                    if (offer.imageUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = offer.imageUrl,
-                            contentDescription = offer.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                    } else {
-                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(16.dp))
-                    }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .background(Brush.linearGradient(listOf(offer.startColor, offer.endColor))),
+                contentAlignment = Alignment.Center
+            ) {
+                if (offer.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = offer.imageUrl,
+                        contentDescription = offer.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        Icons.Rounded.Bolt,
+                        contentDescription = offer.title,
+                        tint = PureWhiteInk,
+                        modifier = Modifier.size(46.dp)
+                    )
                 }
+                Surface(
+                    color = Color.White.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(50),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                ) {
+                    Text(
+                        text = offer.badge,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = offer.startColor,
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = offer.title,
-                    style = MaterialTheme.typography.titleMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        color = PremiumWhite,
+                        fontWeight = FontWeight.ExtraBold
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = offer.subtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.90f)),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -442,12 +452,21 @@ fun OfferMiniCarouselCard(
                 ) {
                     Text(
                         text = offer.code,
-                        style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = offer.startColor,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     )
-                    Surface(color = PureWhiteInk, shape = RoundedCornerShape(50)) {
+                    Surface(
+                        color = offer.startColor,
+                        shape = RoundedCornerShape(50)
+                    ) {
                         Text(
                             text = "Apply",
-                            style = MaterialTheme.typography.labelSmall.copy(color = offer.startColor, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.Bold
+                            ),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
                     }
@@ -457,55 +476,62 @@ fun OfferMiniCarouselCard(
     }
 }
 
-private data class TrustBadge(val title: String, val subtitle: String, val stickerRes: Int, val color: Color)
+private data class TrustBadge(val title: String, val stickerRes: Int, val color: Color)
 
 @Composable
 fun TrustGrid(modifier: Modifier = Modifier) {
     val badges = listOf(
-        TrustBadge("Verified Engineers", "Assigned by Admin", com.example.R.drawable.sticker_expert_technician, ElectricBlue),
-        TrustBadge("OEM Parts", "Serial-verified spares", com.example.R.drawable.sticker_motherboard_repair, PurpleAccent),
-        TrustBadge("Doorstep Service", "Home or office ESD kit", com.example.R.drawable.sticker_doorstep_repair, VibrantOrange),
-        TrustBadge("Service Warranty", "Digital warranty cover", com.example.R.drawable.sticker_warranty_protected, EmeraldSuccess)
+        TrustBadge("Verified Experts", com.example.R.drawable.sticker_expert_technician, ElectricBlue),
+        TrustBadge("OEM Parts", com.example.R.drawable.sticker_motherboard_repair, PurpleAccent),
+        TrustBadge("Doorstep Kit", com.example.R.drawable.sticker_doorstep_repair, VibrantOrange),
+        TrustBadge("Warranty Cover", com.example.R.drawable.sticker_warranty_protected, EmeraldSuccess)
     )
     val rows = badges.chunked(2)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rows.forEach { pair ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { b ->
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFAFFFFFF),
-                        shadowElevation = 4.dp,
-                        border = BorderStroke(1.dp, b.color.copy(alpha = 0.22f))
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color(0xCEFFFFFF),
+                        shadowElevation = 8.dp,
+                        border = BorderStroke(1.4.dp, Color.White.copy(alpha = 0.92f))
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            androidx.compose.foundation.Image(
-                                painter = androidx.compose.ui.res.painterResource(b.stickerRes),
-                                contentDescription = b.title,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(44.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = b.title,
-                                    style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = b.subtitle,
-                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(82.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(b.color.copy(alpha = 0.10f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(b.stickerRes),
+                                    contentDescription = b.title,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(4.dp)
                                 )
                             }
+                            Text(
+                                text = b.title,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }

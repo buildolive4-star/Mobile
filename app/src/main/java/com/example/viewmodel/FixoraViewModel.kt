@@ -1120,6 +1120,55 @@ class FixoraViewModel(
         viewModelScope.launch { contentRepo.updateCallStatus(callId, "ENDED") }
     }
 
+    fun updateExpertLiveLocation(
+        lat: Double,
+        lng: Double,
+        areaName: String,
+        isOnTrip: Boolean,
+        activeBookingId: String = ""
+    ) {
+        val state = _uiState.value
+        viewModelScope.launch {
+            val res = contentRepo.updateExpertLiveLocation(
+                displayName = state.myExpertApp?.displayName?.ifBlank { state.userName } ?: state.userName,
+                areaName = areaName.ifBlank { state.selectedLocation },
+                lat = lat,
+                lng = lng,
+                isOnTrip = isOnTrip,
+                activeBookingId = activeBookingId
+            )
+            if (res.isFailure) {
+                _uiState.update {
+                    it.copy(snackbarMessage = "GPS sync failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}")
+                }
+            }
+        }
+    }
+
+    fun requestArrivalApproval(bookingId: String) {
+        viewModelScope.launch {
+            val res = contentRepo.requestArrivalApproval(bookingId)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Arrival sent! Waiting for user approval."
+                    else "Failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
+        }
+    }
+
+    fun approveExpertArrival(bookingId: String) {
+        viewModelScope.launch {
+            val res = contentRepo.approveExpertArrival(bookingId)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Arrival verified! Admin has been notified."
+                    else "Failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
+        }
+    }
+
     fun showMessage(message: String) {
         _uiState.update { it.copy(snackbarMessage = message) }
     }

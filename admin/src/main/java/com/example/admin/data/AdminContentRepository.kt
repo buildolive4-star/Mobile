@@ -1,8 +1,10 @@
 package com.example.admin.data
 
 import com.example.admin.model.AdminAiConfig
+import com.example.admin.model.AdminCallSession
 import com.example.admin.model.AdminCustomerProfile
 import com.example.admin.model.AdminExpertApplication
+import com.example.admin.model.AdminExpertLocation
 import com.example.admin.model.AdminFaq
 import com.example.admin.model.AdminHomeBanner
 import com.example.admin.model.AdminLaptopProblem
@@ -10,12 +12,14 @@ import com.example.admin.model.AdminQuickCategory
 import com.example.admin.model.AdminWarrantyOffer
 import com.example.admin.model.AdminWhyChooseUs
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
@@ -347,4 +351,111 @@ class AdminContentRepository(
                     )
                 }.sortedBy { it.displayName.lowercase(Locale.ROOT) }
             }.catch { emit(emptyList()) }
+
+    fun observeExpertLocations(): Flow<List<AdminExpertLocation>> =
+        db.collection("expert_locations").snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapNotNull { d ->
+                    val uid = d.getString("userId") ?: d.id
+                    if (uid.isBlank()) return@mapNotNull null
+                    AdminExpertLocation(
+                        userId = uid,
+                        displayName = d.getString("displayName").orEmpty().ifBlank { "Field Expert" },
+                        areaName = d.getString("areaName").orEmpty(),
+                        lat = d.getDouble("lat") ?: 26.9124,
+                        lng = d.getDouble("lng") ?: 75.7873,
+                        isOnTrip = d.getBoolean("isOnTrip") ?: false,
+                        activeBookingId = d.getString("activeBookingId").orEmpty(),
+                        updatedAtMillis = d.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+                    )
+                }.sortedWith(compareByDescending<AdminExpertLocation> { it.isOnTrip }.thenByDescending { it.updatedAtMillis })
+            }.catch { emit(emptyList()) }
+
+    private fun DocumentSnapshot.toCallSession(): AdminCallSession? {
+        val status = getString("status") ?: return null
+        return AdminCallSession(
+            callId = id,
+            callerUid = getString("callerUid").orEmpty(),
+            callerName = getString("callerName").orEmpty().ifBlank { "ARU Admin" },
+            expertUid = getString("expertUid").orEmpty(),
+            expertName = getString("expertName").orEmpty().ifBlank { "Field Expert" },
+            offerSdp = getString("offerSdp").orEmpty(),
+            answerSdp = getString("answerSdp").orEmpty(),
+            callerIce = (get("callerIce") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+            calleeIce = (get("calleeIce") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+            status = status
+        )
+    }
+
+    fun observeActiveAdminCalls(adminUid: String): Flow<List<AdminCallSession>> {
+        val asCaller = db.collection("call_sessions")
+            .whereEqualTo("callerUid", adminUid)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap -> snap.documents.mapNotNull { it.toCallSession() } }
+            .catch { emit(emptyList()) }
+        val asCallee = db.collection("call_sessions")
+            .whereEqualTo("expertUid", adminUid)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap -> snap.documents.mapNotNull { it.toCallSession() } }
+            .catch { emit(emptyList()) }
+        return combine(asCaller, asCallee) { a, b ->
+            (a + b)
+                .distinctBy { it.callId }
+                .filter { it.status == "RINGING" || it.status == "ACCEPTED" }
+        }
+    }
+
+    suspend fun createCheckInCall(
+        callerName: String,
+        expertUid: String,
+        expertName: String
+    ): Result<String> = runCatching {
+        val uid = auth.currentUser?.uid ?: throw IllegalStateException("Sign in first")
+        val callId = "call_${System.currentTimeMillis()}"
+        db.collection("call_sessions").document(callId).set(
+            mapOf(
+                "callerUid" to uid,
+                "callerName" to callerName.trim().ifBlank { "ARU Admin" }.take(100),
+                "expertUid" to expertUid,
+                "expertName" to expertName.trim().ifBlank { "Field Expert" }.take(100),
+                "offerSdp" to "",
+                "answerSdp" to "",
+                "callerIce" to emptyList<String>(),
+                "calleeIce" to emptyList<String>(),
+                "status" to "RINGING",
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+        callId
+    }
+
+    suspend fun sendOfferSdp(callId: String, sdp: String): Result<Unit> = runCatching {
+        requireAuth()
+        db.collection("call_sessions").document(callId).update(
+            mapOf("offerSdp" to sdp.take(20000), "updatedAt" to FieldValue.serverTimestamp())
+        ).await()
+    }
+
+    suspend fun sendAnswerSdp(callId: String, sdp: String): Result<Unit> = runCatching {
+        requireAuth()
+        db.collection("call_sessions").document(callId).update(
+            mapOf("answerSdp" to sdp.take(20000), "status" to "ACCEPTED", "updatedAt" to FieldValue.serverTimestamp())
+        ).await()
+    }
+
+    suspend fun appendIceCandidate(callId: String, isCaller: Boolean, candidateJson: String): Result<Unit> = runCatching {
+        requireAuth()
+        val field = if (isCaller) "callerIce" else "calleeIce"
+        db.collection("call_sessions").document(callId).update(
+            mapOf(field to FieldValue.arrayUnion(candidateJson), "updatedAt" to FieldValue.serverTimestamp())
+        ).await()
+    }
+
+    suspend fun updateCallStatus(callId: String, status: String): Result<Unit> = runCatching {
+        requireAuth()
+        db.collection("call_sessions").document(callId).update(
+            mapOf("status" to status, "updatedAt" to FieldValue.serverTimestamp())
+        ).await()
+    }
 }

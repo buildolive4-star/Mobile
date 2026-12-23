@@ -235,7 +235,6 @@ class AruContentRepository(
         return runCatching {
             db.collection("call_sessions").document(callId).set(
                 mapOf(
-                    "callId" to callId,
                     "callerUid" to uid,
                     "callerName" to callerName.trim().ifBlank { "Customer" }.take(120),
                     "expertUid" to expertUid,
@@ -250,6 +249,61 @@ class AruContentRepository(
                 )
             ).await()
             callId
+        }
+    }
+
+    suspend fun updateExpertLiveLocation(
+        displayName: String,
+        areaName: String,
+        lat: Double,
+        lng: Double,
+        isOnTrip: Boolean,
+        activeBookingId: String = ""
+    ): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return runCatching {
+            db.collection("expert_locations").document(uid).set(
+                mapOf(
+                    "userId" to uid,
+                    "displayName" to displayName.trim().ifBlank { "ARU Expert" }.take(120),
+                    "areaName" to areaName.trim().take(140),
+                    "lat" to lat,
+                    "lng" to lng,
+                    "isOnTrip" to isOnTrip,
+                    "activeBookingId" to activeBookingId.take(128),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+    }
+
+    suspend fun requestArrivalApproval(bookingId: String): Result<Unit> {
+        val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return runCatching {
+            db.collection("bookings").document(bookingId).update(
+                mapOf(
+                    "arrivalStatus" to "PENDING_USER",
+                    "expertUid" to uid,
+                    "statusLabel" to "Expert Arrived • Awaiting User Approval",
+                    "etaText" to "At Doorstep",
+                    "progress" to 0.65,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+    }
+
+    suspend fun approveExpertArrival(bookingId: String): Result<Unit> {
+        runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return runCatching {
+            db.collection("bookings").document(bookingId).update(
+                mapOf(
+                    "arrivalStatus" to "VERIFIED",
+                    "arrivalVerifiedAt" to FieldValue.serverTimestamp(),
+                    "statusLabel" to "Arrival Verified by User",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
         }
     }
 

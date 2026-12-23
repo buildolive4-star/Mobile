@@ -193,6 +193,9 @@ class AruFirestoreRepository(
             .map { snap ->
                 snap.documents.mapNotNull { doc ->
                     val name = doc.getString("name")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    val rawFinishes = (doc.get("finishes") as? List<*>)
+                        ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: emptyList()
                     LaptopModel(
                         id = doc.id,
                         brandId = doc.getString("brandId") ?: "",
@@ -203,7 +206,7 @@ class AruFirestoreRepository(
                         storage = doc.getString("storage") ?: "512 GB SSD",
                         screenSize = doc.getString("screenSize") ?: "14\" / 15.6\"",
                         startingRepairPrice = doc.getLong("startingRepairPrice")?.toInt() ?: 999,
-                        finishes = FixoraSeedData.defaultFinishes,
+                        finishes = rawFinishes.map { mapAdminFinish(it) },
                         imageUrl = doc.getString("imageUrl") ?: "",
                         glbUrl = doc.getString("glbUrl") ?: "",
                         isPopular = doc.getBoolean("isPopular") ?: false
@@ -548,8 +551,52 @@ class AruFirestoreRepository(
             isCustomProblem = doc.getBoolean("isCustomProblem") ?: false,
             selectedProblems = (doc.get("selectedProblems") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
             problemNote = doc.getString("problemNote") ?: "",
-            issueImageUrls = issueImages
+            issueImageUrls = issueImages,
+            arrivalStatus = doc.getString("arrivalStatus") ?: "NONE",
+            expertUid = doc.getString("expertUid").orEmpty()
         )
+    }
+
+    private fun mapAdminFinish(name: String): com.example.model.LaptopFinish {
+        val key = name.lowercase(Locale.ROOT)
+        return when {
+            "silver" in key -> com.example.model.LaptopFinish(
+                name,
+                androidx.compose.ui.graphics.Color(0xFFCBD5E1),
+                androidx.compose.ui.graphics.Color(0xFF94A3B8),
+                androidx.compose.ui.graphics.Color(0xFF6366F1)
+            )
+            "midnight" in key || "slate" in key -> com.example.model.LaptopFinish(
+                name,
+                androidx.compose.ui.graphics.Color(0xFF334155),
+                androidx.compose.ui.graphics.Color(0xFF1E293B),
+                androidx.compose.ui.graphics.Color(0xFF38BDF8)
+            )
+            "ocean" in key || "blue" in key -> com.example.model.LaptopFinish(
+                name,
+                androidx.compose.ui.graphics.Color(0xFF1D4ED8),
+                androidx.compose.ui.graphics.Color(0xFF1E3A8A),
+                androidx.compose.ui.graphics.Color(0xFF06B6D4)
+            )
+            "rose" in key || "pink" in key -> com.example.model.LaptopFinish(
+                name,
+                androidx.compose.ui.graphics.Color(0xFFBE185D),
+                androidx.compose.ui.graphics.Color(0xFF831843),
+                androidx.compose.ui.graphics.Color(0xFFF472B6)
+            )
+            "gold" in key -> com.example.model.LaptopFinish(
+                name,
+                androidx.compose.ui.graphics.Color(0xFFD97706),
+                androidx.compose.ui.graphics.Color(0xFF92400E),
+                androidx.compose.ui.graphics.Color(0xFFFBBF24)
+            )
+            else -> com.example.model.LaptopFinish(
+                name,
+                androidx.compose.ui.graphics.Color(0xFF64748B),
+                androidx.compose.ui.graphics.Color(0xFF475569),
+                androidx.compose.ui.graphics.Color(0xFF7C3AED)
+            )
+        }
     }
 
     private fun docToTechnician(idx: Int, doc: DocumentSnapshot): Technician? {

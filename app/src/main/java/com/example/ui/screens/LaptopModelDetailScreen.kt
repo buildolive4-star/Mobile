@@ -87,8 +87,14 @@ fun LaptopModelDetailScreen(
         }
         return
     }
-    val finishIndex = state.selectedModelFinishIndex.coerceIn(0, model.finishes.lastIndex)
-    val activeFinish = model.finishes[finishIndex]
+    val hasFinishes = model.finishes.isNotEmpty()
+    val finishIndex = if (hasFinishes) state.selectedModelFinishIndex.coerceIn(0, model.finishes.lastIndex) else 0
+    val activeFinish = if (hasFinishes) model.finishes[finishIndex] else com.example.model.LaptopFinish(
+        name = "",
+        lidColor = Color(0xFFCBD5E1),
+        deckColor = Color(0xFF94A3B8),
+        accentColor = ElectricBlue
+    )
 
     var useRealGlb by remember { mutableStateOf(true) }
     var resetSignal by remember { mutableIntStateOf(0) }
@@ -241,36 +247,37 @@ fun LaptopModelDetailScreen(
                             }
                         }
 
-                        Spacer(Modifier.height(10.dp))
-
-                        // Finish selector swatches
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text("Finish:", style = MaterialTheme.typography.labelMedium.copy(color = MistText))
-                            model.finishes.forEachIndexed { idx, fin ->
-                                val selected = idx == finishIndex
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(fin.lidColor)
-                                        .border(
-                                            width = if (selected) 3.dp else 1.dp,
-                                            color = if (selected) fin.accentColor else GlassBorder,
-                                            shape = CircleShape
-                                        )
-                                        .clickable {
-                                            onSelectFinish(idx)
-                                            useRealGlb = false
-                                        }
+                        if (hasFinishes) {
+                            Spacer(Modifier.height(10.dp))
+                            // Finish selector swatches — strictly Admin-selected finishes only
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text("Finish:", style = MaterialTheme.typography.labelMedium.copy(color = MistText))
+                                model.finishes.forEachIndexed { idx, fin ->
+                                    val selected = idx == finishIndex
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(fin.lidColor)
+                                            .border(
+                                                width = if (selected) 3.dp else 1.dp,
+                                                color = if (selected) fin.accentColor else GlassBorder,
+                                                shape = CircleShape
+                                            )
+                                            .clickable {
+                                                onSelectFinish(idx)
+                                                useRealGlb = false
+                                            }
+                                    )
+                                }
+                                Text(
+                                    text = activeFinish.name,
+                                    style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
                                 )
                             }
-                            Text(
-                                text = activeFinish.name,
-                                style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
-                            )
                         }
                     }
                 }

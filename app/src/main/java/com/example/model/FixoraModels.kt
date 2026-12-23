@@ -232,7 +232,9 @@ data class LaptopBooking(
     val isCustomProblem: Boolean = false,
     val selectedProblems: List<String> = emptyList(),
     val problemNote: String = "",
-    val issueImageUrls: List<String> = emptyList()
+    val issueImageUrls: List<String> = emptyList(),
+    val arrivalStatus: String = "NONE",
+    val expertUid: String = ""
 )
 
 data class Technician(

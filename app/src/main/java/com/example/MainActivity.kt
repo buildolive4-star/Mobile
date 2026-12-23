@@ -7,10 +7,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -66,10 +68,12 @@ import com.example.ui.screens.AllCategoriesScreen
 import com.example.ui.screens.BookingFlowScreen
 import com.example.ui.screens.BookingsScreen
 import com.example.ui.screens.CustomProblemScreen
+import com.example.ui.screens.DemonIntroScreen
 import com.example.ui.screens.DiagnosisScreen
 import com.example.ui.screens.ExpertApplicationScreen
 import com.example.ui.screens.ExpertPortalScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.TROLL_DEMON_GLB_URL
 import com.example.ui.screens.LaptopBrandsScreen
 import com.example.ui.screens.LaptopModelDetailScreen
 import com.example.ui.screens.LaptopModelsScreen
@@ -96,8 +100,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Configure Firebase App Check with launch intent before UI or Firebase operations.
         configureAppCheck(this, intent)
-        // Start caching 3D engine & hero laptop GLB immediately on app launch
-        GlbLocalCache.prefetchDefaults(applicationContext)
+        // Start caching 3D engine, hero laptop GLB & Troll Demon playground GLB immediately on app launch
+        GlbLocalCache.prefetchDefaults(applicationContext, TROLL_DEMON_GLB_URL)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -113,6 +117,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AruRootHost() {
     val context = LocalContext.current
+    var showDemonIntro by remember { mutableStateOf(true) }
     var showSplash by remember { mutableStateOf(true) }
     var is3DReady by remember {
         mutableStateOf(
@@ -152,8 +157,8 @@ fun AruRootHost() {
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
             if (authUser == null) {
-                if (showSplash) {
-                    // Warm up WebGL & cache the GLB behind the Welcome screen even before sign-in
+                if (showSplash || showDemonIntro) {
+                    // Warm up WebGL & cache the GLB behind the intro/welcome screen even before sign-in
                     GamingLaptopGlbViewer(
                         modifier = Modifier
                             .fillMaxSize()
@@ -178,10 +183,17 @@ fun AruRootHost() {
         }
 
         // Edge-to-edge full-screen Welcome UI on top until Get Started (unlocked by is3DReady)
-        if (showSplash) {
+        if (showSplash && !showDemonIntro) {
             SplashScreen(
                 is3DReady = is3DReady,
                 onFinished = { showSplash = false }
+            )
+        }
+
+        // First-launch interactive rigged & animated 3D Troll Demon playground (skippable to Welcome)
+        if (showDemonIntro) {
+            DemonIntroScreen(
+                onSkipToWelcome = { showDemonIntro = false }
             )
         }
     }
@@ -241,10 +253,19 @@ fun FixoraApp(
                     transitionSpec = {
                         val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
                         if (isTabSwitch) {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                            (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                                scaleIn(tween(280, easing = FastOutSlowInEasing), initialScale = 0.95f) +
+                                slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 18 }) togetherWith
+                                (fadeOut(tween(180)) +
+                                    scaleOut(tween(200), targetScale = 1.03f) +
+                                    slideOutHorizontally(tween(200)) { -it / 20 })
                         } else {
-                            (slideInHorizontally(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
-                                (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(150)))
+                            (slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { it / 3 } +
+                                scaleIn(tween(340, easing = FastOutSlowInEasing), initialScale = 0.92f) +
+                                fadeIn(tween(260))) togetherWith
+                                (slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 5 } +
+                                    scaleOut(tween(260), targetScale = 0.96f) +
+                                    fadeOut(tween(200)))
                         }
                     },
                     label = "fixora_nav"
@@ -307,7 +328,9 @@ fun FixoraApp(
                                             state = state,
                                             onOpenSupport = vm::openSupport,
                                             onTrackBooking = vm::openLiveTracking,
-                                            onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) }
+                                            onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) },
+                                            onUpdateLiveLocation = vm::updateExpertLiveLocation,
+                                            onRequestArrivalApproval = vm::requestArrivalApproval
                                         )
                                     } else {
                                         OffersScreen(
@@ -325,7 +348,9 @@ fun FixoraApp(
                                     state = state,
                                     onOpenSupport = vm::openSupport,
                                     onTrackBooking = vm::openLiveTracking,
-                                    onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) }
+                                    onOpenOffers = { vm.navigateTo(FixoraDestination.Offers) },
+                                    onUpdateLiveLocation = vm::updateExpertLiveLocation,
+                                    onRequestArrivalApproval = vm::requestArrivalApproval
                                 )
 
                                 FixoraTab.PROFILE -> ProfileScreen(
@@ -425,7 +450,8 @@ fun FixoraApp(
                         state = state,
                         bookingId = dest.bookingId,
                         onBack = vm::navigateBack,
-                        onOpenSupport = vm::openSupport
+                        onOpenSupport = vm::openSupport,
+                        onApproveArrival = vm::approveExpertArrival
                     )
 
                     FixoraDestination.Support -> SupportScreen(

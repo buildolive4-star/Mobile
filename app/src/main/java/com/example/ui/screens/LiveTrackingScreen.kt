@@ -73,7 +73,8 @@ fun LiveTrackingScreen(
     state: FixoraUiState,
     bookingId: String,
     onBack: () -> Unit,
-    onOpenSupport: () -> Unit
+    onOpenSupport: () -> Unit,
+    onApproveArrival: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -170,6 +171,65 @@ fun LiveTrackingScreen(
                                     .clip(RoundedCornerShape(50))
                                     .background(Color.White)
                             )
+                        }
+                    }
+                }
+            }
+
+            // Doorstep Arrival Approval Card — Admin only receives confirmation once User approves
+            if (booking.arrivalStatus == "PENDING_USER" || booking.arrivalStatus == "VERIFIED") {
+                item {
+                    val isVerified = booking.arrivalStatus == "VERIFIED"
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        highlightAccent = if (isVerified) EmeraldSuccess else Color(0xFFF59E0B)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = if (isVerified) "Arrival Verified ✓" else "Expert Has Arrived!",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = if (isVerified) EmeraldSuccess else Color(0xFFB45309),
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            )
+                            Text(
+                                text = if (isVerified) {
+                                    "You confirmed the expert reached your doorstep. Admin has been notified."
+                                } else {
+                                    "Tap Approve once the ARU expert is physically at your doorstep to verify arrival for Admin."
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                            )
+                            if (!isVerified) {
+                                Surface(
+                                    color = EmeraldSuccess,
+                                    shape = RoundedCornerShape(14.dp),
+                                    shadowElevation = 6.dp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("approve_expert_arrival_button")
+                                        .clickable { onApproveArrival(booking.bookingId) }
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "Approve Expert Arrival",
+                                            style = MaterialTheme.typography.labelLarge.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

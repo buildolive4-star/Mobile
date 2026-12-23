@@ -353,6 +353,8 @@ class AdminFirestoreRepository(
                             issueImageUrls = imgs,
                             isCustomProblem = doc.getBoolean("isCustomProblem") ?: false,
                             selectedProblems = selectedProbs,
+                            arrivalStatus = doc.getString("arrivalStatus") ?: "NONE",
+                            expertUid = doc.getString("expertUid").orEmpty(),
                             milestonesJson = doc.getString("milestonesJson") ?: "[]"
                         )
                     }
@@ -444,6 +446,7 @@ class AdminFirestoreRepository(
                         startingRepairPrice = doc.getLong("startingRepairPrice")?.toInt() ?: 1499,
                         imageUrl = doc.getString("imageUrl").orEmpty(),
                         glbUrl = doc.getString("glbUrl").orEmpty(),
+                        finishes = (doc.get("finishes") as? List<*>)?.mapNotNull { it as? String }?.filter { it.isNotBlank() } ?: emptyList(),
                         isPopular = doc.getBoolean("isPopular") ?: true
                     )
                 }.sortedBy { it.name.lowercase(Locale.ROOT) }
@@ -674,6 +677,7 @@ class AdminFirestoreRepository(
                     "startingRepairPrice" to model.startingRepairPrice.coerceIn(99, 50000),
                     "imageUrl" to sanitizeUrl(model.imageUrl),
                     "glbUrl" to sanitizeUrl(model.glbUrl),
+                    "finishes" to model.finishes.map { it.trim() }.filter { it.isNotBlank() }.take(12),
                     "isPopular" to model.isPopular,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )

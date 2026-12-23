@@ -36,17 +36,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.Image
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.PurpleAccent
 
 /**
- * Vibrant, glossy 3D studio background — crisp luminous base with soft multi-color ambient glows
- * (electric blue, royal purple, and warm sunset pink/gold) without continuous CPU redraws.
+ * Vibrant, glossy 3D studio background backed by the new ARU studio artwork with a
+ * subtle frosted veil so cards, 3D models, and headings shine cleanly with high contrast.
  */
 @Composable
 fun FixoraAmbientCanvas(
@@ -54,57 +58,28 @@ fun FixoraAmbientCanvas(
     glowIntensity: Float = 1f,
     showParticles: Boolean = false
 ) {
-    Spacer(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFFFF4FC),
-                        Color(0xFFF4ECFF),
-                        Color(0xFFEBEBFF),
-                        Color(0xFFFFF2F8)
+    Box(modifier = modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.bg_aru_main),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x6EFFFFFF),
+                            Color(0x52FFF5FC),
+                            Color(0x46F4EEFF),
+                            Color(0x58FFFFFF)
+                        )
                     )
                 )
-            )
-            .drawWithCache {
-                val a = (glowIntensity * 0.22f).coerceIn(0f, 0.30f)
-                val violetCenter = Offset(size.width * 0.88f, size.height * 0.06f)
-                val violetRadius = size.width * 0.95f
-                val violetBrush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF9333EA).copy(alpha = a), Color(0xFF6366F1).copy(alpha = a * 0.48f), Color.Transparent),
-                    center = violetCenter,
-                    radius = violetRadius
-                )
-                val pinkCenter = Offset(size.width * 0.08f, size.height * 0.28f)
-                val pinkRadius = size.width * 0.80f
-                val pinkBrush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFEC4899).copy(alpha = a * 0.82f), Color(0xFFF59E0B).copy(alpha = a * 0.34f), Color.Transparent),
-                    center = pinkCenter,
-                    radius = pinkRadius
-                )
-                val goldCenter = Offset(size.width * 0.85f, size.height * 0.86f)
-                val goldRadius = size.width * 0.84f
-                val goldBrush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFF59E0B).copy(alpha = a * 0.55f), Color(0xFFEC4899).copy(alpha = a * 0.42f), Color.Transparent),
-                    center = goldCenter,
-                    radius = goldRadius
-                )
-                val cyanCenter = Offset(size.width * 0.16f, size.height * 0.78f)
-                val cyanRadius = size.width * 0.76f
-                val cyanBrush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF06B6D4).copy(alpha = a * 0.58f), Color(0xFF7C3AED).copy(alpha = a * 0.30f), Color.Transparent),
-                    center = cyanCenter,
-                    radius = cyanRadius
-                )
-                onDrawBehind {
-                    drawCircle(brush = violetBrush, radius = violetRadius, center = violetCenter)
-                    drawCircle(brush = pinkBrush, radius = pinkRadius, center = pinkCenter)
-                    drawCircle(brush = goldBrush, radius = goldRadius, center = goldCenter)
-                    drawCircle(brush = cyanBrush, radius = cyanRadius, center = cyanCenter)
-                }
-            }
-    )
+        )
+    }
 }
 
 /**
@@ -185,26 +160,40 @@ fun GlassCard(
     Surface(
         modifier = modifier.then(clickMod),
         shape = shape,
-        color = Color(0xFAFFFFFF),
-        shadowElevation = if (onClick != null && pressed) 2.dp else 6.dp,
+        color = Color(0xC2FFFFFF),
+        shadowElevation = if (onClick != null && pressed) 3.dp else 9.dp,
         border = BorderStroke(
-            width = if (highlightAccent != null) 1.2.dp else borderWidth,
+            width = if (highlightAccent != null) 1.5.dp else 1.3.dp,
             brush = if (highlightAccent != null) {
                 Brush.linearGradient(
                     listOf(
-                        highlightAccent.copy(alpha = 0.42f),
-                        Color(0xFFFFFFFF),
-                        PurpleAccent.copy(alpha = 0.22f)
+                        Color.White.copy(alpha = 0.96f),
+                        highlightAccent.copy(alpha = 0.46f),
+                        PurpleAccent.copy(alpha = 0.30f)
                     )
                 )
             } else {
                 Brush.linearGradient(
-                    listOf(Color.White, borderColor, Color(0xFFDCDCF2))
+                    listOf(
+                        Color.White.copy(alpha = 0.95f),
+                        borderColor.copy(alpha = 0.80f),
+                        Color(0xFFC4B5FD).copy(alpha = 0.55f)
+                    )
                 )
             }
         )
     ) {
-        Box(content = content)
+        Box(
+            modifier = Modifier.background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.42f),
+                        Color.Transparent
+                    )
+                )
+            ),
+            content = content
+        )
     }
 }
 
