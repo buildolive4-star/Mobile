@@ -208,54 +208,28 @@ fun FixoraApp(
                 AnimatedContent(
                     targetState = destination,
                     transitionSpec = {
+                        val easeOut = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
                         val isTabSwitch = initialState is FixoraDestination.MainShell && targetState is FixoraDestination.MainShell
                         val anim = if (isTabSwitch) {
                             val fromIdx = tabDisplayOrder((initialState as FixoraDestination.MainShell).tab)
                             val toIdx = tabDisplayOrder((targetState as FixoraDestination.MainShell).tab)
                             val dir = if (toIdx >= fromIdx) 1 else -1
-                            (slideInHorizontally(
-                                animationSpec = spring(
-                                    dampingRatio = 0.86f,
-                                    stiffness = Spring.StiffnessMedium
-                                )
-                            ) { (it * 0.24f * dir).toInt() } +
-                                scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.93f) +
-                                fadeIn(tween(240))) togetherWith
-                                (slideOutHorizontally(tween(250, easing = FastOutSlowInEasing)) { -(it * 0.20f * dir).toInt() } +
-                                    scaleOut(tween(250, easing = FastOutSlowInEasing), targetScale = 0.93f) +
-                                    fadeOut(tween(190)))
+                            (slideInHorizontally(tween(220, easing = easeOut)) { (it * 0.14f * dir).toInt() } +
+                                fadeIn(tween(180))) togetherWith
+                                (slideOutHorizontally(tween(180, easing = easeOut)) { -(it * 0.10f * dir).toInt() } +
+                                    fadeOut(tween(140)))
                         } else if (state.isNavigatingBack || targetState is FixoraDestination.MainShell) {
-                            (slideInHorizontally(
-                                animationSpec = spring(
-                                    dampingRatio = 0.86f,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
-                            ) { -(it * 0.20f).toInt() } +
-                                scaleIn(
-                                    animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-                                    initialScale = 0.90f
-                                ) +
-                                fadeIn(tween(260))) togetherWith
-                                (slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { (it * 0.38f).toInt() } +
-                                    scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = 0.90f) +
-                                    fadeOut(tween(210)))
+                            (slideInHorizontally(tween(250, easing = easeOut)) { -(it * 0.18f).toInt() } +
+                                fadeIn(tween(200))) togetherWith
+                                (slideOutHorizontally(tween(220, easing = easeOut)) { (it * 0.28f).toInt() } +
+                                    fadeOut(tween(160)))
                         } else {
-                            (slideInHorizontally(
-                                animationSpec = spring(
-                                    dampingRatio = 0.84f,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
-                            ) { (it * 0.36f).toInt() } +
-                                scaleIn(
-                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow),
-                                    initialScale = 0.89f
-                                ) +
-                                fadeIn(tween(260))) togetherWith
-                                (slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -(it * 0.16f).toInt() } +
-                                    scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = 0.90f) +
-                                    fadeOut(tween(210)))
+                            (slideInHorizontally(tween(260, easing = easeOut)) { (it * 0.24f).toInt() } +
+                                fadeIn(tween(210))) togetherWith
+                                (slideOutHorizontally(tween(220, easing = easeOut)) { -(it * 0.12f).toInt() } +
+                                    fadeOut(tween(160)))
                         }
-                        anim.using(SizeTransform(clip = false))
+                        anim.using(SizeTransform(clip = true))
                     },
                     label = "fixora_nav"
                 ) { dest ->

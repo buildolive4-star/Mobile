@@ -1,10 +1,15 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -69,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.R
 import com.example.model.HomeBanner
 import com.example.model.LaptopBrand
@@ -353,7 +360,7 @@ fun HomeScreen(
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                text = "Custom Problem? Upload 1–4 photos",
+                                text = "Custom Problem? Add photos",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     color = PureWhiteInk,
                                     fontWeight = FontWeight.SemiBold,
@@ -772,14 +779,47 @@ private fun HomeHeroCarousel16x9(
         return
     }
 
-    val pagerState = rememberPagerState(pageCount = { banners.size })
+    val imageBanners = remember(banners) {
+        banners.filter {
+            it.mediaUrl.isNotBlank() &&
+                !it.mediaType.equals("GLB_3D", ignoreCase = true) &&
+                !it.mediaUrl.lowercase().contains(".glb")
+        }
+    }
+    if (imageBanners.isEmpty()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clickable(onClick = onBookClick),
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFFF3F0FF)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.img_aur_hero_banner_v2_1797757378033),
+                contentDescription = "ARU laptop care banner",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
+
+    val context = LocalContext.current
+    val pagerState = rememberPagerState(pageCount = { imageBanners.size })
+    val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(banners, pagerState.currentPage) {
-        if (banners.size <= 1) return@LaunchedEffect
-        delay(3_500L)
-        val next = (pagerState.currentPage + 1) % banners.size
-        pagerState.animateScrollToPage(next)
+    val slideEasing = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+
+    LaunchedEffect(imageBanners.size, pagerState.currentPage, isDragged) {
+        if (imageBanners.size <= 1 || isDragged) return@LaunchedEffect
+        delay(3_800L)
+        val next = (pagerState.currentPage + 1) % imageBanners.size
+        pagerState.animateScrollToPage(
+            page = next,
+            animationSpec = tween(durationMillis = 520, easing = slideEasing)
+        )
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -788,71 +828,75 @@ private fun HomeHeroCarousel16x9(
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFFF3F0FF))
                 .testTag("home_hero_carousel")
         ) {
             HorizontalPager(
                 state = pagerState,
+                pageSpacing = 10.dp,
+                beyondViewportPageCount = imageBanners.size.coerceAtMost(3),
                 modifier = Modifier.fillMaxSize()
             ) { page ->
-                val banner = banners[page]
-                val parsedBgColor = remember(banner.bgColorHex) {
-                    banner.bgColorHex.takeIf { it.isNotBlank() }?.let { hex ->
-                        runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
-                    }
-                }
+                val banner = imageBanners[page]
+                val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                val absOffset = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val scale = 1f - (absOffset * 0.04f)
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - (absOffset * 0.18f)
+                        },
                     shape = RoundedCornerShape(18.dp),
-                    color = parsedBgColor ?: Color(0xFFF3F0FF)
+                    color = Color(0xFFF3F0FF)
                 ) {
-                    Box(
+                    val req = remember(banner.mediaUrl) {
+                        ImageRequest.Builder(context)
+                            .data(banner.mediaUrl)
+                            .crossfade(220)
+                            .build()
+                    }
+                    AsyncImage(
+                        model = req,
+                        contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
                             .clickable(onClick = onBookClick)
-                    ) {
-                        if (banner.mediaUrl.isNotBlank() && !banner.mediaUrl.lowercase().contains(".glb")) {
-                            AsyncImage(
-                                model = banner.mediaUrl,
-                                contentDescription = banner.title.ifBlank { "Home banner ${page + 1}" },
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(R.drawable.img_aur_hero_banner_v2_1797757378033),
-                                contentDescription = "ARU banner ${page + 1}",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
+                    )
                 }
             }
 
-            if (banners.size > 1) {
+            if (imageBanners.size > 1) {
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        val prev = (pagerState.currentPage - 1 + banners.size) % banners.size
-                        scope.launch { pagerState.animateScrollToPage(prev) }
+                        val prev = (pagerState.currentPage - 1 + imageBanners.size) % imageBanners.size
+                        scope.launch {
+                            pagerState.animateScrollToPage(
+                                page = prev,
+                                animationSpec = tween(durationMillis = 420, easing = slideEasing)
+                            )
+                        }
                     },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .padding(start = 2.dp)
                         .testTag("hero_banner_prev")
                 ) {
                     Surface(
-                        color = Color(0xDCFFFFFF),
+                        color = Color(0xD8FFFFFF),
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.55f)),
-                        shadowElevation = 6.dp,
+                        shadowElevation = 2.dp,
                         modifier = Modifier.size(30.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.ChevronLeft,
                                 contentDescription = "Previous banner",
-                                tint = Color(0xFF0F172A),
+                                tint = Color(0xFF1E1B4B),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -862,26 +906,29 @@ private fun HomeHeroCarousel16x9(
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        val next = (pagerState.currentPage + 1) % banners.size
-                        scope.launch { pagerState.animateScrollToPage(next) }
+                        val next = (pagerState.currentPage + 1) % imageBanners.size
+                        scope.launch {
+                            pagerState.animateScrollToPage(
+                                page = next,
+                                animationSpec = tween(durationMillis = 420, easing = slideEasing)
+                            )
+                        }
                     },
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = 2.dp)
                         .testTag("hero_banner_next")
                 ) {
                     Surface(
-                        color = Color(0xDCFFFFFF),
+                        color = Color(0xD8FFFFFF),
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.55f)),
-                        shadowElevation = 6.dp,
+                        shadowElevation = 2.dp,
                         modifier = Modifier.size(30.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
                                 contentDescription = "Next banner",
-                                tint = Color(0xFF0F172A),
+                                tint = Color(0xFF1E1B4B),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -889,24 +936,39 @@ private fun HomeHeroCarousel16x9(
                 }
             }
         }
-        if (banners.size > 1) {
+        if (imageBanners.size > 1) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                banners.indices.forEach { idx ->
+                imageBanners.indices.forEach { idx ->
                     val active = pagerState.currentPage == idx
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 20.dp else 6.dp,
+                        animationSpec = tween(260, easing = slideEasing),
+                        label = "dot_width_$idx"
+                    )
+                    val dotColor by animateColorAsState(
+                        targetValue = if (active) PurpleAccent else Color(0xFFCFCBE0),
+                        animationSpec = tween(220),
+                        label = "dot_color_$idx"
+                    )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
                             .height(6.dp)
-                            .width(if (active) 20.dp else 6.dp)
+                            .width(dotWidth)
                             .clip(RoundedCornerShape(50))
-                            .background(if (active) ElectricBlue else Color(0xFFD1D5DB))
+                            .background(dotColor)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                scope.launch { pagerState.animateScrollToPage(idx) }
+                                scope.launch {
+                                    pagerState.animateScrollToPage(
+                                        page = idx,
+                                        animationSpec = tween(durationMillis = 420, easing = slideEasing)
+                                    )
+                                }
                             }
                     )
                 }
