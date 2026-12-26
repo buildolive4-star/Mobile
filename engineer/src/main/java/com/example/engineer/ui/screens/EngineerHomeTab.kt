@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocationOn
@@ -216,7 +216,7 @@ fun EngineerHomeTab(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MetricTile("Active", activeJobs.size.toString(), EmeraldPrimary, Icons.Rounded.Assignment, Modifier.weight(1f), onOpenJobs)
+                MetricTile("Active", activeJobs.size.toString(), EmeraldPrimary, Icons.AutoMirrored.Rounded.Assignment, Modifier.weight(1f), onOpenJobs)
                 MetricTile("Awaiting", pendingUserCount.toString(), VibrantOrange, Icons.Rounded.LocationOn, Modifier.weight(1f), onOpenJobs)
                 MetricTile("Verified", verifiedCount.toString(), ElectricBlue, Icons.Rounded.Verified, Modifier.weight(1f), onOpenJobs)
             }

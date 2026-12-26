@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Chat
-import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,7 +189,7 @@ fun EngineerProfileTab(
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("WhatsApp")
                                 }
@@ -210,7 +210,7 @@ fun EngineerProfileTab(
                     .height(50.dp)
                     .testTag("engineer_sign_out_button")
             ) {
-                Icon(Icons.Rounded.Logout, contentDescription = null, tint = CoralAlert, modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = CoralAlert, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Sign Out", color = CoralAlert, fontWeight = FontWeight.Bold)
             }

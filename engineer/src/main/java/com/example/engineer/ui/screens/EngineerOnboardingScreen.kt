@@ -22,9 +22,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Engineering
 import androidx.compose.material.icons.rounded.HourglassTop
-import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material3.Button
@@ -266,7 +266,7 @@ fun EngineerOnboardingScreen(
                         .height(48.dp)
                         .testTag("engineer_onboarding_signout")
                 ) {
-                    Icon(Icons.Rounded.Logout, contentDescription = null, tint = InkDark, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = InkDark, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Switch Google Account", color = InkDark, fontWeight = FontWeight.SemiBold)
                 }

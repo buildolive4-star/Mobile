@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -96,7 +96,7 @@ fun EngineerBottomBar(
                 val selected = tab == currentTab
                 val icon: ImageVector = when (tab) {
                     EngineerTab.HOME -> Icons.Rounded.Home
-                    EngineerTab.JOBS -> Icons.Rounded.Assignment
+                    EngineerTab.JOBS -> Icons.AutoMirrored.Rounded.Assignment
                     EngineerTab.CALLS -> Icons.Rounded.Call
                     EngineerTab.PROFILE -> Icons.Rounded.Person
                 }

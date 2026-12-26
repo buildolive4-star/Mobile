@@ -18,9 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
-import androidx.compose.material.icons.rounded.CallReceived
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -89,7 +89,7 @@ fun EngineerCallsTab(
                                     .background(EmeraldPrimary.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.CallReceived, contentDescription = null, tint = EmeraldPrimary)
+                                Icon(Icons.AutoMirrored.Rounded.CallReceived, contentDescription = null, tint = EmeraldPrimary)
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

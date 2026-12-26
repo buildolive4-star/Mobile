@@ -692,7 +692,10 @@ service cloud.firestore {
           hasAdminPerm('canExperts')
           || (
             isOwner(uid)
-            && incoming().status == existing().status
+            && (
+              incoming().status == existing().status
+              || (existing().status == 'REJECTED' && incoming().status == 'PENDING')
+            )
           )
         );
       allow delete: if hasAdminPerm('canExperts');

@@ -115,23 +115,44 @@ class EngineerRepository(
     ): Result<Unit> = runCatching {
         val uid = requireUid()
         val safePhoto = photoUrl.trim().take(700).takeIf { it.startsWith("https://") }.orEmpty()
-        val data = mapOf(
-            "userId" to uid,
-            "displayName" to displayName.trim().ifBlank { "ARU Engineer" }.take(100),
-            "email" to email.trim().take(160),
-            "phone" to phone.trim().take(30),
-            "specialty" to specialty.trim().ifBlank { "Laptop Repair" }.take(120),
-            "experienceYears" to experienceYears.coerceIn(0, 60),
-            "bio" to bio.trim().take(400),
-            "areaName" to areaName.trim().take(120),
-            "lat" to lat,
-            "lng" to lng,
-            "photoUrl" to safePhoto,
-            "status" to "PENDING",
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp()
-        )
-        db.collection("expert_applications").document(uid).set(data).await()
+        val docRef = db.collection("expert_applications").document(uid)
+        val existingSnap = docRef.get().await()
+        if (existingSnap.exists()) {
+            docRef.update(
+                mapOf(
+                    "displayName" to displayName.trim().ifBlank { "ARU Engineer" }.take(100),
+                    "email" to email.trim().take(160),
+                    "phone" to phone.trim().take(30),
+                    "specialty" to specialty.trim().ifBlank { "Laptop Repair" }.take(120),
+                    "experienceYears" to experienceYears.coerceIn(0, 60),
+                    "bio" to bio.trim().take(400),
+                    "areaName" to areaName.trim().take(120),
+                    "lat" to lat,
+                    "lng" to lng,
+                    "photoUrl" to safePhoto,
+                    "status" to "PENDING",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        } else {
+            val data = mapOf(
+                "userId" to uid,
+                "displayName" to displayName.trim().ifBlank { "ARU Engineer" }.take(100),
+                "email" to email.trim().take(160),
+                "phone" to phone.trim().take(30),
+                "specialty" to specialty.trim().ifBlank { "Laptop Repair" }.take(120),
+                "experienceYears" to experienceYears.coerceIn(0, 60),
+                "bio" to bio.trim().take(400),
+                "areaName" to areaName.trim().take(120),
+                "lat" to lat,
+                "lng" to lng,
+                "photoUrl" to safePhoto,
+                "status" to "PENDING",
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(data).await()
+        }
     }
 
     suspend fun updateProfileDetails(
