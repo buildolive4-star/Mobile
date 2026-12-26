@@ -319,34 +319,29 @@ fun ProfileScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("Synced with ARU Admin", style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.SemiBold))
                         }
-                        Box(modifier = Modifier.padding(bottom = 3.dp)) {
-                            Surface(
-                                color = Color(0xFF3E1486),
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .graphicsLayer { translationY = 3.dp.toPx() }
-                            ) {}
-                            Surface(
-                                color = Color.Transparent,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.8f)),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .testTag("profile_save_info_button")
-                                    .tactileClickable(scaleDown = 0.94f, strongHaptic = true) {
-                                        onSaveProfileInfo(nameInput, phoneInput, addressInput)
-                                    }
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
-                                        .glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f)
-                                        .padding(horizontal = 18.dp)
-                                ) {
-                                    Text("Save Profile", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold))
+                        Surface(
+                            color = Color.Transparent,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .height(44.dp)
+                                .testTag("profile_save_info_button")
+                                .tactileClickable(scaleDown = 0.96f) {
+                                    onSaveProfileInfo(nameInput, phoneInput, addressInput)
                                 }
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .padding(horizontal = 16.dp)
+                            ) {
+                                Text(
+                                    "Save Profile",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
                             }
                         }
                     }
@@ -354,114 +349,98 @@ fun ProfileScreen(
             }
         }
 
-        // 3D Shining Apply as Expert CTA Button (opens dedicated ExpertApplicationScreen)
+        // Apply as Expert CTA Button
         item {
             val myApp = state.myExpertApp
-            Box(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)) {
-                Surface(
-                    color = Color(0xFF1E3A8A),
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 11.dp,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .graphicsLayer { translationY = 5.dp.toPx() }
-                ) {}
-                Surface(
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_open_expert_button")
+                    .tactileClickable(scaleDown = 0.98f, onClick = onOpenExpertApplication),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Transparent,
+                shadowElevation = 2.dp
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("profile_open_expert_button")
-                        .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onOpenExpertApplication),
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color.Transparent,
-                    shadowElevation = 0.dp,
-                    border = BorderStroke(1.3.dp, Color.White.copy(alpha = 0.8f))
+                        .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(ElectricBlue, PurpleAccent, Color(0xFF06B6D4))
-                                )
-                            )
-                            .glossyShineSweep(durationMs = 2400, maxAlpha = 0.52f)
-                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.sticker_expert_technician),
-                                contentDescription = "Apply as Expert",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(56.dp)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = if (myApp == null) "Apply as Expert" else "Expert Profile",
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            color = PureWhiteInk,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
+                        Image(
+                            painter = painterResource(R.drawable.sticker_expert_technician),
+                            contentDescription = "Apply as Expert",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(46.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (myApp == null) "Apply as Expert" else "Expert Profile",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.Bold
                                     )
-                                    if (myApp != null) {
-                                        Surface(
-                                            color = Color.White,
-                                            shape = RoundedCornerShape(50)
-                                        ) {
-                                            val statusColor = when (myApp.status.uppercase()) {
-                                                "APPROVED" -> EmeraldSuccess
-                                                "REJECTED" -> Color(0xFFDC2626)
-                                                "PAUSED" -> VibrantOrange
-                                                else -> ElectricBlue
-                                            }
-                                            Text(
-                                                text = myApp.status,
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    color = statusColor,
-                                                    fontWeight = FontWeight.Bold
-                                                ),
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
+                                )
+                                if (myApp != null) {
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(50)
+                                    ) {
+                                        val statusColor = when (myApp.status.uppercase()) {
+                                            "APPROVED" -> EmeraldSuccess
+                                            "REJECTED" -> Color(0xFFDC2626)
+                                            "PAUSED" -> VibrantOrange
+                                            else -> ElectricBlue
                                         }
+                                        Text(
+                                            text = myApp.status,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = statusColor,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        )
                                     }
                                 }
-                                Text(
-                                    text = when (myApp?.status?.uppercase()) {
-                                        "APPROVED" -> "Live for WebRTC support calls • Tap to view"
-                                        "PENDING" -> "Pending ARU Admin approval • Tap to view"
-                                        "PAUSED" -> "Paused by Admin • Tap for details"
-                                        "REJECTED" -> "Tap to update & reapply"
-                                        else -> "Join ARU technicians & take live support calls"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = Color.White.copy(alpha = 0.90f)
-                                    )
-                                )
                             }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.24f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Open Expert Application",
-                                tint = PureWhiteInk,
-                                modifier = Modifier.size(20.dp)
+                            Text(
+                                text = when (myApp?.status?.uppercase()) {
+                                    "APPROVED" -> "Live for WebRTC support calls • Tap to view"
+                                    "PENDING" -> "Pending ARU Admin approval • Tap to view"
+                                    "PAUSED" -> "Paused by Admin • Tap for details"
+                                    "REJECTED" -> "Tap to update & reapply"
+                                    else -> "Join ARU technicians & take live support calls"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White.copy(alpha = 0.90f)
+                                )
                             )
                         }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.22f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "Open Expert Application",
+                            tint = PureWhiteInk,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
@@ -470,107 +449,109 @@ fun ProfileScreen(
         // Offers & Care+ card (moved into Profile when user is an Approved Expert)
         if (state.myExpertApp?.status?.equals("APPROVED", ignoreCase = true) == true) {
             item {
-                Box(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)) {
-                    Surface(
-                        color = Color(0xFF7E1D5D),
-                        shape = RoundedCornerShape(20.dp),
-                        shadowElevation = 11.dp,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .graphicsLayer { translationY = 4.dp.toPx() }
-                    ) {}
-                    Surface(
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profile_offers_button")
+                        .tactileClickable(scaleDown = 0.98f, onClick = onOpenOffers),
+                    shape = RoundedCornerShape(16.dp),
+                    shadowElevation = 2.dp,
+                    color = Color.Transparent
+                ) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("profile_offers_button")
-                            .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onOpenOffers),
-                        shape = RoundedCornerShape(20.dp),
-                        shadowElevation = 0.dp,
-                        color = Color.Transparent,
-                        border = BorderStroke(1.3.dp, Color.White.copy(alpha = 0.8f))
+                            .background(Brush.horizontalGradient(listOf(PurpleAccent, SoftPink)))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Brush.linearGradient(listOf(PurpleAccent, SoftPink, VibrantOrange)))
-                                .glossyShineSweep(durationMs = 2400, maxAlpha = 0.50f)
-                                .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(R.drawable.sticker_warranty_protected),
-                                    contentDescription = "Offers and Care+",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(48.dp)
+                            Image(
+                                painter = painterResource(R.drawable.sticker_warranty_protected),
+                                contentDescription = "Offers and Care+",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(42.dp)
+                            )
+                            Column {
+                                Text(
+                                    "Offers & Care+ Deals",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 )
-                                Column {
-                                    Text(
-                                        "Offers & Care+ Deals",
-                                        style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    "${state.activeOffers.size} active deals • ${state.loyaltyPoints} pts",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.92f)
                                     )
-                                    Text(
-                                        "${state.activeOffers.size} active deals • ${state.loyaltyPoints} pts",
-                                        style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.92f))
-                                    )
-                                }
+                                )
                             }
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
                         }
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = PureWhiteInk,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
         }
 
-        // 3D Shining Support CTA
+        // Support CTA
         item {
-            Box(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)) {
-                Surface(
-                    color = Color(0xFF9A3412),
-                    shape = RoundedCornerShape(18.dp),
-                    shadowElevation = 10.dp,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .graphicsLayer { translationY = 4.dp.toPx() }
-                ) {}
-                Surface(
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_support_button")
+                    .tactileClickable(scaleDown = 0.98f, onClick = onOpenSupport),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Transparent,
+                shadowElevation = 2.dp
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("profile_support_button")
-                        .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onOpenSupport),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color.Transparent,
-                    shadowElevation = 0.dp,
-                    border = BorderStroke(1.3.dp, Color.White.copy(alpha = 0.8f))
+                        .background(Brush.horizontalGradient(listOf(VibrantOrange, SoftPink)))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(VibrantOrange, SoftPink)))
-                            .glossyShineSweep(durationMs = 2500, maxAlpha = 0.50f)
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = painterResource(R.drawable.sticker_customer_support),
-                                contentDescription = "Customer Support",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(48.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.sticker_customer_support),
+                            contentDescription = "Customer Support",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(42.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                "Customer Support & Warranty",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.Bold
+                                )
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("Customer Support & Warranty", style = MaterialTheme.typography.titleSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold))
-                                Text("Live chat, WhatsApp, Call & tickets", style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f)))
-                            }
+                            Text(
+                                "AI chat, Admin chat, WhatsApp & Call",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White.copy(alpha = 0.90f)
+                                )
+                            )
                         }
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk)
                     }
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = PureWhiteInk,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -587,41 +568,29 @@ fun ProfileScreen(
             }
         }
 
-        // 3D Raised Sign Out CTA
+        // Sign Out CTA
         item {
-            Box(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                Surface(
-                    color = Color(0xFFDC2626).copy(alpha = 0.25f),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .graphicsLayer { translationY = 3.dp.toPx() }
-                ) {}
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("sign_out_button")
-                        .tactileClickable(scaleDown = 0.96f, onClick = onSignOut),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFFFEF2F2),
-                    border = BorderStroke(1.2.dp, Color(0xFFFCA5A5))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("sign_out_button")
+                    .tactileClickable(scaleDown = 0.98f, onClick = onSignOut),
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFFEF2F2),
+                border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .glossyShineSweep(durationMs = 3000, maxAlpha = 0.40f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Sign Out of Google Account",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = Color(0xFFB91C1C),
-                                fontWeight = FontWeight.ExtraBold
-                            )
+                    Text(
+                        text = "Sign Out of Google Account",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = Color(0xFFB91C1C),
+                            fontWeight = FontWeight.SemiBold
                         )
-                    }
+                    )
                 }
             }
         }

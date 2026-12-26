@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,9 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.AmberHighlight
 import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.MistText
-import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PremiumWhite
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
@@ -73,111 +71,78 @@ fun FixoraPrimaryButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
-    val lipPx = androidx.compose.ui.platform.LocalDensity.current.run { 5.dp.toPx() }
-    val pressY by animateFloatAsState(
-        targetValue = if (pressed && enabled) lipPx * 0.78f else 0f,
-        animationSpec = spring(dampingRatio = 0.56f, stiffness = 620f),
-        label = "btn_3d_press_y"
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 620f),
+        label = "btn_press_scale"
     )
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(14.dp)
 
-    Box(
+    Surface(
         modifier = modifier
-            .height(57.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.48f }
-    ) {
-        // 3D Bottom Extrusion Lip
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .align(Alignment.BottomCenter),
-            shape = shape,
-            color = Color(0xFF43168F),
-            shadowElevation = if (enabled && !pressed) 12.dp else 3.dp
-        ) {}
-
-        // Raised 3D Candy-Gradient Top Face
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .align(Alignment.TopCenter)
-                .graphicsLayer { translationY = pressY }
-                .testTag(testTag)
-                .clickable(
-                    enabled = enabled,
-                    interactionSource = interaction,
-                    indication = androidx.compose.material3.ripple(color = PureWhiteInk.copy(alpha = 0.25f)),
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onClick()
-                    }
-                ),
-            shape = shape,
-            color = Color.Transparent,
-            border = BorderStroke(
-                1.4.dp,
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.25f))
-                )
+            .height(48.dp)
+            .graphicsLayer {
+                alpha = if (enabled) 1f else 0.45f
+                scaleX = scale
+                scaleY = scale
+            }
+            .testTag(testTag)
+            .clip(shape)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(color = PureWhiteInk.copy(alpha = 0.22f)),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             ),
-            shadowElevation = 0.dp
+        shape = shape,
+        color = Color.Transparent,
+        shadowElevation = if (enabled) 2.dp else 0.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(ElectricBlue, PurpleAccent)
+                    )
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
-                        )
-                    )
-                    .then(if (enabled) Modifier.glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f) else Modifier)
+            Row(
+                modifier = Modifier.padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                // Glossy specular top highlight bar
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.34f), Color.Transparent)
-                            )
-                        )
-                )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    if (leadingIcon != null) {
-                        Icon(
-                            imageVector = leadingIcon,
-                            contentDescription = null,
-                            tint = PureWhiteInk,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            color = PureWhiteInk,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                if (leadingIcon != null) {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        tint = PureWhiteInk,
+                        modifier = Modifier.size(18.dp)
                     )
-                    if (trailingIcon != null) {
-                        Spacer(Modifier.width(8.dp))
-                        Icon(
-                            imageVector = trailingIcon,
-                            contentDescription = null,
-                            tint = PureWhiteInk,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        color = PureWhiteInk,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (trailingIcon != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = trailingIcon,
+                        contentDescription = null,
+                        tint = PureWhiteInk,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
             }
         }
@@ -196,82 +161,61 @@ fun FixoraGlassButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
-    val lipPx = androidx.compose.ui.platform.LocalDensity.current.run { 4.dp.toPx() }
-    val pressY by animateFloatAsState(
-        targetValue = if (pressed) lipPx * 0.78f else 0f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 620f),
-        label = "gbtn_3d_y"
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 620f),
+        label = "gbtn_press_scale"
     )
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(14.dp)
 
-    Box(modifier = modifier.height(54.dp)) {
-        // 3D Bottom Lip
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .align(Alignment.BottomCenter),
-            shape = shape,
-            color = accentColor.copy(alpha = 0.34f),
-            shadowElevation = if (pressed) 2.dp else 8.dp
-        ) {}
-
-        // Raised Glass Top Face
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .align(Alignment.TopCenter)
-                .graphicsLayer { translationY = pressY }
-                .clip(shape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.80f))
-                    )
-                )
-                .glossyShineSweep(durationMs = 2800, maxAlpha = 0.45f)
-                .border(
-                    width = 1.5.dp,
-                    brush = Brush.verticalGradient(
-                        listOf(Color.White, accentColor.copy(alpha = 0.45f))
-                    ),
-                    shape = shape
-                )
-                .testTag(testTag)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = androidx.compose.material3.ripple(color = accentColor.copy(alpha = 0.16f)),
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onClick()
-                    }
-                )
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (leadingIcon != null) {
-                    Icon(
-                        imageVector = leadingIcon,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        color = PremiumWhite,
-                        fontWeight = FontWeight.ExtraBold
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+    Surface(
+        modifier = modifier
+            .height(48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
+            .testTag(testTag)
+            .clip(shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(color = accentColor.copy(alpha = 0.14f)),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
+            ),
+        shape = shape,
+        color = Color(0xF5FFFFFF),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+        shadowElevation = 1.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(7.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -287,79 +231,49 @@ fun FixoraTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 3D Raised Circular Back Button
-        Box(modifier = Modifier.size(width = 48.dp, height = 52.dp)) {
-            Surface(
-                color = Color(0xFF8B7EC8).copy(alpha = 0.38f),
-                shape = CircleShape,
-                shadowElevation = 8.dp,
-                modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.BottomCenter)
-            ) {}
-            Surface(
-                color = Color(0xEEFFFFFF),
-                shape = CircleShape,
-                shadowElevation = 0.dp,
-                border = BorderStroke(
-                    1.5.dp,
-                    Brush.verticalGradient(listOf(Color.White, Color(0xFFC4B5FD)))
-                ),
-                modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.TopCenter)
-                    .clip(CircleShape)
-                    .glossyShineSweep(durationMs = 3000, maxAlpha = 0.50f)
-                    .testTag("top_bar_back_button")
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Navigate back",
-                        tint = PremiumWhite,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+        Surface(
+            color = Color(0xF2FFFFFF),
+            shape = CircleShape,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, Color(0xFFE4E2EE)),
+            modifier = Modifier
+                .size(48.dp)
+                .testTag("top_bar_back_button")
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Navigate back",
+                    tint = PremiumWhite,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
         Spacer(Modifier.width(12.dp))
-        // 3D Raised Frosted Glass Title Pill
-        Box(modifier = Modifier.weight(1f)) {
-            Surface(
-                color = Color(0xFF7C6BB8).copy(alpha = 0.25f),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer { translationY = 3.dp.toPx() }
-            ) {}
-            Surface(
-                color = Color(0xC8FFFFFF),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.3.dp, Color.White.copy(alpha = 0.90f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = PremiumWhite,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelSmall.copy(color = MistText),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MistText,
+                        fontSize = 12.sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
         if (trailing != null) {
@@ -377,147 +291,69 @@ fun FixoraSectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    Box(modifier = modifier.fillMaxWidth()) {
-        // 3D Bottom Lip
-        Surface(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { translationY = 4.dp.toPx() },
-            shape = shape,
-            color = Color(0xFF6D5AA8).copy(alpha = 0.30f),
-            shadowElevation = 9.dp
-        ) {}
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = Color(0xDCFFFFFF),
-            shadowElevation = 0.dp,
-            border = BorderStroke(
-                1.5.dp,
-                Brush.verticalGradient(
-                    listOf(Color.White, ElectricBlue.copy(alpha = 0.28f), PurpleAccent.copy(alpha = 0.34f))
-                )
-            )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            Row(
+            Text(
+                text = eyebrow.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = PurpleAccent,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                    fontSize = 10.sp
+                ),
+                maxLines = 1
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.65f),
-                                ElectricBlue.copy(alpha = 0.08f),
-                                PurpleAccent.copy(alpha = 0.10f)
-                            )
-                        )
-                    )
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .height(48.dp)
+                    .tactileClickable(scaleDown = 0.95f, onClick = onAction),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = PurpleAccent.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.25f))
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(6.dp)
-                            .height(36.dp)
-                            .shadow(4.dp, RoundedCornerShape(50), ambientColor = PurpleAccent)
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(ElectricBlue, PurpleAccent, Color(0xFFEC4899))
-                                )
-                            )
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .shadow(3.dp, RoundedCornerShape(50), ambientColor = PurpleAccent)
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(ElectricBlue, PurpleAccent)
-                                    )
-                                )
-                                .border(0.8.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(50))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = eyebrow.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.8.sp,
-                                    fontSize = 9.sp
-                                ),
-                                maxLines = 1
-                            )
-                        }
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                color = PremiumWhite,
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                if (actionLabel != null && onAction != null) {
-                    // 3D Raised Action Pill Button
-                    Box(
-                        modifier = Modifier
-                            .height(48.dp)
-                            .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onAction),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color(0xFF43168F),
-                            modifier = Modifier
-                                .height(36.dp)
-                                .graphicsLayer { translationY = 3.dp.toPx() }
-                        ) {
-                            Row(modifier = Modifier.padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(actionLabel, style = MaterialTheme.typography.labelMedium.copy(color = Color.Transparent, fontWeight = FontWeight.Bold))
-                                Spacer(Modifier.width(18.dp))
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.Transparent,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)),
-                            modifier = Modifier.height(36.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
-                                    .glossyShineSweep(durationMs = 2400, maxAlpha = 0.52f)
-                                    .padding(horizontal = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = actionLabel,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = PureWhiteInk,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                )
-                                Spacer(Modifier.width(3.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = actionLabel,
-                                    tint = PureWhiteInk,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = PurpleAccent,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            )
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = actionLabel,
+                            tint = PurpleAccent,
+                            modifier = Modifier.size(13.dp)
+                        )
                     }
                 }
             }
@@ -529,25 +365,27 @@ fun FixoraSectionHeader(
 fun RatingPill(rating: Double, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        color = Color(0xFFFFF4DE),
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.2.dp, AmberHighlight.copy(alpha = 0.55f))
+        color = Color(0xFFFFF6E5),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, AmberHighlight.copy(alpha = 0.35f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = "Rating",
                 tint = AmberHighlight,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(12.dp)
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(3.dp))
             Text(
-                text = String.format("%.2f", rating),
-                style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
+                text = String.format("%.1f", rating),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.Bold
+                )
             )
         }
     }
@@ -561,19 +399,18 @@ fun GlowingTagChip(
 ) {
     Surface(
         modifier = modifier,
-        color = accent.copy(alpha = 0.14f),
+        color = accent.copy(alpha = 0.10f),
         shape = RoundedCornerShape(50),
-        shadowElevation = 3.dp,
-        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.38f))
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f))
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 color = accent,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.15.sp
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.1.sp
             ),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -591,10 +428,9 @@ fun FixoraLogoWordmark(
     ) {
         Box(
             modifier = Modifier
-                .size(if (compact) 36.dp else 44.dp)
-                .shadow(8.dp, CircleShape, ambientColor = ElectricBlue.copy(alpha = 0.4f), spotColor = PurpleAccent.copy(alpha = 0.4f))
+                .size(if (compact) 34.dp else 40.dp)
                 .clip(CircleShape)
-                .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFDE047), ElectricBlue, PurpleAccent)), CircleShape),
+                .border(1.dp, PurpleAccent.copy(alpha = 0.30f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -604,13 +440,13 @@ fun FixoraLogoWordmark(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = "ARU",
-            style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
+            style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
                 color = PremiumWhite,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.0.sp
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.4.sp
             )
         )
     }

@@ -270,40 +270,28 @@ fun LaptopServiceGridCard(
                         )
                     }
 
-                    Box(modifier = Modifier.padding(bottom = 2.dp)) {
-                        Surface(
-                            color = Color(0xFF3E1486),
-                            shape = RoundedCornerShape(12.dp),
+                    Surface(
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.tactileClickable(
+                            rippleColor = Color.White.copy(alpha = 0.25f),
+                            scaleDown = 0.94f,
+                            onClick = onBookClick
+                        )
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .matchParentSize()
-                                .graphicsLayer { translationY = 2.5.dp.toPx() }
-                        ) {}
-                        Surface(
-                            color = Color.Transparent,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f)),
-                            modifier = Modifier.tactileClickable(
-                                rippleColor = Color.White.copy(alpha = 0.25f),
-                                scaleDown = 0.92f,
-                                strongHaptic = true,
-                                onClick = onBookClick
-                            )
+                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
-                                    .glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f)
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Book",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = PureWhiteInk,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
+                            Text(
+                                text = "Book",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.SemiBold
                                 )
-                            }
+                            )
                         }
                     }
                 }
@@ -331,7 +319,7 @@ fun HomeFeatureMiniStrip(
         val onClick: () -> Unit
     )
     val tiles = listOf(
-        FeatureTile("3D Scan", com.example.R.drawable.sticker_3d_scan, Color(0xFFEDE9FE), PurpleAccent, onOpenDiagnosis),
+        FeatureTile("Diagnose", com.example.R.drawable.sticker_3d_scan, Color(0xFFEDE9FE), PurpleAccent, onOpenDiagnosis),
         FeatureTile("Support", com.example.R.drawable.sticker_customer_support, Color(0xFFFCE7F3), SoftPink, onOpenSupport),
         FeatureTile("Warranty", com.example.R.drawable.sticker_warranty_protected, Color(0xFFDCFCE7), EmeraldSuccess, onOpenOffers),
         FeatureTile("Experts", com.example.R.drawable.sticker_expert_technician, Color(0xFFDBEAFE), ElectricBlue, onOpenTechnicians)
@@ -343,9 +331,8 @@ fun HomeFeatureMiniStrip(
         tiles.forEach { t ->
             GlassCard(
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(14.dp),
                 highlightAccent = t.accent,
-                bevelDepthDp = 4.dp,
                 onClick = t.onClick
             ) {
                 Column(

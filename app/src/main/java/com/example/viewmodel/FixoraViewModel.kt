@@ -535,6 +535,10 @@ class FixoraViewModel(
         navigateTo(FixoraDestination.Support)
     }
 
+    fun openSupportChat(initialTab: String = "AI") {
+        navigateTo(FixoraDestination.SupportChat(initialTab))
+    }
+
     fun setLocation(location: String) {
         _uiState.update {
             it.copy(selectedLocation = location, snackbarMessage = "Location set to $location")

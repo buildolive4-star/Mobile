@@ -348,6 +348,7 @@ data class AdminUiState(
     val catalogSection: CatalogSection = CatalogSection.HOME,
     val orderFilter: String = "All",
     val selectedTechId: String? = null,
+    val activeChatUserId: String? = null,
     val isConnectedToUserApp: Boolean = false,
     val connectionError: String? = null,
     val adminUid: String = "",

@@ -1,14 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -16,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,6 +41,7 @@ import androidx.compose.material.icons.rounded.Engineering
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,11 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -77,8 +66,6 @@ import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PureWhiteInk
 import com.example.ui.theme.PurpleAccent
-import com.example.ui.theme.SoftPink
-import com.example.ui.theme.VibrantOrange
 
 private data class NavTabItem(
     val tab: FixoraTab,
@@ -87,10 +74,8 @@ private data class NavTabItem(
 )
 
 /**
- * Rock-solid, glowing, glassy bottom navigation dock styled to match the Welcome Studio theme.
- *
- * Placed in a pinned bottom slot (never overlapping scrolling cards mid-screen).
- * Automatically swaps Tab 4 between Offers (regular users) and Expert Portal (approved experts).
+ * Clean, compact, stable pinned bottom navigation bar with a subtle frosted white
+ * finish and smooth spring-sliding active pill. Zero heavy idle animations.
  */
 @Composable
 fun FloatingBottomNav(
@@ -122,159 +107,42 @@ fun FloatingBottomNav(
     val selectedIndex = navItems.indexOfFirst { it.tab == selectedTab }.coerceAtLeast(0)
     val haptic = LocalHapticFeedback.current
 
-    // Soft shimmering glass glow sweep matching the Welcome Studio palette
-    val infinite = rememberInfiniteTransition(label = "dock_glow")
-    val glowShift by infinite.animateFloat(
-        initialValue = -0.3f,
-        targetValue = 1.3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "glow_shift"
-    )
-    val haloAlpha by infinite.animateFloat(
-        initialValue = 0.24f,
-        targetValue = 0.42f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo_alpha"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0x00F4ECFF),
-                        Color(0xEEF2EAFF),
-                        Color(0xF8EDE4FF)
-                    )
-                )
-            )
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = Color(0xF8FFFFFF),
+        shadowElevation = 6.dp
     ) {
-        // Subtle glowing neon aura directly beneath the glass dock
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = RoundedCornerShape(32.dp),
-                    ambientColor = PurpleAccent.copy(alpha = haloAlpha),
-                    spotColor = SoftPink.copy(alpha = haloAlpha)
-                )
-                .clip(RoundedCornerShape(32.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            VibrantOrange.copy(alpha = haloAlpha * 0.42f),
-                            SoftPink.copy(alpha = haloAlpha * 0.55f),
-                            PurpleAccent.copy(alpha = haloAlpha * 0.55f),
-                            NeonCyan.copy(alpha = haloAlpha * 0.42f)
-                        )
-                    )
-                )
-        )
-
-        // 3D Bottom Extrusion Lip beneath the floating dock
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .graphicsLayer { translationY = 5.dp.toPx() },
-            shape = RoundedCornerShape(32.dp),
-            color = Color(0xFF5B3FA8).copy(alpha = 0.40f),
-            shadowElevation = 14.dp
-        ) {}
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp),
-            shape = RoundedCornerShape(32.dp),
-            color = Color(0xE8FFFFFF),
-            shadowElevation = 0.dp,
-            border = BorderStroke(
-                width = 1.6.dp,
-                brush = Brush.horizontalGradient(
-                    listOf(
-                        VibrantOrange.copy(alpha = 0.85f),
-                        SoftPink.copy(alpha = 0.90f),
-                        PurpleAccent.copy(alpha = 0.92f),
-                        NeonCyan.copy(alpha = 0.85f)
-                    )
-                )
-            )
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(thickness = 1.dp, color = Color(0xFFEAE7F3))
             BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0x00FFFFFF),
-                                Color(0x70FFFFFF),
-                                Color(0x28F3E8FF),
-                                Color(0x00FFFFFF)
-                            ),
-                            start = Offset(glowShift * 600f, 0f),
-                            end = Offset((glowShift + 0.45f) * 600f, 160f)
-                        )
-                    )
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .height(60.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
                 val tabWidth = maxWidth / navItems.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = tabWidth * selectedIndex,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
                     label = "nav_slide_x"
                 )
 
-                // Glowing 3D raised gradient pill under active tab
+                // Soft spring-sliding active pill
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
-                        .padding(horizontal = 2.dp)
-                ) {
-                    // 3D lip under active pill
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { translationY = 3.dp.toPx() }
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color(0xFF4C1D95).copy(alpha = 0.65f))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = 2.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        Color(0xFF7C3AED),
-                                        Color(0xFF9333EA),
-                                        Color(0xFFEC4899)
-                                    )
-                                )
-                            )
-                            .glossyShineSweep(durationMs = 2400, maxAlpha = 0.52f)
-                            .border(
-                                width = 1.2.dp,
-                                color = Color.White.copy(alpha = 0.76f),
-                                shape = RoundedCornerShape(24.dp)
-                            )
-                    )
-                }
+                        .padding(horizontal = 3.dp, vertical = 1.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(PurpleAccent.copy(alpha = 0.11f))
+                        .border(
+                            width = 1.dp,
+                            color = PurpleAccent.copy(alpha = 0.18f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                )
 
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -283,28 +151,18 @@ fun FloatingBottomNav(
                     navItems.forEach { item ->
                         val isSelected = item.tab == selectedTab
                         val interaction = remember { MutableInteractionSource() }
-                        val pressed by interaction.collectIsPressedAsState()
 
                         val tint by animateColorAsState(
-                            targetValue = if (isSelected) PureWhiteInk else Color(0xFF534770),
-                            animationSpec = tween(160),
+                            targetValue = if (isSelected) PurpleAccent else Color(0xFF6B657E),
+                            animationSpec = tween(150),
                             label = "nav_tint_${item.tab}"
-                        )
-                        val scale by animateFloatAsState(
-                            targetValue = if (pressed) 0.90f else 1f,
-                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 540f),
-                            label = "nav_scale_${item.tab}"
                         )
 
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                }
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .testTag("nav_tab_${item.tab.name.lowercase()}")
                                 .clickable(
                                     interactionSource = interaction,
@@ -325,16 +183,16 @@ fun FloatingBottomNav(
                                         imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                                         contentDescription = item.tab.label,
                                         tint = tint,
-                                        modifier = Modifier.size(22.dp)
+                                        modifier = Modifier.size(21.dp)
                                     )
                                     if (item.tab == FixoraTab.BOOKINGS && hasActiveBooking) {
                                         Box(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 3.dp, y = (-2).dp)
-                                                .size(8.dp)
+                                                .size(7.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) Color(0xFFFDE047) else NeonCyan)
+                                                .background(NeonCyan)
                                                 .border(1.dp, Color.White, CircleShape)
                                         )
                                     }
@@ -343,7 +201,7 @@ fun FloatingBottomNav(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 4.dp, y = (-2).dp)
-                                                .size(8.dp)
+                                                .size(7.dp)
                                                 .clip(CircleShape)
                                                 .background(EmeraldSuccess)
                                                 .border(1.dp, Color.White, CircleShape)
@@ -354,7 +212,7 @@ fun FloatingBottomNav(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 8.dp, y = (-4).dp)
-                                                .size(16.dp)
+                                                .size(15.dp)
                                                 .clip(CircleShape)
                                                 .background(CoralAlert)
                                                 .border(1.dp, Color.White, CircleShape),
@@ -365,7 +223,7 @@ fun FloatingBottomNav(
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     color = PureWhiteInk,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 9.sp
+                                                    fontSize = 8.sp
                                                 )
                                             )
                                         }
@@ -376,7 +234,7 @@ fun FloatingBottomNav(
                                     text = item.tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = tint,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 10.sp,
                                         letterSpacing = 0.sp
                                     ),

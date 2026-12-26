@@ -98,7 +98,7 @@ fun CatalogTab(
     onSaveOffer: (AdminOffer) -> Unit,
     onDeleteOffer: (String) -> Unit,
     onToggleOffer: (String) -> Unit,
-    onReplyChat: (String) -> Unit,
+    onOpenCustomerChat: (String) -> Unit,
     onUpdateComplaint: (String, String, String, String, Boolean) -> Unit,
     onSaveStorefront: (AdminStorefrontConfig) -> Unit,
     onSaveBanner: (com.example.admin.model.AdminHomeBanner) -> Unit,
@@ -349,7 +349,7 @@ fun CatalogTab(
             CatalogSection.MODELS -> {
                 item {
                     SectionAddHeader(
-                        title = "Laptop Models & 3D (${state.models.size})",
+                        title = "Laptop Models (${state.models.size})",
                         buttonLabel = "+ Add Model",
                         tag = "add_model_button",
                         onAdd = { showNewModel = true }
@@ -358,7 +358,7 @@ fun CatalogTab(
                 if (state.brands.isEmpty()) {
                     item { EmptyCatalogHint("Add at least one Brand first, then add laptop models under it.") }
                 } else if (state.models.isEmpty()) {
-                    item { EmptyCatalogHint("No laptop models added yet. Tap '+ Add Model' to upload a laptop with specs, ImgBB photo, and optional .glb 3D model.") }
+                    item { EmptyCatalogHint("No laptop models added yet. Tap '+ Add Model' to upload a laptop with specs and ImgBB photo.") }
                 } else {
                     items(state.models, key = { it.id }) { m ->
                         AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
@@ -382,12 +382,7 @@ fun CatalogTab(
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("${m.brandName} • ${m.name}", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                        if (m.glbUrl.isNotBlank()) {
-                                            Icon(Icons.Rounded.ViewInAr, contentDescription = "3D GLB linked", tint = PurpleAccent, modifier = Modifier.size(16.dp))
-                                        }
-                                    }
+                                    Text("${m.brandName} • ${m.name}", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("${m.processor} • ${m.ram} • From ₹${m.startingRepairPrice}", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 IconButton(onClick = { editingModel = m }) {
@@ -444,11 +439,13 @@ fun CatalogTab(
                 item {
                     SupportAndAiCards(
                         chats = state.chats,
+                        customers = state.customers,
+                        bookings = state.bookings,
                         complaints = state.complaints,
                         faqs = state.faqs,
                         aiConfig = state.aiConfig,
                         storefront = state.storefront,
-                        onReplyChat = onReplyChat,
+                        onOpenCustomerChat = onOpenCustomerChat,
                         onUpdateComplaint = onUpdateComplaint,
                         onSaveFaq = onSaveFaq,
                         onDeleteFaq = onDeleteFaq,

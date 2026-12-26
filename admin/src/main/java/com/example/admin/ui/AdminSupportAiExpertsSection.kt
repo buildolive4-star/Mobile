@@ -1,6 +1,9 @@
 package com.example.admin.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -53,8 +57,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.admin.model.AdminAiConfig
+import com.example.admin.model.AdminBooking
 import com.example.admin.model.AdminChatMsg
 import com.example.admin.model.AdminComplaint
 import com.example.admin.model.AdminCustomerProfile
@@ -72,24 +78,80 @@ import com.example.admin.theme.PurpleAccent
 import com.example.admin.theme.SlateMuted
 import com.example.admin.theme.VibrantOrange
 
+private data class CustomerChatThreadSummary(
+    val userId: String,
+    val displayName: String,
+    val subtitle: String,
+    val photoUrl: String,
+    val lastPreview: String,
+    val lastTime: String,
+    val messageCount: Int,
+    val awaitingAdminReply: Boolean
+)
+
 @Composable
 fun SupportAndAiCards(
     chats: List<AdminChatMsg>,
+    customers: List<AdminCustomerProfile>,
+    bookings: List<AdminBooking>,
     complaints: List<AdminComplaint>,
     faqs: List<AdminFaq>,
     aiConfig: AdminAiConfig,
     storefront: AdminStorefrontConfig,
-    onReplyChat: (String) -> Unit,
+    onOpenCustomerChat: (String) -> Unit,
     onUpdateComplaint: (String, String, String, String, Boolean) -> Unit,
     onSaveFaq: (AdminFaq) -> Unit,
     onDeleteFaq: (String) -> Unit,
     onSaveAiConfig: (AdminAiConfig) -> Unit,
     onSaveStorefront: (AdminStorefrontConfig) -> Unit
 ) {
-    var replyText by remember { mutableStateOf("") }
     var editingComplaint by remember { mutableStateOf<AdminComplaint?>(null) }
     var editingFaq by remember { mutableStateOf<AdminFaq?>(null) }
     var showNewFaq by remember { mutableStateOf(false) }
+    var showAllCustomers by remember { mutableStateOf(false) }
+
+    val threads = remember(chats, customers, bookings, showAllCustomers) {
+        val groupedChats = chats.filter { it.userId.isNotBlank() }.groupBy { it.userId }
+        val activeUserIds = groupedChats.keys.toList()
+        val extraCustomerIds = if (showAllCustomers) {
+            customers.map { it.userId }.filter { it.isNotBlank() && it !in groupedChats }
+        } else emptyList()
+
+        val allIds = activeUserIds + extraCustomerIds
+        allIds.map { uid ->
+            val profile = customers.find { it.userId == uid }
+            val userBooking = bookings.firstOrNull { it.userId == uid }
+            val name = profile?.displayName?.takeIf { it.isNotBlank() }
+                ?: userBooking?.customerName?.takeIf { it.isNotBlank() }
+                ?: "Customer ${uid.take(6)}"
+            val meta = listOf(
+                profile?.phone?.takeIf { it.isNotBlank() } ?: userBooking?.customerPhone.orEmpty(),
+                profile?.email.orEmpty(),
+                profile?.cityName?.takeIf { it.isNotBlank() } ?: userBooking?.addressArea.orEmpty()
+            ).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "ID: ${uid.take(10)}" }
+            val msgs = groupedChats[uid].orEmpty()
+            val lastMsg = msgs.lastOrNull()
+            val preview = if (lastMsg == null) {
+                "Tap to start a direct support chat"
+            } else {
+                val clean = lastMsg.text.removePrefix("[Admin]").trim()
+                if (lastMsg.isFromUser) clean else "You: $clean"
+            }
+            CustomerChatThreadSummary(
+                userId = uid,
+                displayName = name,
+                subtitle = meta,
+                photoUrl = profile?.photoUrl.orEmpty(),
+                lastPreview = preview,
+                lastTime = lastMsg?.time.orEmpty(),
+                messageCount = msgs.size,
+                awaitingAdminReply = lastMsg?.isFromUser == true
+            )
+        }.sortedWith(
+            compareByDescending<CustomerChatThreadSummary> { it.awaitingAdminReply }
+                .thenByDescending { it.messageCount > 0 }
+        )
+    }
 
     editingComplaint?.let { comp ->
         ComplaintEditorDialog(
@@ -111,43 +173,182 @@ fun SupportAndAiCards(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // 1. Live Human Chat Reply
+        // 1. Customer Profiles Inbox -> Tap profile to open full-page chat & reply
         AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = PurpleAccent) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PurpleAccent)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Live Support Chat Reply", style = MaterialTheme.typography.titleSmall)
-                }
-                if (chats.isEmpty()) {
-                    Text("No customer chat messages yet.", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
-                } else {
-                    chats.takeLast(4).forEach { msg ->
-                        Text(
-                            "${if (msg.isFromUser) "Customer" else "Admin"}: ${msg.text}",
-                            style = MaterialTheme.typography.labelSmall.copy(color = if (msg.isFromUser) ElectricBlue else MistText),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = PurpleAccent)
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Customer Support Chats", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Tap a customer profile to view full chat & reply",
+                                style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted, fontSize = 11.sp)
+                            )
+                        }
+                    }
+                    if (customers.isNotEmpty()) {
+                        TextButton(onClick = { showAllCustomers = !showAllCustomers }) {
+                            Text(
+                                if (showAllCustomers) "Active Only" else "All (${customers.size})",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = ElectricBlue,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = replyText,
-                        onValueChange = { replyText = it },
-                        placeholder = { Text("Reply to customer...") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurpleAccent, unfocusedBorderColor = Color(0xFFE2E8F0), focusedContainerColor = PureWhite, unfocusedContainerColor = PureWhite)
-                    )
+
+                if (threads.isEmpty()) {
                     Surface(
-                        color = PurpleAccent,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.size(48.dp),
-                        onClick = { if (replyText.isNotBlank()) { onReplyChat(replyText); replyText = "" } }
+                        color = Color(0xFFF8FAFC),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send reply", tint = PureWhite, modifier = Modifier.size(20.dp)) }
+                        Text(
+                            text = if (customers.isEmpty()) {
+                                "No customer chat messages yet. When a user sends a chat, their profile appears here."
+                            } else {
+                                "No active chat messages yet. Tap 'All (${customers.size})' above to message a customer."
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                } else {
+                    threads.forEach { thread ->
+                        Surface(
+                            color = if (thread.awaitingAdminReply) Color(0xFFF5F3FF) else Color(0xFFF8FAFC),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (thread.awaitingAdminReply) PurpleAccent.copy(alpha = 0.45f) else Color(0xFFE2E8F0)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("admin_chat_profile_${thread.userId}")
+                                .clickable { onOpenCustomerChat(thread.userId) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)
+                            ) {
+                                if (thread.photoUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = thread.photoUrl,
+                                        contentDescription = thread.displayName,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(CircleShape)
+                                            .border(1.5.dp, ElectricBlue.copy(alpha = 0.35f), CircleShape)
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.linearGradient(listOf(PurpleAccent, ElectricBlue))
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = thread.displayName.firstOrNull()?.uppercase() ?: "U",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                color = PureWhite,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = thread.displayName,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                color = InkDark,
+                                                fontWeight = FontWeight.ExtraBold
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (thread.awaitingAdminReply) {
+                                            Surface(
+                                                color = PurpleAccent,
+                                                shape = RoundedCornerShape(50)
+                                            ) {
+                                                Text(
+                                                    text = "New",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        color = PureWhite,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 9.sp
+                                                    ),
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = thread.subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = MistText,
+                                            fontSize = 11.sp
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = thread.lastPreview,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = if (thread.awaitingAdminReply) PurpleAccent else SlateMuted,
+                                            fontWeight = if (thread.awaitingAdminReply) FontWeight.SemiBold else FontWeight.Normal
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (thread.lastTime.isNotBlank()) {
+                                        Text(
+                                            text = thread.lastTime,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = SlateMuted,
+                                                fontSize = 10.sp
+                                            )
+                                        )
+                                    }
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                        contentDescription = "Open chat",
+                                        tint = ElectricBlue
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

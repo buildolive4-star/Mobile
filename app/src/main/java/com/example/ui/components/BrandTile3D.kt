@@ -44,28 +44,24 @@ fun BrandTile3D(
 ) {
     GlassCard(
         modifier = modifier
-            .then(if (compact) Modifier.width(126.dp) else Modifier.fillMaxWidth())
+            .then(if (compact) Modifier.width(114.dp) else Modifier.fillMaxWidth())
             .testTag("brand_card_${brand.id}"),
-        shape = RoundedCornerShape(22.dp),
-        highlightAccent = brand.accentStart,
+        shape = RoundedCornerShape(14.dp),
         onClick = onClick
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
+                .padding(7.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (compact) 86.dp else 112.dp)
-                    .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = brand.accentStart.copy(alpha = 0.35f), spotColor = brand.accentEnd.copy(alpha = 0.35f))
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd)))
-                    .glossyShineSweep(durationMs = 3000, maxAlpha = 0.36f)
-                    .border(1.2.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f), RoundedCornerShape(16.dp)),
+                    .height(if (compact) 74.dp else 100.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Brush.linearGradient(listOf(brand.accentStart, brand.accentEnd))),
                 contentAlignment = Alignment.Center
             ) {
                 if (brand.imageUrl.isNotBlank()) {
@@ -78,23 +74,22 @@ fun BrandTile3D(
                 } else {
                     Text(
                         text = brand.monogram,
-                        style = (if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium).copy(
+                        style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).copy(
                             color = PureWhiteInk,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                     )
                 }
                 if (brand.modelCount > 0) {
                     Surface(
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.90f),
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f),
                         shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, brand.accentStart.copy(alpha = 0.28f)),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(5.dp)
+                            .padding(4.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -117,7 +112,10 @@ fun BrandTile3D(
             }
             Text(
                 text = brand.name,
-                style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.ExtraBold),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = PremiumWhite,
+                    fontWeight = FontWeight.SemiBold
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

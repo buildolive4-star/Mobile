@@ -442,7 +442,6 @@ fun ModelEditorDialog(
     var storage by remember { mutableStateOf(initial?.storage ?: "512 GB NVMe") }
     var screenSize by remember { mutableStateOf(initial?.screenSize ?: "15.6\"") }
     var startPrice by remember { mutableStateOf((initial?.startingRepairPrice ?: 1499).toString()) }
-    var glbUrl by remember { mutableStateOf(initial?.glbUrl ?: "") }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl ?: "") }
     var isPopular by remember { mutableStateOf(initial?.isPopular ?: true) }
     val finishChoices = remember {
@@ -527,14 +526,6 @@ fun ModelEditorDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                OutlinedTextField(
-                    value = glbUrl,
-                    onValueChange = { glbUrl = it },
-                    label = { Text("Optional 3D .glb HTTPS URL") },
-                    placeholder = { Text("https://.../model.glb (blank uses built-in 3D)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 ImgBbImagePickerField(imageUrl = imageUrl, onImageUploaded = { imageUrl = it }, label = "Laptop Photo (ImgBB)")
                 Text("Available Finishes (only selected appear in User app)", style = MaterialTheme.typography.labelMedium)
                 Row(
@@ -573,7 +564,7 @@ fun ModelEditorDialog(
                             screenSize = screenSize.trim(),
                             startingRepairPrice = (startPrice.toIntOrNull() ?: 999).coerceIn(99, 50000),
                             imageUrl = imageUrl,
-                            glbUrl = glbUrl.trim(),
+                            glbUrl = "",
                             finishes = selectedFinishes,
                             isPopular = isPopular
                         )

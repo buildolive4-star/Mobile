@@ -106,7 +106,7 @@ fun HomeControlCards(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // 16:9 Hero Banners (3-sec carousel + Cloudinary 3D GLB)
+        // 16:9 Hero Banners (3.5-sec image carousel)
         AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = ElectricBlue) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -116,7 +116,7 @@ fun HomeControlCards(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("16:9 Home Carousel (${banners.size})", style = MaterialTheme.typography.titleSmall)
-                        Text("Auto-slides every 3s • ImgBB photos or Cloudinary 3D .glb", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                        Text("Auto-slides every 3.5s • Clean ImgBB photos", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
                     }
                     Surface(
                         color = ElectricBlue,
@@ -130,31 +130,23 @@ fun HomeControlCards(
                     }
                 }
                 if (banners.isEmpty()) {
-                    Text("No hero banners yet. Add an image or Cloudinary .glb 3D link.", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted))
+                    Text("No hero banners yet. Upload a 16:9 image to display on Home.", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted))
                 } else {
                     banners.forEach { b ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (b.mediaType == "GLB_3D") {
-                                Surface(color = PurpleAccent.copy(alpha = 0.14f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.ViewInAr, contentDescription = "3D GLB", tint = PurpleAccent)
-                                    }
-                                }
-                            } else {
-                                AsyncImage(
-                                    model = b.mediaUrl,
-                                    contentDescription = b.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(width = 64.dp, height = 38.dp).clip(RoundedCornerShape(8.dp))
-                                )
-                            }
+                            AsyncImage(
+                                model = b.mediaUrl,
+                                contentDescription = b.title.ifBlank { "Banner" },
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(width = 64.dp, height = 38.dp).clip(RoundedCornerShape(8.dp))
+                            )
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(b.title.ifBlank { b.mediaType }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${b.mediaType} • #${b.order}", style = MaterialTheme.typography.labelSmall.copy(color = if (b.enabled) EmeraldSuccess else SlateMuted))
+                                Text(b.title.ifBlank { "Banner #${b.order + 1}" }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Order #${b.order} • ${if (b.enabled) "Live" else "Hidden"}", style = MaterialTheme.typography.labelSmall.copy(color = if (b.enabled) EmeraldSuccess else SlateMuted))
                             }
                             IconButton(onClick = { editingBanner = b }) {
                                 Icon(Icons.Rounded.Edit, contentDescription = "Edit banner", tint = ElectricBlue)
@@ -379,67 +371,21 @@ fun WarrantyControlCards(
 private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit, onSave: (AdminHomeBanner) -> Unit) {
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var subtitle by remember { mutableStateOf(initial?.subtitle.orEmpty()) }
-    var mediaType by remember { mutableStateOf(initial?.mediaType ?: "IMAGE") }
     var mediaUrl by remember { mutableStateOf(initial?.mediaUrl.orEmpty()) }
-    var bgImageUrl by remember { mutableStateOf(initial?.bgImageUrl.orEmpty()) }
-    var bgColorHex by remember { mutableStateOf(initial?.bgColorHex.orEmpty()) }
     var cta by remember { mutableStateOf(initial?.ctaLabel.orEmpty()) }
     var orderText by remember { mutableStateOf((initial?.order ?: 0).toString()) }
     var enabled by remember { mutableStateOf(initial?.enabled ?: true) }
-    val backdropPresets = remember {
-        listOf(
-            "Studio Auto" to "",
-            "Cosmic Violet" to "#2E1065",
-            "Electric Indigo" to "#1E1B4B",
-            "Midnight Blue" to "#0B193D",
-            "Emerald Dark" to "#064E3B",
-            "Ruby Sunset" to "#7C2D12",
-            "Obsidian" to "#0F172A"
-        )
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add 16:9 Home Banner" else "Edit Banner") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = mediaType == "IMAGE", onClick = { mediaType = "IMAGE" }, label = { Text("Image (16:9)") })
-                    FilterChip(selected = mediaType == "GLB_3D", onClick = { mediaType = "GLB_3D" }, label = { Text("3D Model (.glb)") })
-                }
-                if (mediaType == "IMAGE") {
-                    ImgBbImagePickerField(imageUrl = mediaUrl, onImageUploaded = { mediaUrl = it }, label = "16:9 Banner Image (ImgBB)")
-                    Text(
-                        "Just upload the image & press Save — title/subtitle/button are completely optional.",
-                        style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted)
-                    )
-                } else {
-                    OutlinedTextField(
-                        value = mediaUrl,
-                        onValueChange = { mediaUrl = it },
-                        label = { Text("Cloudinary 3D .glb URL (https://...)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        "Holds on Home banner for 40 sec automatically. Choose a custom 3D backdrop image or color below (optional):",
-                        style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted)
-                    )
-                    ImgBbImagePickerField(
-                        imageUrl = bgImageUrl,
-                        onImageUploaded = { bgImageUrl = it },
-                        label = "3D Backdrop Image (Optional, ImgBB)"
-                    )
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(backdropPresets) { (label, hex) ->
-                            FilterChip(
-                                selected = bgColorHex.equals(hex, ignoreCase = true),
-                                onClick = { bgColorHex = hex },
-                                label = { Text(label) }
-                            )
-                        }
-                    }
-                }
+                ImgBbImagePickerField(imageUrl = mediaUrl, onImageUploaded = { mediaUrl = it }, label = "16:9 Banner Image (ImgBB)")
+                Text(
+                    "Upload a clean 16:9 banner image and press Save. Title and subtitle are optional.",
+                    style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted)
+                )
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = subtitle, onValueChange = { subtitle = it }, label = { Text("Subtitle (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = cta, onValueChange = { cta = it }, label = { Text("Button Label (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -458,10 +404,10 @@ private fun BannerEditorDialog(initial: AdminHomeBanner?, onDismiss: () -> Unit,
                             id = initial?.id.orEmpty(),
                             title = title,
                             subtitle = subtitle,
-                            mediaType = mediaType,
+                            mediaType = "IMAGE",
                             mediaUrl = mediaUrl,
-                            bgImageUrl = bgImageUrl,
-                            bgColorHex = bgColorHex,
+                            bgImageUrl = "",
+                            bgColorHex = "",
                             ctaLabel = cta,
                             order = orderText.toIntOrNull() ?: 0,
                             enabled = enabled

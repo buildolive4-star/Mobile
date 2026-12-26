@@ -35,9 +35,10 @@ private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 
 private val GEMINI_API_MODELS = listOf(
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash-lite"
+    "gemini-3.5-flash-lite",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-2.5-flash"
 )
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
@@ -86,6 +87,8 @@ class AruAiSupportRepository {
     private var lastSystemInstruction: String? = null
     private var primaryModel: GenerativeModel? = null
     private var fallbackModel: GenerativeModel? = null
+    @Volatile
+    private var cachedWorkingApiModel: String? = null
 
     fun isApiKeyConfigured(): Boolean {
         val key = BuildConfig.GEMINI_API_KEY.trim()
@@ -250,6 +253,148 @@ class AruAiSupportRepository {
         else "Gemini API error HTTP $code"
     }
 
+    private fun discoverAvailableGeminiModels(apiKey: String): List<String> {
+        return runCatching {
+            val url = "https://generativelanguage.googleapis.com/v1beta/models?key=$apiKey"
+            val req = Request.Builder().url(url).get().build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return emptyList()
+                val raw = resp.body?.string().orEmpty()
+                val modelsArr = JSONObject(raw).optJSONArray("models") ?: return emptyList()
+                val candidates = mutableListOf<String>()
+                for (i in 0 until modelsArr.length()) {
+                    val item = modelsArr.optJSONObject(i) ?: continue
+                    val rawName = item.optString("name", "")
+                    val shortName = rawName.removePrefix("models/").trim()
+                    if (shortName.isEmpty() || !shortName.contains("gemini", ignoreCase = true)) continue
+                    val lower = shortName.lowercase()
+                    if (
+                        "embedding" in lower || "imagen" in lower || "veo" in lower ||
+                        "tts" in lower || "robotics" in lower || "aqa" in lower ||
+                        "bisect" in lower || "learnlm" in lower || "native-audio" in lower ||
+                        "computer-use" in lower
+                    ) continue
+                    val methods = item.optJSONArray("supportedGenerationMethods") ?: continue
+                    var supportsGen = false
+                    for (m in 0 until methods.length()) {
+                        if (methods.optString(m) == "generateContent") {
+                            supportsGen = true
+                            break
+                        }
+                    }
+                    if (supportsGen) candidates.add(shortName)
+                }
+                candidates.sortedWith(
+                    compareBy<String>(
+                        { if ("flash-lite" in it.lowercase()) 0 else if ("flash" in it.lowercase()) 1 else 2 },
+                        { if ("latest" in it.lowercase() || "preview" in it.lowercase()) 1 else 0 }
+                    )
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private suspend fun trySingleGeminiModel(
+        model: String,
+        apiKey: String,
+        payloadJson: String,
+        onPartial: suspend (String) -> Unit
+    ): Result<String> {
+        val mediaType = "application/json; charset=utf-8".toMediaType()
+        var lastError: Exception? = null
+
+        val streamUrl =
+            "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse&key=$apiKey"
+        val streamReq = Request.Builder()
+            .url(streamUrl)
+            .post(payloadJson.toRequestBody(mediaType))
+            .header("Accept", "text/event-stream")
+            .build()
+
+        try {
+            httpClient.newCall(streamReq).execute().use { resp ->
+                val bodyStream = resp.body
+                if (resp.isSuccessful && bodyStream != null) {
+                    val accumulated = StringBuilder()
+                    BufferedReader(InputStreamReader(bodyStream.byteStream())).use { reader ->
+                        var line: String?
+                        while (reader.readLine().also { line = it } != null) {
+                            currentCoroutineContext().ensureActive()
+                            val trimmed = line?.trim().orEmpty()
+                            if (trimmed.startsWith("data:")) {
+                                val jsonPart = trimmed.removePrefix("data:").trim()
+                                if (jsonPart.isNotEmpty() && jsonPart != "[DONE]") {
+                                    val chunkText = extractGeminiText(jsonPart)
+                                    if (chunkText.isNotEmpty()) {
+                                        accumulated.append(chunkText)
+                                        onPartial(accumulated.toString())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val finalStreamed = accumulated.toString().trim()
+                    if (finalStreamed.isNotEmpty()) {
+                        return Result.success(finalStreamed)
+                    }
+                } else {
+                    val errBody = bodyStream?.string().orEmpty()
+                    val msg = extractGeminiError(resp.code, errBody)
+                    Log.w(TAG, "Stream failed on $model: $msg")
+                    if (errBody.contains("API_KEY_INVALID", ignoreCase = true) ||
+                        errBody.contains("API key not valid", ignoreCase = true)
+                    ) {
+                        throw IllegalStateException("Invalid GEMINI_API_KEY. Please check your Gemini secret.")
+                    }
+                    lastError = IllegalStateException(msg)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e.message?.contains("Invalid GEMINI_API_KEY", ignoreCase = true) == true) {
+                throw e
+            }
+            lastError = e
+            Log.w(TAG, "SSE exception on $model, attempting unary fallback", e)
+        }
+
+        val unaryUrl =
+            "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
+        val unaryReq = Request.Builder()
+            .url(unaryUrl)
+            .post(payloadJson.toRequestBody(mediaType))
+            .build()
+        try {
+            httpClient.newCall(unaryReq).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (resp.isSuccessful) {
+                    val text = extractGeminiText(raw).trim()
+                    if (text.isNotEmpty()) {
+                        return Result.success(text)
+                    }
+                } else {
+                    val msg = extractGeminiError(resp.code, raw)
+                    Log.w(TAG, "Unary failed on $model: $msg")
+                    lastError = IllegalStateException(msg)
+                    if (raw.contains("API_KEY_INVALID", ignoreCase = true) ||
+                        raw.contains("API key not valid", ignoreCase = true)
+                    ) {
+                        throw IllegalStateException("Invalid GEMINI_API_KEY. Please check your Gemini secret.")
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e.message?.contains("Invalid GEMINI_API_KEY", ignoreCase = true) == true) {
+                throw e
+            }
+            lastError = e
+        }
+        return Result.failure(lastError ?: IllegalStateException("Model $model failed"))
+    }
+
     private suspend fun callGeminiApiWithKey(
         apiKey: String,
         instruction: String,
@@ -258,105 +403,32 @@ class AruAiSupportRepository {
         onPartial: suspend (String) -> Unit
     ): String = withContext(Dispatchers.IO) {
         val payloadJson = buildRestPayload(instruction, history, userMessage)
-        val mediaType = "application/json; charset=utf-8".toMediaType()
-        var lastError: Exception? = null
+        val initialModels = (listOfNotNull(cachedWorkingApiModel) + GEMINI_API_MODELS).distinct()
+        var lastError: Throwable? = null
 
-        for (model in GEMINI_API_MODELS) {
+        for (model in initialModels) {
             currentCoroutineContext().ensureActive()
-            val streamUrl =
-                "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse&key=$apiKey"
-            val streamReq = Request.Builder()
-                .url(streamUrl)
-                .post(payloadJson.toRequestBody(mediaType))
-                .header("Accept", "text/event-stream")
-                .build()
-
-            try {
-                httpClient.newCall(streamReq).execute().use { resp ->
-                    val bodyStream = resp.body
-                    if (resp.isSuccessful && bodyStream != null) {
-                        val accumulated = StringBuilder()
-                        BufferedReader(InputStreamReader(bodyStream.byteStream())).use { reader ->
-                            var line: String?
-                            while (reader.readLine().also { line = it } != null) {
-                                currentCoroutineContext().ensureActive()
-                                val trimmed = line?.trim().orEmpty()
-                                if (trimmed.startsWith("data:")) {
-                                    val jsonPart = trimmed.removePrefix("data:").trim()
-                                    if (jsonPart.isNotEmpty() && jsonPart != "[DONE]") {
-                                        val chunkText = extractGeminiText(jsonPart)
-                                        if (chunkText.isNotEmpty()) {
-                                            accumulated.append(chunkText)
-                                            onPartial(accumulated.toString())
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        val finalStreamed = accumulated.toString().trim()
-                        if (finalStreamed.isNotEmpty()) {
-                            return@withContext finalStreamed
-                        }
-                    } else {
-                        val errBody = bodyStream?.string().orEmpty()
-                        val msg = extractGeminiError(resp.code, errBody)
-                        Log.w(TAG, "Stream failed on $model: $msg")
-                        if (resp.code == 400 || resp.code == 401 || resp.code == 403) {
-                            // Try unary once only if not an explicit invalid-key 400/403, otherwise surface error clearly
-                            if (errBody.contains("API_KEY_INVALID", ignoreCase = true) ||
-                                errBody.contains("API key not valid", ignoreCase = true)
-                            ) {
-                                throw IllegalStateException("Invalid GEMINI_API_KEY. Please check your Gemini secret.")
-                            }
-                        }
-                        lastError = IllegalStateException(msg)
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                lastError = e
-                if (e.message?.contains("Invalid GEMINI_API_KEY", ignoreCase = true) == true) {
-                    throw e
-                }
-                Log.w(TAG, "SSE exception on $model, attempting unary fallback", e)
+            val attempt = trySingleGeminiModel(model, apiKey, payloadJson, onPartial)
+            if (attempt.isSuccess) {
+                cachedWorkingApiModel = model
+                return@withContext attempt.getOrThrow()
             }
-
-            // Unary :generateContent fallback on the same model
-            val unaryUrl =
-                "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
-            val unaryReq = Request.Builder()
-                .url(unaryUrl)
-                .post(payloadJson.toRequestBody(mediaType))
-                .build()
-            try {
-                httpClient.newCall(unaryReq).execute().use { resp ->
-                    val raw = resp.body?.string().orEmpty()
-                    if (resp.isSuccessful) {
-                        val text = extractGeminiText(raw).trim()
-                        if (text.isNotEmpty()) {
-                            return@withContext text
-                        }
-                    } else {
-                        val msg = extractGeminiError(resp.code, raw)
-                        Log.w(TAG, "Unary failed on $model: $msg")
-                        lastError = IllegalStateException(msg)
-                        if (raw.contains("API_KEY_INVALID", ignoreCase = true) ||
-                            raw.contains("API key not valid", ignoreCase = true)
-                        ) {
-                            throw IllegalStateException("Invalid GEMINI_API_KEY. Please check your Gemini secret.")
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                lastError = e
-                if (e.message?.contains("Invalid GEMINI_API_KEY", ignoreCase = true) == true) {
-                    throw e
-                }
-            }
+            lastError = attempt.exceptionOrNull()
         }
+
+        // Auto-discover available generateContent models for this API key if initial list missed active version
+        val discovered = discoverAvailableGeminiModels(apiKey).filterNot { it in initialModels }
+        for (model in discovered.take(5)) {
+            currentCoroutineContext().ensureActive()
+            Log.i(TAG, "Trying auto-discovered Gemini model: $model")
+            val attempt = trySingleGeminiModel(model, apiKey, payloadJson, onPartial)
+            if (attempt.isSuccess) {
+                cachedWorkingApiModel = model
+                return@withContext attempt.getOrThrow()
+            }
+            lastError = attempt.exceptionOrNull()
+        }
+
         throw (lastError ?: IllegalStateException("Could not reach Gemini AI right now."))
     }
 

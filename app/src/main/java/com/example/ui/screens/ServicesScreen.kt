@@ -145,39 +145,34 @@ fun ServicesScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Box(modifier = Modifier.padding(bottom = 3.dp)) {
-                    Surface(
-                        color = Color(0xFF3E1486),
-                        shape = RoundedCornerShape(50),
+                Surface(
+                    color = Color.Transparent,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("services_header_diagnose_button")
+                        .tactileClickable(scaleDown = 0.96f, onClick = onOpenDiagnosis)
+                ) {
+                    Row(
                         modifier = Modifier
-                            .matchParentSize()
-                            .graphicsLayer { translationY = 3.dp.toPx() }
-                    ) {}
-                    Surface(
-                        color = Color.Transparent,
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.85f)),
-                        modifier = Modifier
-                            .testTag("services_header_diagnose_button")
-                            .tactileClickable(scaleDown = 0.94f, strongHaptic = true, onClick = onOpenDiagnosis)
+                            .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
-                                .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
-                                .padding(horizontal = 15.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Diagnose",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
+                        Text(
+                            "Diagnose",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = PureWhiteInk,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhiteInk, modifier = Modifier.size(15.dp))
-                        }
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = PureWhiteInk,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
             }
@@ -232,71 +227,60 @@ fun ServicesScreen(
                         "Software" -> Icons.Rounded.Computer
                         else -> Icons.Rounded.Tune
                     }
-                    Box(modifier = Modifier.padding(bottom = 2.dp)) {
-                        Surface(
-                            color = if (selected) Color(0xFF3E1486) else Color(0xFF8B7EC8).copy(alpha = 0.34f),
-                            shape = RoundedCornerShape(50),
+                    Surface(
+                        color = if (selected) Color.Transparent else Color(0xF6FFFFFF),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, if (selected) Color.Transparent else Color(0xFFE6E4F0)),
+                        modifier = Modifier
+                            .height(38.dp)
+                            .testTag("service_filter_$cat")
+                            .tactileClickable(scaleDown = 0.96f, onClick = { onSelectCategory(cat) })
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .matchParentSize()
-                                .graphicsLayer { translationY = 2.5.dp.toPx() }
-                        ) {}
-                        Surface(
-                            color = if (selected) Color.Transparent else Color(0xFAFFFFFF),
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.2.dp, if (selected) Color.White.copy(alpha = 0.85f) else Color(0xFFD8D7F8)),
-                            modifier = Modifier
-                                .testTag("service_filter_$cat")
-                                .tactileClickable(scaleDown = 0.94f, onClick = { onSelectCategory(cat) })
+                                .then(
+                                    if (selected) Modifier.background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    else Modifier
+                                )
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .then(
-                                        if (selected) {
-                                            Modifier
-                                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
-                                                .glossyShineSweep(durationMs = 2300, maxAlpha = 0.52f)
-                                        } else Modifier.glossyShineSweep(durationMs = 3600, maxAlpha = 0.30f)
-                                    )
-                                    .padding(horizontal = 13.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (selected) PureWhiteInk else MistText,
-                                    modifier = Modifier.size(15.dp)
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (selected) PureWhiteInk else MistText,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = cat,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = if (selected) PureWhiteInk else PremiumWhite,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                 )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = cat,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = if (selected) PureWhiteInk else PremiumWhite,
-                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
-                                    )
-                                )
-                            }
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Clean 3D Fault Scanner card
+        // Clean Quick Diagnosis prompt card
         item {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp)
+                    .height(80.dp)
                     .testTag("services_diagnosis_prompt")
-                    .tactileClickable(scaleDown = 0.97f, strongHaptic = true, onClick = onOpenDiagnosis),
-                shape = RoundedCornerShape(20.dp),
+                    .tactileClickable(scaleDown = 0.98f, onClick = onOpenDiagnosis),
+                shape = RoundedCornerShape(16.dp),
                 color = Color(0xFFF3F0FF),
-                border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.18f))
+                border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.20f))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Image(
                         painter = painterResource(R.drawable.img_scan_banner_1797753925665),
-                        contentDescription = "Interactive 3D laptop fault scanner banner",
+                        contentDescription = "Quick laptop fault diagnosis banner",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -305,54 +289,57 @@ fun ServicesScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0.0f to Color.Transparent,
-                                    0.32f to Color(0xE0F3F0FF),
-                                    1.0f to Color(0xF5F3F0FF)
+                                    0.0f to Color(0x22FFFFFF),
+                                    0.32f to Color(0xE8F3F0FF),
+                                    1.0f to Color(0xFAF3F0FF)
                                 )
                             )
                     )
                     Image(
                         painter = painterResource(R.drawable.sticker_ai_scanner),
-                        contentDescription = "AI 3D Fault Scanner",
+                        contentDescription = "Fault Diagnosis",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .padding(start = 10.dp)
-                            .size(82.dp)
+                            .size(64.dp)
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(start = 104.dp, end = 14.dp),
+                            .padding(start = 84.dp, end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Not sure what's wrong?",
-                                style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = PremiumWhite,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Run our 3D Fault Scanner",
+                                text = "Quick Fault Diagnosis",
                                 style = MaterialTheme.typography.labelSmall.copy(color = MistText),
                                 maxLines = 1
                             )
                         }
                         Surface(
                             color = Color.Transparent,
-                            shape = RoundedCornerShape(50),
-                            shadowElevation = 6.dp,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
+                            shape = RoundedCornerShape(50)
                         ) {
                             Text(
-                                "Scan →",
-                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhiteInk, fontWeight = FontWeight.ExtraBold),
+                                "Check →",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = PureWhiteInk,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                                 modifier = Modifier
                                     .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
-                                    .glossyShineSweep(durationMs = 2200, maxAlpha = 0.55f)
-                                    .padding(horizontal = 13.dp, vertical = 8.dp)
+                                    .padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -405,7 +392,7 @@ fun ServicesScreen(
                             )
                         )
                         Text(
-                            text = "Tap any issue to run 3D scan or submit a custom request",
+                            text = "Tap any issue to diagnose & book",
                             style = MaterialTheme.typography.labelSmall.copy(color = MistText)
                         )
                     }
@@ -465,40 +452,21 @@ private fun CustomProblemCtaCard(
     feeAmount: Int,
     onClick: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)) {
-        Surface(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { translationY = 5.dp.toPx() },
-            shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF4C1D95),
-            shadowElevation = 12.dp
-        ) {}
-        Surface(
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("services_open_custom_problem_button")
+            .tactileClickable(scaleDown = 0.98f, onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
+        shadowElevation = 2.dp
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("services_open_custom_problem_button")
-                .tactileClickable(scaleDown = 0.96f, strongHaptic = true, onClick = onClick),
-            shape = RoundedCornerShape(24.dp),
-            color = Color.Transparent,
-            shadowElevation = 0.dp,
-            border = BorderStroke(1.4.dp, Color.White.copy(alpha = 0.82f))
+                .background(Brush.horizontalGradient(listOf(PurpleAccent, ElectricBlue)))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xFF7C3AED),
-                                ElectricBlue,
-                                Color(0xFFEC4899)
-                            )
-                        )
-                    )
-                    .glossyShineSweep(durationMs = 2300, maxAlpha = 0.55f)
-                    .padding(16.dp)
-            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -510,9 +478,9 @@ private fun CustomProblemCtaCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(58.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.24f)),
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.22f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -528,36 +496,25 @@ private fun CustomProblemCtaCard(
                     Column {
                         Text(
                             text = "Custom Problem",
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 color = PureWhiteInk,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.Bold
                             )
                         )
                         Text(
-                            text = "Upload 1–4 photos & describe issue",
+                            text = "Upload 1–4 photos & describe issue • ₹$feeAmount",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = Color.White.copy(alpha = 0.92f)
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Surface(
-                            color = Color.White.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                text = "Assessment ₹$feeAmount • Tap to Open",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = PureWhiteInk,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                            )
-                        }
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(Color.White),
                     contentAlignment = Alignment.Center
@@ -566,11 +523,10 @@ private fun CustomProblemCtaCard(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = "Open Custom Problem page",
                         tint = PurpleAccent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-        }
         }
     }
 }

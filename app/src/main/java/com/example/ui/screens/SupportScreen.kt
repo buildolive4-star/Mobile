@@ -101,19 +101,13 @@ import com.example.viewmodel.FixoraUiState
 fun SupportScreen(
     state: FixoraUiState,
     onBack: () -> Unit,
-    onSendChat: (String) -> Unit,
-    onSendAiMessage: (String) -> Unit = {},
-    onRetryAiMessage: () -> Unit = {},
-    onClearAiChat: () -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     onStartExpertCall: (ExpertProfile) -> Unit = {},
     onSubmitComplaint: (String) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    var chatInput by remember { mutableStateOf("") }
-    var aiInput by remember { mutableStateOf("") }
-    var chatTab by remember { mutableStateOf(if (state.aiConfig.enabled) "AI" else "ADMIN") }
     var complaintInput by remember { mutableStateOf("") }
     var expandedFaqId by remember { mutableStateOf<String?>(state.faqs.firstOrNull()?.id) }
     var showWhatsAppDialog by remember { mutableStateOf(false) }
@@ -253,280 +247,152 @@ fun SupportScreen(
                 }
             }
 
-            // Live Support Chat with AI Assistant + Admin Support Tabs
+            // Dedicated Full-Screen Chat Section Launchers (AI Assistant + Admin Live Chat)
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), highlightAccent = if (chatTab == "AI") PurpleAccent else ElectricBlue) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("support_open_ai_chat_card"),
+                        shape = RoundedCornerShape(22.dp),
+                        highlightAccent = PurpleAccent,
+                        onClick = { onOpenChat("AI") }
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFFF4EEFF), Color(0xFFECEBFF))
+                                    )
+                                )
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Surface(
-                                color = if (chatTab == "AI") PurpleAccent else Color(0xFFF3F1FC),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("support_tab_ai")
-                                    .clickable { chatTab = "AI" }
-                            ) {
+                            Image(
+                                painter = painterResource(R.drawable.sticker_ai_scanner),
+                                contentDescription = "AI Assistant Chat",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(56.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "AI Assistant", tint = if (chatTab == "AI") PureWhiteInk else PurpleAccent, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("AI Assistant", style = MaterialTheme.typography.labelMedium.copy(color = if (chatTab == "AI") PureWhiteInk else PremiumWhite, fontWeight = FontWeight.Bold))
+                                    Text(
+                                        "AI Assistant Chat",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            color = PremiumWhite,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    )
+                                    GlowingTagChip(
+                                        label = if (state.aiConfig.enabled) "Gemini Live" else "Paused",
+                                        accent = if (state.aiConfig.enabled) EmeraldSuccess else SlateMuted
+                                    )
                                 }
+                                val lastAiPreview = state.aiTurns.lastOrNull()?.text
+                                    ?: state.aiConfig.welcomeMessage.ifBlank {
+                                        "Tap to open full AI repair assistant, instant troubleshooting & quotes."
+                                    }
+                                Text(
+                                    text = lastAiPreview,
+                                    style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                                    maxLines = 2
+                                )
                             }
                             Surface(
-                                color = if (chatTab == "ADMIN") ElectricBlue else Color(0xFFF3F1FC),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("support_tab_admin")
-                                    .clickable { chatTab = "ADMIN" }
+                                color = PurpleAccent,
+                                shape = RoundedCornerShape(12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Rounded.SupportAgent, contentDescription = "Admin Support", tint = if (chatTab == "ADMIN") PureWhiteInk else ElectricBlue, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Admin Chat", style = MaterialTheme.typography.labelMedium.copy(color = if (chatTab == "ADMIN") PureWhiteInk else PremiumWhite, fontWeight = FontWeight.Bold))
-                                }
+                                Text(
+                                    text = "Open Chat",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
                             }
                         }
+                    }
 
-                        AnimatedContent(
-                            targetState = chatTab,
-                            transitionSpec = {
-                                val dir = if (targetState == "ADMIN") 1 else -1
-                                (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { (it * 0.25f * dir).toInt() } +
-                                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.95f) +
-                                    fadeIn(tween(220))) togetherWith
-                                    (slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { -(it * 0.20f * dir).toInt() } +
-                                        scaleOut(tween(220), targetScale = 0.95f) +
-                                        fadeOut(tween(180)))
-                            },
-                            modifier = Modifier.animateContentSize(),
-                            label = "support_chat_tab"
-                        ) { activeTab ->
-                            if (activeTab == "AI") {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Surface(color = Color(0xFFF3F1FC), shape = RoundedCornerShape(14.dp)) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Image(
-                                                painter = painterResource(R.drawable.sticker_ai_scanner),
-                                                contentDescription = "ARU AI Assistant",
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier.size(44.dp)
-                                            )
-                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    GlowingTagChip(
-                                                        label = if (state.aiConfig.enabled) "Gemini AI Live" else "Paused",
-                                                        accent = if (state.aiConfig.enabled) EmeraldSuccess else SlateMuted
-                                                    )
-                                                }
-                                                Text(
-                                                    text = state.aiConfig.welcomeMessage.ifBlank { "Namaste! Ask me any laptop repair question." },
-                                                    style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite)
-                                                )
-                                            }
-                                            if (state.aiTurns.isNotEmpty()) {
-                                                IconButton(onClick = onClearAiChat) {
-                                                    Icon(
-                                                        Icons.Rounded.DeleteSweep,
-                                                        contentDescription = "Clear AI chat",
-                                                        tint = PurpleAccent
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    val quickPrompts = remember {
-                                        listOf(
-                                            "Screen repair price?",
-                                            "Laptop heating & slow fix",
-                                            "Active offers / coupons?",
-                                            "Battery backup issue",
-                                            "Doorstep booking kaise kare?"
-                                        )
-                                    }
-                                    val isAiBusy = state.aiChatState is AiChatUiState.Loading || state.aiChatState is AiChatUiState.Streaming
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        items(quickPrompts) { qp ->
-                                            Surface(
-                                                color = Color(0xFFF6F2FF),
-                                                shape = RoundedCornerShape(50),
-                                                border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.28f)),
-                                                modifier = Modifier.clickable(enabled = !isAiBusy) {
-                                                    onSendAiMessage(qp)
-                                                }
-                                            ) {
-                                                Text(
-                                                    text = qp,
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        color = PurpleAccent,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    ),
-                                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    state.aiTurns.forEach { turn ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = if (turn.isFromUser) Arrangement.End else Arrangement.Start
-                                        ) {
-                                            Surface(
-                                                color = if (turn.isFromUser) PurpleAccent else Color(0xFFF3F1FC),
-                                                shape = RoundedCornerShape(14.dp),
-                                                border = if (turn.isFromUser) null else BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.14f))
-                                            ) {
-                                                Text(
-                                                    turn.text,
-                                                    style = MaterialTheme.typography.bodySmall.copy(
-                                                        color = if (turn.isFromUser) PureWhiteInk else PremiumWhite
-                                                    ),
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    when (val aiState = state.aiChatState) {
-                                        AiChatUiState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PurpleAccent)
-                                            Text("Gemini AI is thinking...", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
-                                        }
-                                        is AiChatUiState.Streaming -> Surface(
-                                            color = Color(0xFFF3F1FC),
-                                            shape = RoundedCornerShape(14.dp),
-                                            border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.18f))
-                                        ) {
-                                            Text(aiState.partialText, style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite), modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
-                                        }
-                                        is AiChatUiState.Error -> Surface(color = Color(0xFFFEF2F2), shape = RoundedCornerShape(12.dp)) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Text(
-                                                    aiState.message,
-                                                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFB91C1C)),
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                if (state.aiTurns.lastOrNull()?.isFromUser == true) {
-                                                    IconButton(onClick = onRetryAiMessage) {
-                                                        Icon(Icons.Rounded.Refresh, contentDescription = "Retry AI message", tint = Color(0xFFB91C1C))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        AiChatUiState.Idle -> Unit
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
-                                            value = aiInput,
-                                            onValueChange = { aiInput = it },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("support_ai_input"),
-                                            placeholder = { Text("Ask AI about repair, price, issue...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedContainerColor = Color(0xFFF7F6FC),
-                                                unfocusedContainerColor = Color(0xFFF7F6FC),
-                                                focusedBorderColor = PurpleAccent,
-                                                unfocusedBorderColor = GlassBorder
-                                            )
-                                        )
-                                        Surface(
-                                            color = PurpleAccent,
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.testTag("support_send_ai_button")
-                                        ) {
-                                            IconButton(
-                                                enabled = !isAiBusy && aiInput.isNotBlank(),
-                                                onClick = {
-                                                    onSendAiMessage(aiInput)
-                                                    aiInput = ""
-                                                }
-                                            ) {
-                                                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send to AI", tint = PureWhiteInk)
-                                            }
-                                        }
-                                    }
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("support_open_admin_chat_card"),
+                        shape = RoundedCornerShape(22.dp),
+                        highlightAccent = ElectricBlue,
+                        onClick = { onOpenChat("ADMIN") }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFFEEF5FF), Color(0xFFEAF7FF))
+                                    )
+                                )
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = ElectricBlue.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.35f)),
+                                modifier = Modifier.size(52.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Rounded.SupportAgent,
+                                        contentDescription = "Admin Live Chat",
+                                        tint = ElectricBlue,
+                                        modifier = Modifier.size(28.dp)
+                                    )
                                 }
-                            } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    state.chatMessages.takeLast(6).forEach { msg ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = if (msg.isFromUser) Arrangement.End else Arrangement.Start
-                                        ) {
-                                            Surface(
-                                                color = if (msg.isFromUser) ElectricBlue else Color(0xFFF3F1FC),
-                                                shape = RoundedCornerShape(14.dp)
-                                            ) {
-                                                Text(
-                                                    msg.text,
-                                                    style = MaterialTheme.typography.bodySmall.copy(
-                                                        color = if (msg.isFromUser) PureWhiteInk else PremiumWhite
-                                                    ),
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
-                                            value = chatInput,
-                                            onValueChange = { chatInput = it },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("support_chat_input"),
-                                            placeholder = { Text("Message ARU Admin support...", style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted)) },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedContainerColor = Color(0xFFF7F6FC),
-                                                unfocusedContainerColor = Color(0xFFF7F6FC),
-                                                focusedBorderColor = ElectricBlue,
-                                                unfocusedBorderColor = GlassBorder
-                                            )
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        "Admin Live Chat",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            color = PremiumWhite,
+                                            fontWeight = FontWeight.ExtraBold
                                         )
-                                        Surface(
-                                            color = ElectricBlue,
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.testTag("support_send_chat_button")
-                                        ) {
-                                            IconButton(
-                                                onClick = {
-                                                    onSendChat(chatInput)
-                                                    chatInput = ""
-                                                }
-                                            ) {
-                                                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = PureWhiteInk)
-                                            }
-                                        }
-                                    }
+                                    )
+                                    GlowingTagChip(
+                                        label = if (state.chatMessages.isNotEmpty()) "${state.chatMessages.size} msg" else "Direct Desk",
+                                        accent = ElectricBlue
+                                    )
                                 }
+                                val lastAdminMsg = state.chatMessages.lastOrNull()?.let { msg ->
+                                    val clean = msg.text.removePrefix("[Admin]").trim()
+                                    if (msg.isFromUser) "You: $clean" else "Admin: $clean"
+                                } ?: "Tap to open full-screen live chat with ARU Admin support."
+                                Text(
+                                    text = lastAdminMsg,
+                                    style = MaterialTheme.typography.bodySmall.copy(color = MistText),
+                                    maxLines = 2
+                                )
+                            }
+                            Surface(
+                                color = ElectricBlue,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = "Open Chat",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhiteInk,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
                             }
                         }
                     }
@@ -601,10 +467,10 @@ fun SupportScreen(
                                             Text("Approved by Admin", style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.SemiBold))
                                         }
                                     }
-                                    if (cmp.adminLocation.isNotBlank()) {
+                                    if (cmp.adminLocation.trim().let { it.isNotEmpty() && it != "." }) {
                                         Text("Current Location: ${cmp.adminLocation}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue))
                                     }
-                                    if (cmp.adminNote.isNotBlank()) {
+                                    if (cmp.adminNote.trim().let { it.isNotEmpty() && it != "." }) {
                                         Text("Admin Note: ${cmp.adminNote}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
                                     }
                                 }

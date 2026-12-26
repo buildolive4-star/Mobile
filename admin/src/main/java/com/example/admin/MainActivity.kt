@@ -8,6 +8,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -577,17 +584,23 @@ class AdminViewModel(
         }
     }
 
-    fun replyChat(text: String) {
-        val s = _state.value
-        val targetUserId = s.chats.lastOrNull { it.userId.isNotBlank() }?.userId
-            ?: s.bookings.firstOrNull { it.userId.isNotBlank() }?.userId
-            ?: s.complaints.firstOrNull { it.userId.isNotBlank() }?.userId
-            ?: ""
+    fun openCustomerChat(userId: String) {
+        if (userId.isBlank()) return
+        _state.update { it.copy(activeChatUserId = userId) }
+    }
+
+    fun closeCustomerChat() {
+        _state.update { it.copy(activeChatUserId = null) }
+    }
+
+    fun replyChat(targetUserId: String, text: String) {
+        val clean = text.trim()
+        if (targetUserId.isBlank() || clean.isEmpty()) return
         viewModelScope.launch {
-            val res = repo.replyToUserChat(targetUserId, text)
+            val res = repo.replyToUserChat(targetUserId, clean)
             _state.update {
                 it.copy(
-                    snackbarMessage = if (res.isSuccess) "Reply sent live to ARU User!"
+                    snackbarMessage = if (res.isSuccess) "Reply sent live to customer!"
                     else res.exceptionOrNull()?.localizedMessage ?: "Could not send reply"
                 )
             }
@@ -785,56 +798,83 @@ fun AdminAuthenticatedShell(
                 )
             }
             AdminRole.SUPER_ADMIN, AdminRole.CO_ADMIN -> {
-                AdminHomeScreen(
-                    state = state,
-                    onSelectTab = vm::selectTab,
-                    onSelectCatalogSection = vm::selectCatalogSection,
-                    onRefreshSync = vm::refreshSync,
-                    onOpenUserApp = onOpenUserApp,
-                    onSignOut = { scope.launch { signOutAdmin(context) } },
-                    onFilterOrders = vm::setOrderFilter,
-                    onAssignTech = vm::assignTech,
-                    onAdvanceOrder = vm::advanceOrder,
-                    onCancelOrder = vm::cancelOrder,
-                    onSelectTech = vm::selectTech,
-                    onMoveTech = vm::moveTech,
-                    onSaveTech = vm::saveTech,
-                    onDeleteTech = vm::deleteTech,
-                    onToggleTech = vm::toggleTech,
-                    onSaveService = vm::saveService,
-                    onDeleteService = vm::deleteService,
-                    onAdjustPrice = vm::adjustPrice,
-                    onToggleService = vm::toggleService,
-                    onSaveBrand = vm::saveBrand,
-                    onDeleteBrand = vm::deleteBrand,
-                    onSaveModel = vm::saveModel,
-                    onDeleteModel = vm::deleteModel,
-                    onSaveOffer = vm::saveOffer,
-                    onDeleteOffer = vm::deleteOffer,
-                    onToggleOffer = vm::toggleOffer,
-                    onReplyChat = vm::replyChat,
-                    onUpdateComplaint = vm::updateComplaint,
-                    onSaveStorefront = vm::saveStorefrontConfig,
-                    onSaveBanner = vm::saveBanner,
-                    onDeleteBanner = vm::deleteBanner,
-                    onSaveCategory = vm::saveCategory,
-                    onDeleteCategory = vm::deleteCategory,
-                    onSaveWhy = vm::saveWhy,
-                    onDeleteWhy = vm::deleteWhy,
-                    onSaveProblem = vm::saveProblem,
-                    onDeleteProblem = vm::deleteProblem,
-                    onSaveWarranty = vm::saveWarranty,
-                    onDeleteWarranty = vm::deleteWarranty,
-                    onSaveFaq = vm::saveFaq,
-                    onDeleteFaq = vm::deleteFaq,
-                    onSaveAiConfig = vm::saveAiConfig,
-                    onSetExpertStatus = vm::setExpertStatus,
-                    onCreateCoAdminInvite = vm::createCoAdminInvite,
-                    onToggleInviteActive = vm::toggleInviteActive,
-                    onDeleteInvite = vm::deleteInvite,
-                    onSetCoAdminActive = vm::setCoAdminActive,
-                    onCallExpert = vm::callExpert
-                )
+                AnimatedContent(
+                    targetState = state.activeChatUserId,
+                    transitionSpec = {
+                        if (targetState != null) {
+                            (slideInHorizontally(tween(260)) { (it * 0.35f).toInt() } +
+                                fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(220)) { -(it * 0.16f).toInt() } +
+                                    fadeOut(tween(180)))
+                        } else {
+                            (slideInHorizontally(tween(240)) { -(it * 0.20f).toInt() } +
+                                fadeIn(tween(200))) togetherWith
+                                (slideOutHorizontally(tween(240)) { (it * 0.35f).toInt() } +
+                                    fadeOut(tween(180)))
+                        }
+                    },
+                    label = "admin_customer_chat_nav"
+                ) { activeChatUserId ->
+                    if (activeChatUserId != null) {
+                        com.example.admin.ui.AdminCustomerChatScreen(
+                            state = state,
+                            userId = activeChatUserId,
+                            onBack = vm::closeCustomerChat,
+                            onSendReply = vm::replyChat
+                        )
+                    } else {
+                        AdminHomeScreen(
+                            state = state,
+                            onSelectTab = vm::selectTab,
+                            onSelectCatalogSection = vm::selectCatalogSection,
+                            onRefreshSync = vm::refreshSync,
+                            onOpenUserApp = onOpenUserApp,
+                            onSignOut = { scope.launch { signOutAdmin(context) } },
+                            onFilterOrders = vm::setOrderFilter,
+                            onAssignTech = vm::assignTech,
+                            onAdvanceOrder = vm::advanceOrder,
+                            onCancelOrder = vm::cancelOrder,
+                            onSelectTech = vm::selectTech,
+                            onMoveTech = vm::moveTech,
+                            onSaveTech = vm::saveTech,
+                            onDeleteTech = vm::deleteTech,
+                            onToggleTech = vm::toggleTech,
+                            onSaveService = vm::saveService,
+                            onDeleteService = vm::deleteService,
+                            onAdjustPrice = vm::adjustPrice,
+                            onToggleService = vm::toggleService,
+                            onSaveBrand = vm::saveBrand,
+                            onDeleteBrand = vm::deleteBrand,
+                            onSaveModel = vm::saveModel,
+                            onDeleteModel = vm::deleteModel,
+                            onSaveOffer = vm::saveOffer,
+                            onDeleteOffer = vm::deleteOffer,
+                            onToggleOffer = vm::toggleOffer,
+                            onOpenCustomerChat = vm::openCustomerChat,
+                            onUpdateComplaint = vm::updateComplaint,
+                            onSaveStorefront = vm::saveStorefrontConfig,
+                            onSaveBanner = vm::saveBanner,
+                            onDeleteBanner = vm::deleteBanner,
+                            onSaveCategory = vm::saveCategory,
+                            onDeleteCategory = vm::deleteCategory,
+                            onSaveWhy = vm::saveWhy,
+                            onDeleteWhy = vm::deleteWhy,
+                            onSaveProblem = vm::saveProblem,
+                            onDeleteProblem = vm::deleteProblem,
+                            onSaveWarranty = vm::saveWarranty,
+                            onDeleteWarranty = vm::deleteWarranty,
+                            onSaveFaq = vm::saveFaq,
+                            onDeleteFaq = vm::deleteFaq,
+                            onSaveAiConfig = vm::saveAiConfig,
+                            onSetExpertStatus = vm::setExpertStatus,
+                            onCreateCoAdminInvite = vm::createCoAdminInvite,
+                            onToggleInviteActive = vm::toggleInviteActive,
+                            onDeleteInvite = vm::deleteInvite,
+                            onSetCoAdminActive = vm::setCoAdminActive,
+                            onCallExpert = vm::callExpert
+                        )
+                    }
+                }
                 state.activeCall?.let { session ->
                     val isCaller = session.callerUid == state.adminUid
                     AdminWebRtcCallDialog(
