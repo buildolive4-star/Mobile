@@ -1,0 +1,241 @@
+package com.example.engineer.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.engineer.data.EngineerRepository
+import com.example.engineer.model.EngineerTab
+import com.example.engineer.model.EngineerUiState
+import com.example.engineer.model.JobFilter
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class EngineerViewModel(
+    private val repo: EngineerRepository,
+    private val uid: String,
+    private val email: String,
+    private val displayName: String,
+    private val photoUrl: String
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(
+        EngineerUiState(
+            uid = uid,
+            email = email,
+            displayName = displayName.ifBlank { "ARU Engineer" },
+            photoUrl = photoUrl,
+            isLoadingProfile = true
+        )
+    )
+    val state: StateFlow<EngineerUiState> = _state.asStateFlow()
+
+    private var approvedJobs: List<Job> = emptyList()
+
+    init {
+        observeProfile()
+        observeStorefront()
+        observeMyLocation()
+    }
+
+    private fun observeProfile() {
+        viewModelScope.launch {
+            repo.observeMyProfile(uid).collect { profile ->
+                val wasApproved = _state.value.isApproved
+                val nowApproved = profile?.status.equals("APPROVED", ignoreCase = true)
+                _state.update {
+                    it.copy(
+                        isLoadingProfile = false,
+                        profile = profile
+                    )
+                }
+                if (nowApproved && !wasApproved) {
+                    startApprovedListeners()
+                } else if (!nowApproved && wasApproved) {
+                    stopApprovedListeners()
+                }
+            }
+        }
+    }
+
+    private fun observeStorefront() {
+        viewModelScope.launch {
+            repo.observeStorefront().collect { sf ->
+                _state.update { it.copy(storefront = sf) }
+            }
+        }
+    }
+
+    private fun observeMyLocation() {
+        viewModelScope.launch {
+            repo.observeMyLocation(uid).collect { loc ->
+                _state.update { it.copy(liveLocation = loc) }
+            }
+        }
+    }
+
+    private fun startApprovedListeners() {
+        stopApprovedListeners()
+        val bookingsJob = viewModelScope.launch {
+            repo.observeBookings().collect { list ->
+                _state.update { it.copy(bookings = list) }
+            }
+        }
+        val callsJob = viewModelScope.launch {
+            repo.observeCalls(uid).collect { calls ->
+                _state.update {
+                    it.copy(
+                        activeCalls = calls.filter { c -> c.status == "RINGING" || c.status == "ACCEPTED" },
+                        recentCalls = calls
+                    )
+                }
+            }
+        }
+        approvedJobs = listOf(bookingsJob, callsJob)
+    }
+
+    private fun stopApprovedListeners() {
+        approvedJobs.forEach { it.cancel() }
+        approvedJobs = emptyList()
+    }
+
+    fun selectTab(tab: EngineerTab) {
+        _state.update { it.copy(currentTab = tab) }
+    }
+
+    fun selectJobFilter(filter: JobFilter) {
+        _state.update { it.copy(jobFilter = filter) }
+    }
+
+    fun openBookingDetail(bookingId: String?) {
+        _state.update { it.copy(selectedBookingId = bookingId) }
+    }
+
+    fun consumeSnackbar() {
+        _state.update { it.copy(snackbarMessage = null) }
+    }
+
+    private fun showMessage(msg: String) {
+        _state.update { it.copy(snackbarMessage = msg) }
+    }
+
+    fun submitApplication(
+        name: String,
+        phone: String,
+        specialty: String,
+        experienceYears: Int,
+        bio: String,
+        areaName: String
+    ) {
+        if (phone.isBlank() || specialty.isBlank()) {
+            showMessage("Phone aur specialty fill karna zaroori hai")
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val res = repo.submitApplication(
+                displayName = name.ifBlank { displayName },
+                email = email,
+                phone = phone,
+                specialty = specialty,
+                experienceYears = experienceYears,
+                bio = bio,
+                areaName = areaName,
+                lat = _state.value.liveLocation.lat,
+                lng = _state.value.liveLocation.lng,
+                photoUrl = photoUrl
+            )
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess {
+                showMessage("Application bhej di gayi! Admin approval ka wait karein.")
+            }.onFailure { err ->
+                showMessage("Submit failed: ${err.message}")
+            }
+        }
+    }
+
+    fun updateProfile(
+        name: String,
+        phone: String,
+        specialty: String,
+        experienceYears: Int,
+        bio: String,
+        areaName: String
+    ) {
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val res = repo.updateProfileDetails(
+                displayName = name,
+                phone = phone,
+                specialty = specialty,
+                experienceYears = experienceYears,
+                bio = bio,
+                areaName = areaName
+            )
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess { showMessage("Profile update ho gaya") }
+                .onFailure { err -> showMessage("Update failed: ${err.message}") }
+        }
+    }
+
+    fun updateLiveLocation(
+        lat: Double,
+        lng: Double,
+        areaName: String,
+        isOnTrip: Boolean,
+        activeBookingId: String
+    ) {
+        val currentName = _state.value.profile?.displayName?.ifBlank { displayName } ?: displayName
+        viewModelScope.launch {
+            repo.updateLiveLocation(
+                displayName = currentName,
+                areaName = areaName.ifBlank { _state.value.profile?.areaName.orEmpty() },
+                lat = lat,
+                lng = lng,
+                isOnTrip = isOnTrip,
+                activeBookingId = activeBookingId
+            ).onFailure { err ->
+                showMessage("Location sync failed: ${err.message}")
+            }
+        }
+    }
+
+    fun requestArrivalApproval(bookingId: String) {
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val res = repo.requestArrivalApproval(bookingId)
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess {
+                showMessage("Arrival request User ko bhej di gayi! Approval ke baad Admin ko verified dikhega.")
+            }.onFailure { err ->
+                showMessage("Failed: ${err.message}")
+            }
+        }
+    }
+
+    fun sendOfferSdp(callId: String, sdp: String) {
+        viewModelScope.launch { repo.sendOfferSdp(callId, sdp) }
+    }
+
+    fun sendAnswerSdp(callId: String, sdp: String) {
+        viewModelScope.launch { repo.sendAnswerSdp(callId, sdp) }
+    }
+
+    fun appendIceCandidate(callId: String, isCaller: Boolean, candidateJson: String) {
+        viewModelScope.launch { repo.appendIceCandidate(callId, isCaller, candidateJson) }
+    }
+
+    fun updateCallStatus(callId: String, status: String) {
+        viewModelScope.launch {
+            repo.updateCallStatus(callId, status)
+                .onFailure { err -> showMessage("Call error: ${err.message}") }
+        }
+    }
+
+    override fun onCleared() {
+        stopApprovedListeners()
+        super.onCleared()
+    }
+}

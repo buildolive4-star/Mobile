@@ -1,0 +1,393 @@
+package com.example.engineer
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.engineer.auth.engineerAuthUserFlow
+import com.example.engineer.auth.signOutEngineer
+import com.example.engineer.data.EngineerRepository
+import com.example.engineer.model.EngineerTab
+import com.example.engineer.ui.components.EngineerBottomBar
+import com.example.engineer.ui.components.EngineerWebRtcCallDialog
+import com.example.engineer.ui.components.StatusPill
+import com.example.engineer.ui.screens.EngineerCallsTab
+import com.example.engineer.ui.screens.EngineerGoogleAuthScreen
+import com.example.engineer.ui.screens.EngineerHomeTab
+import com.example.engineer.ui.screens.EngineerJobsTab
+import com.example.engineer.ui.screens.EngineerOnboardingScreen
+import com.example.engineer.ui.screens.EngineerProfileTab
+import com.example.engineer.ui.theme.AruEngineerTheme
+import com.example.engineer.ui.theme.BorderSoft
+import com.example.engineer.ui.theme.CanvasBg
+import com.example.engineer.ui.theme.EmeraldPrimary
+import com.example.engineer.ui.theme.InkDark
+import com.example.engineer.ui.theme.PureWhite
+import com.example.engineer.viewmodel.EngineerViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+
+private val SmoothEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE),
+            navigationBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE)
+        )
+        setContent {
+            AruEngineerTheme {
+                val user by remember { engineerAuthUserFlow() }
+                    .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+
+                val currentUser = user
+                if (currentUser == null) {
+                    EngineerGoogleAuthScreen()
+                } else {
+                    key(currentUser.uid) {
+                        EngineerAuthenticatedShell(user = currentUser)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("MissingPermission")
+@Composable
+private fun EngineerAuthenticatedShell(user: FirebaseUser) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val db = remember(user.uid) {
+        FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+    }
+    val repo = remember(user.uid) { EngineerRepository(db, Firebase.auth) }
+    val vm: EngineerViewModel = viewModel(
+        key = user.uid,
+        factory = viewModelFactory {
+            initializer {
+                EngineerViewModel(
+                    repo = repo,
+                    uid = user.uid,
+                    email = user.email.orEmpty(),
+                    displayName = user.displayName.orEmpty(),
+                    photoUrl = user.photoUrl?.toString().orEmpty()
+                )
+            }
+        }
+    )
+    val state by vm.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.snackbarMessage) {
+        val msg = state.snackbarMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(msg)
+        vm.consumeSnackbar()
+    }
+
+    var isTripActive by remember { mutableStateOf(false) }
+    var lastCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var hasLocationPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasLocationPermission = granted
+        if (granted) isTripActive = true
+    }
+
+    val activeBookingId = state.bookings.firstOrNull {
+        it.status == "PENDING" || it.status == "ACTIVE"
+    }?.bookingId.orEmpty()
+
+    DisposableEffect(isTripActive, hasLocationPermission, state.isApproved) {
+        val locManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                lastCoords = location.latitude to location.longitude
+                vm.updateLiveLocation(
+                    lat = location.latitude,
+                    lng = location.longitude,
+                    areaName = state.profile?.areaName.orEmpty(),
+                    isOnTrip = true,
+                    activeBookingId = activeBookingId
+                )
+            }
+        }
+        if (state.isApproved && isTripActive && hasLocationPermission && locManager != null) {
+            runCatching {
+                val seed = locManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                    ?: locManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                if (seed != null) {
+                    lastCoords = seed.latitude to seed.longitude
+                    vm.updateLiveLocation(
+                        lat = seed.latitude,
+                        lng = seed.longitude,
+                        areaName = state.profile?.areaName.orEmpty(),
+                        isOnTrip = true,
+                        activeBookingId = activeBookingId
+                    )
+                }
+                if (locManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                    locManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 6_000L, 10f, listener)
+                }
+                if (locManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                    locManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 8_000L, 15f, listener)
+                }
+            }
+        }
+        onDispose {
+            if (locManager != null) {
+                runCatching { locManager.removeUpdates(listener) }
+            }
+        }
+    }
+
+    val doSignOut: () -> Unit = {
+        scope.launch {
+            isTripActive = false
+            signOutEngineer(context)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(CanvasBg)) {
+        when {
+            state.isLoadingProfile -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = EmeraldPrimary)
+                }
+            }
+            !state.isApproved -> {
+                EngineerOnboardingScreen(
+                    state = state,
+                    onSubmit = vm::submitApplication,
+                    onSignOut = doSignOut
+                )
+            }
+            else -> {
+                val activeJobsCount = state.bookings.count { it.status == "PENDING" || it.status == "ACTIVE" }
+                val ringingCount = state.activeCalls.count { it.status == "RINGING" }
+
+                Scaffold(
+                    containerColor = CanvasBg,
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    topBar = {
+                        Surface(
+                            color = PureWhite,
+                            shadowElevation = 2.dp,
+                            border = BorderStroke(1.dp, BorderSoft)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(WindowInsets.statusBars)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.ic_aur_logo),
+                                        contentDescription = "ARU Engineer",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "ARU Engineer",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                color = InkDark,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                        Text(
+                                            text = if (isTripActive) "GPS Sharing Live" else "Ready for Jobs",
+                                            style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary)
+                                        )
+                                    }
+                                }
+                                StatusPill(
+                                    label = if (isTripActive) "ON TRIP" else "ONLINE",
+                                    color = EmeraldPrimary
+                                )
+                            }
+                        }
+                    },
+                    bottomBar = {
+                        EngineerBottomBar(
+                            currentTab = state.currentTab,
+                            activeJobsCount = activeJobsCount,
+                            ringingCallsCount = ringingCount,
+                            onSelect = vm::selectTab
+                        )
+                    }
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        AnimatedContent(
+                            targetState = state.currentTab,
+                            transitionSpec = {
+                                val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                                (slideInHorizontally(tween(240, easing = SmoothEase)) { it / 6 * dir } +
+                                    fadeIn(tween(200, easing = SmoothEase))) togetherWith
+                                    (slideOutHorizontally(tween(200, easing = SmoothEase)) { -it / 8 * dir } +
+                                        fadeOut(tween(150, easing = SmoothEase))) using
+                                    SizeTransform(clip = true)
+                            },
+                            label = "engineer_tab_transition"
+                        ) { tab ->
+                            when (tab) {
+                                EngineerTab.HOME -> EngineerHomeTab(
+                                    state = state,
+                                    isTripActive = isTripActive,
+                                    lastCoords = lastCoords,
+                                    onToggleTrip = { enable ->
+                                        if (enable) {
+                                            if (hasLocationPermission) {
+                                                isTripActive = true
+                                            } else {
+                                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                            }
+                                        } else {
+                                            isTripActive = false
+                                            val c = lastCoords ?: ((state.profile?.lat ?: 26.9124) to (state.profile?.lng ?: 75.7873))
+                                            vm.updateLiveLocation(c.first, c.second, state.profile?.areaName.orEmpty(), false, "")
+                                        }
+                                    },
+                                    onSyncLocationNow = {
+                                        val c = lastCoords ?: ((state.profile?.lat ?: 26.9124) to (state.profile?.lng ?: 75.7873))
+                                        vm.updateLiveLocation(c.first, c.second, state.profile?.areaName.orEmpty(), true, activeBookingId)
+                                    },
+                                    onOpenJobs = { vm.selectTab(EngineerTab.JOBS) },
+                                    onOpenCalls = { vm.selectTab(EngineerTab.CALLS) },
+                                    onOpenBooking = { id ->
+                                        vm.openBookingDetail(id)
+                                        vm.selectTab(EngineerTab.JOBS)
+                                    },
+                                    onRequestArrival = vm::requestArrivalApproval
+                                )
+                                EngineerTab.JOBS -> EngineerJobsTab(
+                                    state = state,
+                                    onSelectFilter = vm::selectJobFilter,
+                                    onOpenBooking = vm::openBookingDetail,
+                                    onRequestArrival = vm::requestArrivalApproval
+                                )
+                                EngineerTab.CALLS -> EngineerCallsTab(
+                                    state = state,
+                                    onAcceptCall = { id -> vm.updateCallStatus(id, "ACCEPTED") },
+                                    onDeclineOrEndCall = { id, status -> vm.updateCallStatus(id, status) }
+                                )
+                                EngineerTab.PROFILE -> EngineerProfileTab(
+                                    state = state,
+                                    onSaveProfile = vm::updateProfile,
+                                    onSignOut = doSignOut
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val activeCall = state.activeCall
+        if (state.isApproved && activeCall != null) {
+            val isCaller = activeCall.callerUid == state.uid
+            EngineerWebRtcCallDialog(
+                session = activeCall,
+                isCaller = isCaller,
+                onSendOffer = { sdp -> vm.sendOfferSdp(activeCall.callId, sdp) },
+                onSendAnswer = { sdp -> vm.sendAnswerSdp(activeCall.callId, sdp) },
+                onSendIce = { cand -> vm.appendIceCandidate(activeCall.callId, isCaller, cand) },
+                onAcceptCall = { vm.updateCallStatus(activeCall.callId, "ACCEPTED") },
+                onEndCall = {
+                    vm.updateCallStatus(
+                        activeCall.callId,
+                        if (!isCaller && activeCall.status == "RINGING") "DECLINED" else "ENDED"
+                    )
+                }
+            )
+        }
+    }
+}
