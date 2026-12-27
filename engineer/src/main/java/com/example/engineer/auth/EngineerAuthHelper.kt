@@ -100,11 +100,14 @@ suspend fun signInEngineerWithGoogle(context: Context): Result<FirebaseUser?> {
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: GetCredentialCancellationException) {
+    } catch (e: GetCredentialCancellationException) {
+        android.util.Log.w("EngineerAuth", "Google Sign-In cancelled: ${e.message}")
         Result.success(null)
     } catch (e: GetCredentialException) {
+        android.util.Log.e("EngineerAuth", "Google Sign-In failed: ${e.type} - ${e.message}")
         Result.failure(IllegalStateException(e.localizedMessage ?: "Google Sign-In failed"))
     } catch (e: Exception) {
+        android.util.Log.e("EngineerAuth", "Unexpected Sign-In error", e)
         Result.failure(e)
     }
 }
