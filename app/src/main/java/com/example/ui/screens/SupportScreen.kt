@@ -144,17 +144,12 @@ fun SupportScreen(
             item {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    highlightAccent = PurpleAccent
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFFF3ECFF), Color(0xFFEAF3FF), Color(0xFFFFF1F7))
-                                )
-                            )
+                            .background(Color.White)
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -254,18 +249,13 @@ fun SupportScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("support_open_ai_chat_card"),
-                        shape = RoundedCornerShape(22.dp),
-                        highlightAccent = PurpleAccent,
+                        shape = RoundedCornerShape(14.dp),
                         onClick = { onOpenChat("AI") }
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFFF4EEFF), Color(0xFFECEBFF))
-                                    )
-                                )
+                                .background(Color.White)
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)

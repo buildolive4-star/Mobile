@@ -1,11 +1,17 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -64,6 +70,7 @@ import com.example.data.AruContentRepository
 import com.example.data.AruFirestoreRepository
 import com.example.model.FixoraDestination
 import com.example.model.FixoraTab
+import com.example.notifications.AruNotificationHelper
 import com.example.ui.components.FixoraAmbientCanvas
 import com.example.ui.components.FloatingBottomNav
 import com.example.ui.components.WebRtcCallDialog
@@ -103,8 +110,8 @@ class MainActivity : ComponentActivity() {
         // Configure Firebase App Check with launch intent before UI or Firebase operations.
         configureAppCheck(this, intent)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE),
+            navigationBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE)
         )
         setContent {
             FixoraTheme {
@@ -192,6 +199,89 @@ fun FixoraApp(
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
             vm.consumeSnackbar()
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Permission result handled gracefully by helper */ }
+
+    LaunchedEffect(state.pushNotificationsEnabled) {
+        if (state.pushNotificationsEnabled) {
+            AruNotificationHelper.ensureChannels(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+
+    var bookingsSeeded by remember { mutableStateOf(false) }
+    var prevBookingStates by remember { mutableStateOf<Map<String, Pair<String, String>>>(emptyMap()) }
+    LaunchedEffect(state.bookings, state.pushNotificationsEnabled) {
+        val currentMap = state.bookings.associate { it.bookingId to (it.status.name to it.arrivalStatus) }
+        if (!bookingsSeeded) {
+            bookingsSeeded = true
+            prevBookingStates = currentMap
+        } else if (state.pushNotificationsEnabled) {
+            state.bookings.forEach { b ->
+                val prev = prevBookingStates[b.bookingId]
+                if (prev != null) {
+                    if (prev.second != "PENDING_USER" && b.arrivalStatus == "PENDING_USER") {
+                        val otpPart = if (b.arrivalOtp.isNotBlank()) "Share OTP ${b.arrivalOtp} or tap Approve" else "Tap Approve in app"
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1000 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Expert Arrived!",
+                            message = "$otpPart for ${b.laptopName}."
+                        )
+                    } else if (prev.second != "VERIFIED" && b.arrivalStatus == "VERIFIED") {
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1200 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Service Verified",
+                            message = "Your doorstep verification for ${b.laptopName} is complete."
+                        )
+                    } else if (prev.first != b.status.name) {
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1400 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Booking ${b.status.label}",
+                            message = "${b.laptopName} • ${b.statusLabel}"
+                        )
+                    }
+                }
+            }
+            prevBookingStates = currentMap
+        } else {
+            prevBookingStates = currentMap
+        }
+    }
+
+    var chatsSeeded by remember { mutableStateOf(false) }
+    var prevChatIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(state.chatMessages, state.pushNotificationsEnabled) {
+        val currentChatIds = state.chatMessages.map { it.id }.toSet()
+        if (!chatsSeeded) {
+            chatsSeeded = true
+            prevChatIds = currentChatIds
+        } else if (state.pushNotificationsEnabled) {
+            state.chatMessages.filter { !it.isFromUser && it.id !in prevChatIds }.takeLast(2).forEach { msg ->
+                AruNotificationHelper.show(
+                    context = context,
+                    id = 1800 + msg.id.hashCode().and(0x0FFF),
+                    title = "ARU Support Reply",
+                    message = msg.text.ifBlank { "New reply from support" }
+                )
+            }
+            prevChatIds = currentChatIds
+        } else {
+            prevChatIds = currentChatIds
         }
     }
 

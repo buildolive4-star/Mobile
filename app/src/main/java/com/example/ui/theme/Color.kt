@@ -3,63 +3,61 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// ARU Laptop & Mobile Solution — Welcome Studio Vibrant Glass Theme
-val MidnightBlack = Color(0xFFF6F2FF)   // Luminous Soft Lavender-Pearl Canvas
-val DeepNavy = Color(0xFFEDE6FF)        // Soft Studio Violet Surface
-val ObsidianSurface = Color(0xFFFFFFFF) // Crisp Glossy White Card
-val ElevatedGlass = Color(0xFFFFFFFF)   // Elevated Glass Sheet / Snackbar
-val GlassSurfaceAlpha = Color(0xF2FFFFFF)
-val GlassBorder = Color(0xFFE1D6FA)     // Violet-Tinted Frosted Border
-val GlassBorderBright = Color(0xFFC084FC)
+// ARU Laptop & Mobile Solution — Urban Company Clean Monochrome Theme
+val MidnightBlack = Color(0xFFF5F5F5)   // Clean Neutral Off-White Canvas
+val DeepNavy = Color(0xFFF1F1F3)        // Soft Neutral Muted Surface
+val ObsidianSurface = Color(0xFFFFFFFF) // Flat Crisp White Card
+val ElevatedGlass = Color(0xFFFFFFFF)   // Elevated Sheet / Snackbar
+val GlassSurfaceAlpha = Color(0xFFFFFFFF)
+val GlassBorder = Color(0xFFE8E8EA)     // Hairline Card Border
+val GlassBorderBright = Color(0xFFD4D4D8)
 
-val ElectricBlue = Color(0xFF6D28D9)    // Welcome Signature Electric Violet-Indigo
-val ElectricBlueSoft = Color(0xFFA78BFA)
-val NeonCyan = Color(0xFF06B6D4)        // Vivid Studio Cyan
-val CyanGlow = Color(0x2806B6D4)
-val PurpleAccent = Color(0xFF9333EA)    // Royal Studio Purple
-val PurpleGlow = Color(0x2C9333EA)
-val VibrantOrange = Color(0xFFF59E0B)   // Sunny Welcome Gold-Amber
-val SoftPink = Color(0xFFEC4899)        // Hot Welcome Magenta-Pink
+val ElectricBlue = Color(0xFF111111)    // Matte Jet-Black Primary Ink & CTA
+val ElectricBlueSoft = Color(0xFF3F3F46)
+val NeonCyan = Color(0xFF00894D)        // Status Emerald Accent
+val CyanGlow = Color(0x1800894D)
+val PurpleAccent = Color(0xFF111111)    // Clean Monochrome Secondary
+val PurpleGlow = Color(0x14111111)
+val VibrantOrange = Color(0xFFD97706)   // Subtle Amber Warning/Rating
+val SoftPink = Color(0xFF6E42E5)        // Royal Violet Subtle Accent
 
-val PremiumWhite = Color(0xFF1A1033)    // Deep Velvet Indigo Ink (high contrast)
-val MistText = Color(0xFF534770)        // Crisp Secondary Plum-Slate text
-val SlateMuted = Color(0xFF8377A3)      // Subtle caption text
-val HairlineDivider = Color(0xFFE6DCF8)
+val PremiumWhite = Color(0xFF111111)    // Sharp Jet-Black Primary Text
+val MistText = Color(0xFF52525B)        // Neutral Secondary Text
+val SlateMuted = Color(0xFF71717A)      // Muted Caption Text
+val HairlineDivider = Color(0xFFE8E8EA)
 
-val EmeraldSuccess = Color(0xFF059669)
-val AmberHighlight = Color(0xFFF59E0B)
-val CoralAlert = Color(0xFFE11D48)
+val EmeraldSuccess = Color(0xFF00894D)
+val AmberHighlight = Color(0xFFD97706)
+val CoralAlert = Color(0xFFDC2626)
 val PureWhiteInk = Color(0xFFFFFFFF)
 
-// Signature Welcome Studio Gradients
+// Clean Matte Urban Company Gradients
 val FixoraPrimaryGradient = Brush.linearGradient(
-    colors = listOf(Color(0xFF7C3AED), Color(0xFFEC4899))
+    colors = listOf(Color(0xFF111111), Color(0xFF1F242D))
 )
 
 val FixoraHeroGlowGradient = Brush.linearGradient(
-    colors = listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF7C3AED))
+    colors = listOf(Color(0xFF111111), Color(0xFF27272A))
 )
 
 val FixoraWarmGradient = Brush.linearGradient(
-    colors = listOf(Color(0xFFF59E0B), Color(0xFFEC4899))
+    colors = listOf(Color(0xFF18181B), Color(0xFF27272A))
 )
 
 val FixoraCoolGradient = Brush.linearGradient(
-    colors = listOf(Color(0xFF2563EB), Color(0xFF06B6D4))
+    colors = listOf(Color(0xFF111111), Color(0xFF1F242D))
 )
 
 val FixoraCardGlassGradient = Brush.verticalGradient(
     colors = listOf(
         Color(0xFFFFFFFF),
-        Color(0xFFF7F2FF)
+        Color(0xFFFFFFFF)
     )
 )
 
 val FixoraAmbientBackground = Brush.verticalGradient(
     colors = listOf(
-        Color(0xFFFFF6FC),
-        Color(0xFFF3ECFF),
-        Color(0xFFECEBFF),
-        Color(0xFFFFF3E8)
+        Color(0xFFF5F5F5),
+        Color(0xFFF5F5F5)
     )
 )

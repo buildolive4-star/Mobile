@@ -674,10 +674,28 @@ private fun OrderCard(
                 Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.bodySmall)
                 Text("${b.addressArea}${if (b.addressText.isNotBlank()) " • ${b.addressText}" else ""}", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
                 Text("Engineer: ${tech?.name ?: "Unassigned"}", style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
+                if (b.arrivalOtp.isNotBlank() && (b.status == "PENDING" || b.status == "ACTIVE")) {
+                    Surface(
+                        color = SoftChipBg,
+                        shape = RoundedCornerShape(6.dp),
+                        border = BorderStroke(1.dp, BorderSoft)
+                    ) {
+                        Text(
+                            "OTP: ${b.arrivalOtp}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = InkDark,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                fontSize = 10.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
                 if (b.arrivalStatus != "NONE") {
                     val (arrLabel, arrColor) = when (b.arrivalStatus) {
                         "VERIFIED" -> "Arrival Verified ✓" to EmeraldSuccess
-                        "PENDING_USER" -> "Pending User Approval" to VibrantOrange
+                        "PENDING_USER" -> "Pending OTP / Approval" to VibrantOrange
                         else -> "Not Arrived" to SlateMuted
                     }
                     Surface(color = arrColor.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {

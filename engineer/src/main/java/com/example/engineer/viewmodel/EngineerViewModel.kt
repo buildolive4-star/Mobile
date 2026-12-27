@@ -208,9 +208,22 @@ class EngineerViewModel(
             val res = repo.requestArrivalApproval(bookingId)
             _state.update { it.copy(isBusy = false) }
             res.onSuccess {
-                showMessage("Arrival request User ko bhej di gayi! Approval ke baad Admin ko verified dikhega.")
+                showMessage("Arrival request User ko bhej di gayi! Customer se 4-digit OTP lekar verify karein.")
             }.onFailure { err ->
                 showMessage("Failed: ${err.message}")
+            }
+        }
+    }
+
+    fun verifyArrivalOtp(bookingId: String, enteredOtp: String, expectedOtp: String) {
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val res = repo.verifyArrivalOtp(bookingId, enteredOtp, expectedOtp)
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess {
+                showMessage("OTP Verified! Admin aur User ko confirmation bhej di gayi.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "OTP verification failed")
             }
         }
     }

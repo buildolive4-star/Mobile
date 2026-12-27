@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.model.BookingStatus
 import com.example.ui.components.FixoraSectionHeader
 import com.example.ui.components.GlassCard
@@ -147,6 +148,37 @@ fun BookingsScreen(
                         }
                     }
 
+                    if (booking.arrivalOtp.isNotBlank() &&
+                        (booking.status == BookingStatus.ACTIVE || booking.status == BookingStatus.PENDING) &&
+                        booking.arrivalStatus != "VERIFIED"
+                    ) {
+                        Surface(
+                            color = Color(0xFFF1F1F3),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, Color(0xFFE8E8EA)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Service Start OTP",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.Medium)
+                                )
+                                Text(
+                                    text = booking.arrivalOtp.toCharArray().joinToString(" "),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        color = Color(0xFF111111),
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.5.sp
+                                    )
+                                )
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -173,7 +205,7 @@ fun BookingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                    .background(Color(0xFF111111))
                                     .clickable { onTrackRepair(booking.bookingId) }
                                     .padding(horizontal = 12.dp, vertical = 7.dp)
                             ) {
@@ -187,7 +219,7 @@ fun BookingsScreen(
 
         if (filtered.isEmpty()) {
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth().animateItem(), shape = RoundedCornerShape(22.dp)) {
+                GlassCard(modifier = Modifier.fillMaxWidth().animateItem(), shape = RoundedCornerShape(14.dp)) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -207,8 +239,8 @@ fun BookingsScreen(
                         Spacer(Modifier.height(12.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF111111))
                                 .clickable(onClick = onBookNew)
                                 .padding(horizontal = 18.dp, vertical = 10.dp)
                         ) {

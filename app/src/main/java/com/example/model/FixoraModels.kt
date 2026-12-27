@@ -235,6 +235,7 @@ data class LaptopBooking(
     val problemNote: String = "",
     val issueImageUrls: List<String> = emptyList(),
     val arrivalStatus: String = "NONE",
+    val arrivalOtp: String = "",
     val expertUid: String = ""
 )
 

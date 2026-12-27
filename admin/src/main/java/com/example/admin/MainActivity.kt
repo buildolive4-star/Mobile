@@ -1,13 +1,19 @@
 package com.example.admin
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,8 +40,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -74,6 +82,7 @@ import com.example.admin.model.AdminTab
 import com.example.admin.model.AdminTechnician
 import com.example.admin.model.AdminUiState
 import com.example.admin.model.CatalogSection
+import com.example.admin.notifications.AdminNotificationHelper
 import com.example.admin.sync.AdminSyncClient
 import com.example.admin.theme.AruAdminTheme
 import com.example.admin.theme.ElectricBlue
@@ -168,7 +177,7 @@ class AdminViewModel(
                     cur.copy(
                         bookings = res.items,
                         isConnectedToUserApp = !res.permissionDenied,
-                        connectionError = if (res.permissionDenied) "Firestore denied access. Ensure you are signed in with buildolive4@gmail.com or an active Co-Admin invite." else null,
+                        connectionError = if (res.permissionDenied) "Firestore denied access. Ensure you are signed in with buildolive4@gmail.com, aruitsolutions@gmail.com, or an active Co-Admin invite." else null,
                         unreadOrders = if (cur.tab == AdminTab.ORDERS) 0 else newPending,
                         logs = logs
                     )
@@ -775,6 +784,108 @@ fun AdminAuthenticatedShell(
         if (m != null) {
             snackbarHostState.showSnackbar(m)
             vm.consumeSnackbar()
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Permission result handled gracefully by helper */ }
+
+    LaunchedEffect(state.adminRole) {
+        if (state.isAdminAuthorized) {
+            AdminNotificationHelper.ensureChannels(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+
+    var bookingsSeeded by remember { mutableStateOf(false) }
+    var prevBookingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var prevArrivalById by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(state.bookings, state.isAdminAuthorized) {
+        if (!state.isAdminAuthorized) return@LaunchedEffect
+        val currentIds = state.bookings.map { it.bookingId }.toSet()
+        val currentArrivals = state.bookings.associate { it.bookingId to it.arrivalStatus }
+        if (!bookingsSeeded) {
+            if (state.bookings.isNotEmpty() || state.isConnectedToUserApp) {
+                bookingsSeeded = true
+                prevBookingIds = currentIds
+                prevArrivalById = currentArrivals
+            }
+        } else {
+            state.bookings.forEach { b ->
+                if (b.bookingId !in prevBookingIds) {
+                    AdminNotificationHelper.show(
+                        context = context,
+                        id = 2000 + b.bookingId.hashCode().and(0x0FFF),
+                        title = "New Repair Booking",
+                        message = "${b.laptopName} • ₹${b.price} (${b.addressArea.ifBlank { "Doorstep" }})"
+                    )
+                } else if (prevArrivalById[b.bookingId] != "VERIFIED" && b.arrivalStatus == "VERIFIED") {
+                    AdminNotificationHelper.show(
+                        context = context,
+                        id = 2400 + b.bookingId.hashCode().and(0x0FFF),
+                        title = "Arrival Verified",
+                        message = "${b.bookingId} verified at doorstep via OTP/Approval."
+                    )
+                }
+            }
+            prevBookingIds = currentIds
+            prevArrivalById = currentArrivals
+        }
+    }
+
+    var chatsSeeded by remember { mutableStateOf(false) }
+    var prevChatIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(state.chats, state.isAdminAuthorized) {
+        if (!state.isAdminAuthorized) return@LaunchedEffect
+        val currentChatIds = state.chats.map { it.id }.toSet()
+        if (!chatsSeeded) {
+            if (state.chats.isNotEmpty() || state.isConnectedToUserApp) {
+                chatsSeeded = true
+                prevChatIds = currentChatIds
+            }
+        } else {
+            state.chats.filter { it.isFromUser && it.id !in prevChatIds }.takeLast(2).forEach { msg ->
+                AdminNotificationHelper.show(
+                    context = context,
+                    id = 2600 + msg.id.hashCode().and(0x0FFF),
+                    title = "Customer Message",
+                    message = msg.text.ifBlank { "New support message received" }
+                )
+            }
+            prevChatIds = currentChatIds
+        }
+    }
+
+    var expertsSeeded by remember { mutableStateOf(false) }
+    var prevExpertIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(state.expertApplications, state.isAdminAuthorized) {
+        if (!state.isAdminAuthorized) return@LaunchedEffect
+        val pendingApps = state.expertApplications.filter { it.status == "PENDING" }
+        val currentIds = pendingApps.map { it.userId }.toSet()
+        if (!expertsSeeded) {
+            if (state.expertApplications.isNotEmpty() || state.isConnectedToUserApp) {
+                expertsSeeded = true
+                prevExpertIds = currentIds
+            }
+        } else {
+            pendingApps.filter { it.userId !in prevExpertIds }.forEach { app ->
+                AdminNotificationHelper.show(
+                    context = context,
+                    id = 2800 + app.userId.hashCode().and(0x0FFF),
+                    title = "New Engineer Application",
+                    message = "${app.displayName.ifBlank { "Applicant" }} applied to join ARU."
+                )
+            }
+            prevExpertIds = currentIds
         }
     }
 

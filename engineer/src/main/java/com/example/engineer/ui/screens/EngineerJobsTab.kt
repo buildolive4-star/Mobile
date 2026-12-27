@@ -37,13 +37,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -71,7 +78,8 @@ fun EngineerJobsTab(
     state: EngineerUiState,
     onSelectFilter: (JobFilter) -> Unit,
     onOpenBooking: (String?) -> Unit,
-    onRequestArrival: (String) -> Unit
+    onRequestArrival: (String) -> Unit,
+    onVerifyOtp: (bookingId: String, enteredOtp: String, expectedOtp: String) -> Unit = { _, _, _ -> }
 ) {
     val selected = state.selectedBookingId?.let { id ->
         state.bookings.firstOrNull { it.bookingId == id }
@@ -81,7 +89,8 @@ fun EngineerJobsTab(
             job = selected,
             isBusy = state.isBusy,
             onBack = { onOpenBooking(null) },
-            onRequestArrival = { onRequestArrival(selected.bookingId) }
+            onRequestArrival = { onRequestArrival(selected.bookingId) },
+            onVerifyOtp = { entered -> onVerifyOtp(selected.bookingId, entered, selected.arrivalOtp) }
         )
         return
     }
@@ -245,11 +254,13 @@ private fun EngineerJobDetailScreen(
     job: EngineerBooking,
     isBusy: Boolean,
     onBack: () -> Unit,
-    onRequestArrival: () -> Unit
+    onRequestArrival: () -> Unit,
+    onVerifyOtp: (String) -> Unit
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val netAmount = (job.price - job.discount).coerceAtLeast(0)
+    var otpInput by remember(job.bookingId) { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -438,17 +449,54 @@ private fun EngineerJobDetailScreen(
                         }
                     }
                     "PENDING_USER" -> {
-                        Surface(
-                            color = VibrantOrange.copy(alpha = 0.10f),
-                            border = BorderStroke(1.dp, VibrantOrange.copy(alpha = 0.28f)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "Waiting for User to approve your arrival in ARU app...",
-                                style = MaterialTheme.typography.labelMedium.copy(color = VibrantOrange, fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(14.dp)
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (job.arrivalOtp.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedTextField(
+                                        value = otpInput,
+                                        onValueChange = { raw -> otpInput = raw.filter(Char::isDigit).take(4) },
+                                        label = { Text("4-Digit Customer OTP") },
+                                        placeholder = { Text("e.g. 4821") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("engineer_otp_input")
+                                    )
+                                    Button(
+                                        onClick = { onVerifyOtp(otpInput) },
+                                        enabled = !isBusy && otpInput.length == 4,
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = InkDark),
+                                        modifier = Modifier
+                                            .height(54.dp)
+                                            .testTag("engineer_verify_otp_button")
+                                    ) {
+                                        Text("Verify", color = PureWhite, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Surface(
+                                color = VibrantOrange.copy(alpha = 0.10f),
+                                border = BorderStroke(1.dp, VibrantOrange.copy(alpha = 0.28f)),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (job.arrivalOtp.isNotBlank()) {
+                                        "Ask customer for the 4-digit OTP shown in their ARU app, OR wait for them to tap Approve."
+                                    } else {
+                                        "Waiting for User to approve your arrival in ARU app..."
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(color = VibrantOrange, fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
                         }
                     }
                     else -> {

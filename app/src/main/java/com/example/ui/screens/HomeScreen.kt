@@ -166,7 +166,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .border(1.5.dp, Color(0xFFEAB308), CircleShape)
+                            .border(1.dp, Color(0xFFE8E8EA), CircleShape)
                     )
                     Spacer(Modifier.width(10.dp))
                     Column {

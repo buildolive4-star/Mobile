@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.components.FixoraTopBar
@@ -176,14 +177,72 @@ fun LiveTrackingScreen(
                 }
             }
 
-            // Doorstep Arrival Approval Card — Admin only receives confirmation once User approves
+            // Doorstep Service OTP Card (Urban Company style)
+            if (booking.arrivalOtp.isNotBlank() &&
+                (booking.status == com.example.model.BookingStatus.PENDING || booking.status == com.example.model.BookingStatus.ACTIVE) &&
+                booking.arrivalStatus != "VERIFIED"
+            ) {
+                item {
+                    Surface(
+                        color = Color(0xFF111111),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "START SERVICE OTP",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.65f),
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp
+                                    )
+                                )
+                                Text(
+                                    text = "Share this 4-digit code with your engineer at doorstep",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.85f))
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                booking.arrivalOtp.take(4).forEach { digit ->
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = digit.toString(),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                color = Color(0xFF111111),
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Doorstep Arrival Approval Card — Admin only receives confirmation once User approves or OTP is verified
             if (booking.arrivalStatus == "PENDING_USER" || booking.arrivalStatus == "VERIFIED") {
                 item {
                     val isVerified = booking.arrivalStatus == "VERIFIED"
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        highlightAccent = if (isVerified) EmeraldSuccess else Color(0xFFF59E0B)
+                        shape = RoundedCornerShape(14.dp),
+                        highlightAccent = if (isVerified) EmeraldSuccess else Color(0xFFD97706)
                     ) {
                         Column(
                             modifier = Modifier
@@ -195,22 +254,21 @@ fun LiveTrackingScreen(
                                 text = if (isVerified) "Arrival Verified ✓" else "Expert Has Arrived!",
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     color = if (isVerified) EmeraldSuccess else Color(0xFFB45309),
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             )
                             Text(
                                 text = if (isVerified) {
-                                    "You confirmed the expert reached your doorstep. Admin has been notified."
+                                    "Doorstep verification complete. Admin has been notified."
                                 } else {
-                                    "Tap Approve once the ARU expert is physically at your doorstep to verify arrival for Admin."
+                                    "Share the 4-digit OTP above with the engineer OR tap Approve once they are physically at your doorstep."
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(color = MistText)
                             )
                             if (!isVerified) {
                                 Surface(
                                     color = EmeraldSuccess,
-                                    shape = RoundedCornerShape(14.dp),
-                                    shadowElevation = 6.dp,
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)

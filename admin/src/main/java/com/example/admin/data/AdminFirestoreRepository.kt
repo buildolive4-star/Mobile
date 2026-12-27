@@ -14,6 +14,7 @@ import com.example.admin.model.AdminService
 import com.example.admin.model.AdminStorefrontConfig
 import com.example.admin.model.AdminTechnician
 import com.example.admin.model.SUPER_ADMIN_EMAIL
+import com.example.admin.model.isSuperAdminEmail
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
@@ -69,7 +70,7 @@ class AdminFirestoreRepository(
     )
 
     fun observeMyAdminAccess(uid: String, email: String?, emailVerified: Boolean): Flow<AdminAccessSnapshot> {
-        if (email.equals(SUPER_ADMIN_EMAIL, ignoreCase = true) && emailVerified) {
+        if (isSuperAdminEmail(email) && emailVerified) {
             return flowOf(AdminAccessSnapshot(role = AdminRole.SUPER_ADMIN, displayName = "Super Admin", perms = AdminPermissions()))
         }
         return db.collection("admins").document(uid)
@@ -146,11 +147,13 @@ class AdminFirestoreRepository(
         }
         val inviteHash = hashCoAdminCredential(cleanName, cleanPassword)
         val safeRadius = serviceRadiusKm.coerceIn(1.0, 500.0)
+        val creatorEmail = auth.currentUser?.email?.trim()?.lowercase(Locale.ROOT)
+            ?.takeIf { isSuperAdminEmail(it) } ?: SUPER_ADMIN_EMAIL
         val invite = AdminCoAdminInvite(
             inviteHash = inviteHash,
             displayName = cleanName,
             active = true,
-            createdByEmail = SUPER_ADMIN_EMAIL,
+            createdByEmail = creatorEmail,
             perms = perms,
             areaName = areaName.trim().take(120),
             serviceLat = serviceLat,
@@ -163,7 +166,7 @@ class AdminFirestoreRepository(
                     "inviteHash" to inviteHash,
                     "displayName" to cleanName,
                     "active" to true,
-                    "createdByEmail" to SUPER_ADMIN_EMAIL,
+                    "createdByEmail" to creatorEmail,
                     "canOrders" to perms.canOrders,
                     "canCatalog" to perms.canCatalog,
                     "canSupport" to perms.canSupport,
@@ -354,6 +357,7 @@ class AdminFirestoreRepository(
                             isCustomProblem = doc.getBoolean("isCustomProblem") ?: false,
                             selectedProblems = selectedProbs,
                             arrivalStatus = doc.getString("arrivalStatus") ?: "NONE",
+                            arrivalOtp = doc.getString("arrivalOtp").orEmpty(),
                             expertUid = doc.getString("expertUid").orEmpty(),
                             milestonesJson = doc.getString("milestonesJson") ?: "[]"
                         )

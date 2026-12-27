@@ -248,7 +248,7 @@ fun AdminGoogleAuthScreen() {
                 )
 
                 Text(
-                    text = "Sign in as Super Admin ($SUPER_ADMIN_EMAIL) or sign in with Google and unlock with your Co-Admin Name & Password.",
+                    text = "Sign in as Super Admin ($SUPER_ADMIN_EMAIL or aruitsolutions@gmail.com) or sign in with Google and unlock with your Co-Admin Name & Password.",
                     style = MaterialTheme.typography.bodySmall.copy(color = MistText),
                     textAlign = TextAlign.Center
                 )

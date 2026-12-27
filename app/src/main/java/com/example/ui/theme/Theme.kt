@@ -8,10 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val ContainerBlue = Color(0xFFE8F0FE)
-private val ContainerCyan = Color(0xFFE0F7FC)
-private val ContainerPurple = Color(0xFFF1ECFF)
-private val ContainerElevated = Color(0xFFEDEAF8)
+private val ContainerBlue = Color(0xFFF1F1F3)
+private val ContainerCyan = Color(0xFFE8E8EA)
+private val ContainerPurple = Color(0xFFF1F1F3)
+private val ContainerElevated = Color(0xFFEFEFF2)
 
 private val FixoraLightColorScheme = lightColorScheme(
     primary = ElectricBlue,
@@ -24,7 +24,7 @@ private val FixoraLightColorScheme = lightColorScheme(
     onSecondaryContainer = PurpleAccent,
     tertiary = VibrantOrange,
     onTertiary = PureWhiteInk,
-    tertiaryContainer = Color(0xFFFFEFE6),
+    tertiaryContainer = Color(0xFFFEF3C7),
     onTertiaryContainer = VibrantOrange,
     background = MidnightBlack,
     onBackground = PremiumWhite,
@@ -33,7 +33,7 @@ private val FixoraLightColorScheme = lightColorScheme(
     surfaceVariant = ObsidianSurface,
     onSurfaceVariant = MistText,
     surfaceContainerLowest = PureWhiteInk,
-    surfaceContainerLow = Color(0xFFFAF9FE),
+    surfaceContainerLow = Color(0xFFFAFAFB),
     surfaceContainer = DeepNavy,
     surfaceContainerHigh = ContainerElevated,
     surfaceContainerHighest = ContainerCyan,
@@ -45,10 +45,10 @@ private val FixoraLightColorScheme = lightColorScheme(
 
 val FixoraShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable

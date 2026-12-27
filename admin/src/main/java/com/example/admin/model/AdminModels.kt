@@ -1,6 +1,12 @@
 package com.example.admin.model
 
 const val SUPER_ADMIN_EMAIL = "buildolive4@gmail.com"
+val SUPER_ADMIN_EMAILS = setOf(
+    "buildolive4@gmail.com",
+    "aruitsolutions@gmail.com"
+)
+fun isSuperAdminEmail(email: String?): Boolean =
+    email != null && SUPER_ADMIN_EMAILS.any { it.equals(email.trim(), ignoreCase = true) }
 
 enum class AdminTab(val label: String) {
     DASHBOARD("Overview"),
@@ -83,6 +89,7 @@ data class AdminBooking(
     val isCustomProblem: Boolean = false,
     val selectedProblems: List<String> = emptyList(),
     val arrivalStatus: String = "NONE",
+    val arrivalOtp: String = "",
     val expertUid: String = "",
     val milestonesJson: String = "[]"
 )

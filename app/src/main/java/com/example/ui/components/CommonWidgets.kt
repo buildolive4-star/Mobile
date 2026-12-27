@@ -76,7 +76,7 @@ fun FixoraPrimaryButton(
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 620f),
         label = "btn_press_scale"
     )
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
 
     Surface(
         modifier = modifier
@@ -98,17 +98,13 @@ fun FixoraPrimaryButton(
                 }
             ),
         shape = shape,
-        color = Color.Transparent,
-        shadowElevation = if (enabled) 2.dp else 0.dp
+        color = Color(0xFF111111),
+        shadowElevation = 0.dp
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(ElectricBlue, PurpleAccent)
-                    )
-                ),
+                .background(Color(0xFF111111)),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -166,7 +162,7 @@ fun FixoraGlassButton(
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 620f),
         label = "gbtn_press_scale"
     )
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
 
     Surface(
         modifier = modifier
@@ -179,16 +175,16 @@ fun FixoraGlassButton(
             .clip(shape)
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(color = accentColor.copy(alpha = 0.14f)),
+                indication = androidx.compose.material3.ripple(color = accentColor.copy(alpha = 0.12f)),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 }
             ),
         shape = shape,
-        color = Color(0xF5FFFFFF),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-        shadowElevation = 1.dp
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE8E8EA)),
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -235,10 +231,10 @@ fun FixoraTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            color = Color(0xF2FFFFFF),
+            color = Color.White,
             shape = CircleShape,
-            shadowElevation = 1.dp,
-            border = BorderStroke(1.dp, Color(0xFFE4E2EE)),
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, Color(0xFFE8E8EA)),
             modifier = Modifier
                 .size(48.dp)
                 .testTag("top_bar_back_button")
@@ -305,9 +301,9 @@ fun FixoraSectionHeader(
             Text(
                 text = eyebrow.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = PurpleAccent,
+                    color = Color(0xFF71717A),
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.7.sp,
+                    letterSpacing = 0.8.sp,
                     fontSize = 10.sp
                 ),
                 maxLines = 1
@@ -315,7 +311,7 @@ fun FixoraSectionHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    color = PremiumWhite,
+                    color = Color(0xFF111111),
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 ),
@@ -331,9 +327,9 @@ fun FixoraSectionHeader(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = PurpleAccent.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, PurpleAccent.copy(alpha = 0.25f))
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFFF1F1F3),
+                    border = BorderStroke(1.dp, Color(0xFFE8E8EA))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -342,7 +338,7 @@ fun FixoraSectionHeader(
                         Text(
                             text = actionLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                color = PurpleAccent,
+                                color = Color(0xFF111111),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -351,7 +347,7 @@ fun FixoraSectionHeader(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = actionLabel,
-                            tint = PurpleAccent,
+                            tint = Color(0xFF111111),
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -430,7 +426,7 @@ fun FixoraLogoWordmark(
             modifier = Modifier
                 .size(if (compact) 34.dp else 40.dp)
                 .clip(CircleShape)
-                .border(1.dp, PurpleAccent.copy(alpha = 0.30f), CircleShape),
+                .border(1.dp, Color(0xFFE8E8EA), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Image(

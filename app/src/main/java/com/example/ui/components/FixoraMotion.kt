@@ -45,8 +45,8 @@ import com.example.R
 import com.example.ui.theme.ElectricBlue
 
 /**
- * Clean, lightweight ambient backdrop with a soft frosted veil so foreground
- * typography, cards, and imagery stay crisp, calm, and high-contrast.
+ * Clean Urban Company-style solid neutral off-white canvas for maximum clarity,
+ * speed, and calm readability across every screen.
  */
 @Composable
 fun FixoraAmbientCanvas(
@@ -54,28 +54,11 @@ fun FixoraAmbientCanvas(
     glowIntensity: Float = 1f,
     showParticles: Boolean = false
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.bg_aru_main),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        Spacer(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xC2FFFFFF),
-                            Color(0xB8F8F7FC),
-                            Color(0xB2F4F2FA),
-                            Color(0xC8FFFFFF)
-                        )
-                    )
-                )
-        )
-    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFFF5F5F5))
+    )
 }
 
 /**
@@ -120,8 +103,8 @@ fun Modifier.tactileClickable(
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
-    borderColor: Color = Color(0xFFE6E4F0),
+    shape: Shape = RoundedCornerShape(14.dp),
+    borderColor: Color = Color(0xFFE8E8EA),
     borderWidth: Dp = 1.dp,
     highlightAccent: Color? = null,
     bevelDepthDp: Dp = 0.dp,
@@ -141,7 +124,7 @@ fun GlassCard(
     val clickMod = if (onClick != null) {
         Modifier.clickable(
             interactionSource = interactionSource,
-            indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.12f)),
+            indication = androidx.compose.material3.ripple(color = accent.copy(alpha = 0.10f)),
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -157,11 +140,11 @@ fun GlassCard(
             }
             .then(clickMod),
         shape = shape,
-        color = Color(0xF5FFFFFF),
-        shadowElevation = if (onClick != null) 2.dp else 1.dp,
+        color = Color.White,
+        shadowElevation = 0.dp,
         border = BorderStroke(
-            width = if (highlightAccent != null) 1.2.dp else borderWidth,
-            color = if (highlightAccent != null) highlightAccent.copy(alpha = 0.36f) else borderColor
+            width = borderWidth,
+            color = if (highlightAccent != null) Color(0xFFD4D4D8) else borderColor
         )
     ) {
         Box(content = content)

@@ -8,6 +8,7 @@ import android.graphics.Color as AndroidColor
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -73,6 +74,7 @@ import com.example.engineer.auth.engineerAuthUserFlow
 import com.example.engineer.auth.signOutEngineer
 import com.example.engineer.data.EngineerRepository
 import com.example.engineer.model.EngineerTab
+import com.example.engineer.notifications.EngineerNotificationHelper
 import com.example.engineer.ui.components.EngineerBottomBar
 import com.example.engineer.ui.components.EngineerWebRtcCallDialog
 import com.example.engineer.ui.components.StatusPill
@@ -152,6 +154,95 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
         val msg = state.snackbarMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(msg)
         vm.consumeSnackbar()
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Permission result handled gracefully by helper */ }
+
+    LaunchedEffect(Unit) {
+        EngineerNotificationHelper.ensureChannels(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    var bookingsSeeded by remember { mutableStateOf(false) }
+    var prevBookingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var prevArrivalById by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(state.bookings) {
+        val currentIds = state.bookings.map { it.bookingId }.toSet()
+        val currentArrivals = state.bookings.associate { it.bookingId to it.arrivalStatus }
+        if (!bookingsSeeded) {
+            if (state.bookings.isNotEmpty() || !state.isLoadingProfile) {
+                bookingsSeeded = true
+                prevBookingIds = currentIds
+                prevArrivalById = currentArrivals
+            }
+        } else {
+            state.bookings.forEach { b ->
+                if (b.bookingId !in prevBookingIds && (b.status == "PENDING" || b.status == "ACTIVE")) {
+                    EngineerNotificationHelper.show(
+                        context = context,
+                        id = 3000 + b.bookingId.hashCode().and(0x0FFF),
+                        title = "New Repair Job",
+                        message = "${b.serviceName} • ₹${b.price} (${b.addressArea.ifBlank { "Doorstep" }})"
+                    )
+                } else if (prevArrivalById[b.bookingId] != "VERIFIED" && b.arrivalStatus == "VERIFIED") {
+                    EngineerNotificationHelper.show(
+                        context = context,
+                        id = 3500 + b.bookingId.hashCode().and(0x0FFF),
+                        title = "OTP Verified",
+                        message = "${b.bookingId} customer verified your arrival. You can start work."
+                    )
+                }
+            }
+            prevBookingIds = currentIds
+            prevArrivalById = currentArrivals
+        }
+    }
+
+    var lastProfileStatus by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.profile?.status) {
+        val st = state.profile?.status ?: return@LaunchedEffect
+        if (lastProfileStatus != null && lastProfileStatus != "APPROVED" && st == "APPROVED") {
+            EngineerNotificationHelper.show(
+                context = context,
+                id = 3901,
+                title = "Account Approved",
+                message = "You are verified and can now accept live repair jobs."
+            )
+        }
+        lastProfileStatus = st
+    }
+
+    var callsSeeded by remember { mutableStateOf(false) }
+    var prevRingingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(state.activeCalls) {
+        val incomingRinging = state.activeCalls.filter {
+            it.status == "RINGING" && it.callerUid != state.uid
+        }
+        val currentRingingIds = incomingRinging.map { it.callId }.toSet()
+        if (!callsSeeded) {
+            callsSeeded = true
+            prevRingingIds = currentRingingIds
+        } else {
+            incomingRinging.filter { it.callId !in prevRingingIds }.forEach { call ->
+                EngineerNotificationHelper.show(
+                    context = context,
+                    id = 4000 + call.callId.hashCode().and(0x0FFF),
+                    title = "Incoming Call",
+                    message = "${call.callerName.ifBlank { "ARU Customer" }} is calling..."
+                )
+            }
+            prevRingingIds = currentRingingIds
+        }
     }
 
     var isTripActive by remember { mutableStateOf(false) }
@@ -352,7 +443,8 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                     state = state,
                                     onSelectFilter = vm::selectJobFilter,
                                     onOpenBooking = vm::openBookingDetail,
-                                    onRequestArrival = vm::requestArrivalApproval
+                                    onRequestArrival = vm::requestArrivalApproval,
+                                    onVerifyOtp = vm::verifyArrivalOtp
                                 )
                                 EngineerTab.CALLS -> EngineerCallsTab(
                                     state = state,

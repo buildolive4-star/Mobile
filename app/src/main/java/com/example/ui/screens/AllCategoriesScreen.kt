@@ -160,11 +160,11 @@ fun BigCategoryCard(
                 .height(cardHeight)
                 .align(Alignment.BottomCenter),
             shape = corner,
-            color = Color(0xFF7B67C2).copy(alpha = 0.36f),
-            shadowElevation = if (pressed) 2.dp else 10.dp
+            color = Color.Transparent,
+            shadowElevation = 0.dp
         ) {}
 
-        // Raised Frosted 3D Card Face
+        // Flat Urban Company Card Face
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -174,57 +174,29 @@ fun BigCategoryCard(
                 .testTag("big_cat_${item.id}")
                 .clickable(
                     interactionSource = interaction,
-                    indication = androidx.compose.material3.ripple(color = PurpleAccent.copy(alpha = 0.16f)),
+                    indication = androidx.compose.material3.ripple(color = Color(0x14111111)),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onClick()
                     }
                 ),
             shape = corner,
-            color = Color(0xE8FFFFFF),
+            color = Color.White,
             shadowElevation = 0.dp,
-            border = BorderStroke(
-                1.5.dp,
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White,
-                        PurpleAccent.copy(alpha = 0.32f),
-                        SoftPink.copy(alpha = 0.30f)
-                    )
-                )
-            )
+            border = BorderStroke(1.dp, Color(0xFFE8E8EA))
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.72f),
-                                Color(0xFFF6F2FF).copy(alpha = 0.40f)
-                            )
-                        )
-                    )
-                    .glossyShineSweep(durationMs = 3400, maxAlpha = 0.36f)
+                    .background(Color.White)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(if (compact) 0.72f else 0.68f)
                         .padding(if (compact) 5.dp else 7.dp)
-                        .clip(RoundedCornerShape(if (compact) 13.dp else 16.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFFF3ECFF), Color(0xFFEAF3FF))
-                            )
-                        )
-                        .border(
-                            1.dp,
-                            Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.9f), ElectricBlue.copy(alpha = 0.22f))
-                            ),
-                            RoundedCornerShape(if (compact) 13.dp else 16.dp)
-                        ),
+                        .clip(RoundedCornerShape(if (compact) 10.dp else 12.dp))
+                        .background(Color(0xFFF1F1F3)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (item.iconUrl.isNotBlank()) {

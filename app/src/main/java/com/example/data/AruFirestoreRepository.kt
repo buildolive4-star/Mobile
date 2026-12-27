@@ -440,6 +440,8 @@ class AruFirestoreRepository(
                 "issueImageUrls" to booking.issueImageUrls.take(5),
                 "isCustomProblem" to booking.isCustomProblem,
                 "selectedProblems" to booking.selectedProblems.take(15),
+                "arrivalStatus" to "NONE",
+                "arrivalOtp" to (booking.arrivalOtp.ifBlank { (1000..9999).random().toString() }).take(6),
                 "milestonesJson" to serializeMilestones(booking.milestones),
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -553,6 +555,7 @@ class AruFirestoreRepository(
             problemNote = doc.getString("problemNote") ?: "",
             issueImageUrls = issueImages,
             arrivalStatus = doc.getString("arrivalStatus") ?: "NONE",
+            arrivalOtp = doc.getString("arrivalOtp").orEmpty(),
             expertUid = doc.getString("expertUid").orEmpty()
         )
     }

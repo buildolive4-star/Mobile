@@ -203,14 +203,42 @@ class EngineerRepository(
 
     suspend fun requestArrivalApproval(bookingId: String): Result<Unit> = runCatching {
         val uid = requireUid()
-        // Matches firestore.rules lines 579-582 affectedKeys exactly.
+        // Matches firestore.rules affectedKeys exactly.
         db.collection("bookings").document(bookingId).update(
             mapOf(
                 "arrivalStatus" to "PENDING_USER",
                 "expertUid" to uid,
-                "statusLabel" to "Expert Arrived • Awaiting User Approval",
+                "statusLabel" to "Expert Arrived • Share OTP or Approve",
                 "etaText" to "At Doorstep",
                 "progress" to 0.65,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun verifyArrivalOtp(
+        bookingId: String,
+        enteredOtp: String,
+        expectedOtp: String
+    ): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val cleanEntered = enteredOtp.trim()
+        val cleanExpected = expectedOtp.trim()
+        if (cleanEntered.length != 4) {
+            throw IllegalArgumentException("Enter the 4-digit OTP shared by the customer")
+        }
+        if (cleanExpected.isEmpty()) {
+            throw IllegalStateException("No OTP found on this booking. Ask the customer to tap Approve in ARU app.")
+        }
+        if (cleanEntered != cleanExpected) {
+            throw IllegalArgumentException("Wrong OTP! Please confirm the 4-digit code with the customer.")
+        }
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "arrivalStatus" to "VERIFIED",
+                "arrivalVerifiedAt" to FieldValue.serverTimestamp(),
+                "statusLabel" to "OTP Verified • Expert On Site",
+                "expertUid" to uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
         ).await()
@@ -296,6 +324,7 @@ class EngineerRepository(
             issueImageUrls = (get("issueImageUrls") as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
             selectedProblems = (get("selectedProblems") as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
             arrivalStatus = getString("arrivalStatus") ?: "NONE",
+            arrivalOtp = getString("arrivalOtp").orEmpty(),
             expertUid = getString("expertUid").orEmpty(),
             destLat = getDouble("destLat") ?: 0.0,
             destLng = getDouble("destLng") ?: 0.0,

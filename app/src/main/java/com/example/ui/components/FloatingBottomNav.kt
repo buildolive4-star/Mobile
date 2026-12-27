@@ -109,43 +109,39 @@ fun FloatingBottomNav(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = Color(0xF8FFFFFF),
-        shadowElevation = 6.dp
+        color = Color.White,
+        shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 1.dp, color = Color(0xFFEAE7F3))
+            HorizontalDivider(thickness = 1.dp, color = Color(0xFFE8E8EA))
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .height(60.dp)
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
                 val tabWidth = maxWidth / navItems.size
                 val indicatorOffset by animateDpAsState(
-                    targetValue = tabWidth * selectedIndex,
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
+                    targetValue = (tabWidth * selectedIndex) + (tabWidth - 28.dp) / 2,
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 560f),
                     label = "nav_slide_x"
                 )
 
-                // Soft spring-sliding active pill
+                // Urban Company-style top matte black indicator bar
                 Box(
                     modifier = Modifier
+                        .align(Alignment.TopStart)
                         .offset(x = indicatorOffset)
-                        .width(tabWidth)
-                        .fillMaxHeight()
-                        .padding(horizontal = 3.dp, vertical = 1.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(PurpleAccent.copy(alpha = 0.11f))
-                        .border(
-                            width = 1.dp,
-                            color = PurpleAccent.copy(alpha = 0.18f),
-                            shape = RoundedCornerShape(14.dp)
-                        )
+                        .width(28.dp)
+                        .height(2.5.dp)
+                        .clip(RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp))
+                        .background(Color(0xFF111111))
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     navItems.forEach { item ->
@@ -153,7 +149,7 @@ fun FloatingBottomNav(
                         val interaction = remember { MutableInteractionSource() }
 
                         val tint by animateColorAsState(
-                            targetValue = if (isSelected) PurpleAccent else Color(0xFF6B657E),
+                            targetValue = if (isSelected) Color(0xFF111111) else Color(0xFF71717A),
                             animationSpec = tween(150),
                             label = "nav_tint_${item.tab}"
                         )
@@ -162,11 +158,10 @@ fun FloatingBottomNav(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(14.dp))
                                 .testTag("nav_tab_${item.tab.name.lowercase()}")
                                 .clickable(
                                     interactionSource = interaction,
-                                    indication = null,
+                                    indication = androidx.compose.material3.ripple(color = Color(0x14111111)),
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onSelectTab(item.tab)
@@ -192,7 +187,7 @@ fun FloatingBottomNav(
                                                 .offset(x = 3.dp, y = (-2).dp)
                                                 .size(7.dp)
                                                 .clip(CircleShape)
-                                                .background(NeonCyan)
+                                                .background(EmeraldSuccess)
                                                 .border(1.dp, Color.White, CircleShape)
                                         )
                                     }
@@ -214,7 +209,7 @@ fun FloatingBottomNav(
                                                 .offset(x = 8.dp, y = (-4).dp)
                                                 .size(15.dp)
                                                 .clip(CircleShape)
-                                                .background(CoralAlert)
+                                                .background(Color(0xFF111111))
                                                 .border(1.dp, Color.White, CircleShape),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -229,7 +224,7 @@ fun FloatingBottomNav(
                                         }
                                     }
                                 }
-                                Spacer(Modifier.height(2.dp))
+                                Spacer(Modifier.height(3.dp))
                                 Text(
                                     text = item.tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
