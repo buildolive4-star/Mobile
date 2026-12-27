@@ -123,9 +123,16 @@ fun EngineerJobsTab(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                         },
+                        shape = RoundedCornerShape(10.dp),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = EmeraldPrimary.copy(alpha = 0.14f),
-                            selectedLabelColor = EmeraldPrimary
+                            selectedContainerColor = InkDark,
+                            selectedLabelColor = PureWhite
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = BorderSoft,
+                            selectedBorderColor = InkDark
                         ),
                         modifier = Modifier
                             .height(48.dp)
@@ -201,7 +208,7 @@ fun EngineerJobsTab(
                             Text("•", style = MaterialTheme.typography.labelSmall)
                             Text(
                                 text = job.scheduledLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
+                                style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold)
                             )
                         }
                         if (job.problemNote.isNotBlank()) {
@@ -223,7 +230,7 @@ fun EngineerJobsTab(
                             )
                             Text(
                                 text = "View Details →",
-                                style = MaterialTheme.typography.labelMedium.copy(color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.labelMedium.copy(color = InkDark, fontWeight = FontWeight.Bold)
                             )
                         }
                     }
@@ -249,7 +256,7 @@ private fun EngineerJobDetailScreen(
             .fillMaxSize()
             .background(CanvasBg)
     ) {
-        Surface(color = PureWhite, shadowElevation = 2.dp, border = BorderStroke(1.dp, BorderSoft)) {
+        Surface(color = PureWhite, shadowElevation = 0.dp, border = BorderStroke(1.dp, BorderSoft)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -402,7 +409,7 @@ private fun EngineerJobDetailScreen(
             }
         }
 
-        Surface(color = PureWhite, shadowElevation = 10.dp) {
+        Surface(color = PureWhite, shadowElevation = 0.dp, border = BorderStroke(1.dp, BorderSoft)) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -411,8 +418,9 @@ private fun EngineerJobDetailScreen(
                 when (job.arrivalStatus) {
                     "VERIFIED" -> {
                         Surface(
-                            color = EmeraldPrimary.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(14.dp),
+                            color = EmeraldPrimary.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.28f)),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -431,8 +439,9 @@ private fun EngineerJobDetailScreen(
                     }
                     "PENDING_USER" -> {
                         Surface(
-                            color = VibrantOrange.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(14.dp),
+                            color = VibrantOrange.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, VibrantOrange.copy(alpha = 0.28f)),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
@@ -446,8 +455,8 @@ private fun EngineerJobDetailScreen(
                         Button(
                             onClick = onRequestArrival,
                             enabled = !isBusy && (job.status == "PENDING" || job.status == "ACTIVE"),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = InkDark),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp)

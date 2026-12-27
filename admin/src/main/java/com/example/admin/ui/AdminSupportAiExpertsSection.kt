@@ -682,7 +682,7 @@ fun ExpertsAndCustomersCards(
                         if (u.photoUrl.isNotBlank()) {
                             AsyncImage(model = u.photoUrl, contentDescription = u.displayName, contentScale = ContentScale.Crop, modifier = Modifier.size(42.dp).clip(CircleShape))
                         } else {
-                            Surface(color = Color(0xFFEEF2FF), shape = CircleShape, modifier = Modifier.size(42.dp)) {
+                            Surface(color = Color(0xFFF1F1F3), shape = CircleShape, modifier = Modifier.size(42.dp)) {
                                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Person, contentDescription = null, tint = ElectricBlue) }
                             }
                         }

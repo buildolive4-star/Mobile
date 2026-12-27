@@ -248,7 +248,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                     topBar = {
                         Surface(
                             color = PureWhite,
-                            shadowElevation = 2.dp,
+                            shadowElevation = 0.dp,
                             border = BorderStroke(1.dp, BorderSoft)
                         ) {
                             Row(
@@ -265,28 +265,28 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                 ) {
                                     Image(
                                         painter = painterResource(R.drawable.ic_aur_logo),
-                                        contentDescription = "ARU Engineer",
+                                        contentDescription = "ARU Partner",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(34.dp)
                                             .clip(CircleShape)
                                     )
                                     Column {
                                         Text(
-                                            text = "ARU Engineer",
+                                            text = "ARU Partner",
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 color = InkDark,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
                                         Text(
-                                            text = if (isTripActive) "GPS Sharing Live" else "Ready for Jobs",
+                                            text = if (isTripActive) "Live GPS • Sharing" else "Engineer Hub",
                                             style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary)
                                         )
                                     }
                                 }
                                 StatusPill(
-                                    label = if (isTripActive) "ON TRIP" else "ONLINE",
+                                    label = if (isTripActive) "On Duty" else "Verified",
                                     color = EmeraldPrimary
                                 )
                             }

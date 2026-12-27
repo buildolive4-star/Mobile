@@ -20,24 +20,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.admin.R
 
-val ElectricBlue = Color(0xFF2563EB)
-val PurpleAccent = Color(0xFF7C3AED)
-val EmeraldSuccess = Color(0xFF059669)
-val VibrantOrange = Color(0xFFFF6B2B)
-val CoralAlert = Color(0xFFE11D48)
-val InkDark = Color(0xFF0F172A)
-val MistText = Color(0xFF475569)
-val SlateMuted = Color(0xFF7C8AA5)
+// Urban Company Operations Palette
+val UcBlack = Color(0xFF111111)
+val UcCharcoal = Color(0xFF1F242D)
+val UcViolet = Color(0xFF6E42E5)
+val UcGreen = Color(0xFF00894D)
+val SoftChipBg = Color(0xFFF1F1F3)
+val BorderSoft = Color(0xFFE8E8EA)
+
+// Semantic aliases so all Admin modules inherit the Urban Company aesthetic cleanly
+val ElectricBlue = UcBlack
+val PurpleAccent = UcViolet
+val EmeraldSuccess = UcGreen
+val VibrantOrange = Color(0xFFD97706)
+val CoralAlert = Color(0xFFDC2626)
+val InkDark = UcBlack
+val MistText = Color(0xFF52525B)
+val SlateMuted = Color(0xFF71717A)
 val PureWhite = Color(0xFFFFFFFF)
-val CanvasBg = Color(0xFFF7F8FC)
+val CanvasBg = Color(0xFFF5F5F5)
 
 private val OutfitFont = FontFamily(Font(R.font.outfit))
 private val InterFont = FontFamily(Font(R.font.inter))
 
 private val AdminTypography = Typography(
-    headlineSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = InkDark),
-    titleMedium = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkDark),
-    titleSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = InkDark),
+    headlineSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.4).sp, color = InkDark),
+    titleMedium = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = (-0.3).sp, color = InkDark),
+    titleSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, letterSpacing = (-0.2).sp, color = InkDark),
     bodySmall = TextStyle(fontFamily = InterFont, fontWeight = FontWeight.Normal, fontSize = 12.sp, color = MistText),
     labelLarge = TextStyle(fontFamily = InterFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = InkDark),
     labelMedium = TextStyle(fontFamily = InterFont, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = InkDark),
@@ -49,6 +58,8 @@ private val AdminColorScheme = lightColorScheme(
     secondary = PurpleAccent,
     background = CanvasBg,
     surface = PureWhite,
+    surfaceVariant = SoftChipBg,
+    outlineVariant = BorderSoft,
     onPrimary = PureWhite,
     onBackground = InkDark,
     onSurface = InkDark
@@ -66,18 +77,18 @@ fun AruAdminTheme(content: @Composable () -> Unit) {
 @Composable
 fun AdminCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(14.dp),
     borderAccent: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val border = BorderStroke(1.dp, borderAccent?.copy(alpha = 0.22f) ?: Color(0xFFE8EAF2))
+    val border = BorderStroke(1.dp, borderAccent?.copy(alpha = 0.35f) ?: BorderSoft)
     if (onClick != null) {
         Surface(
             modifier = modifier,
             shape = shape,
             color = PureWhite,
-            shadowElevation = 2.dp,
+            shadowElevation = 0.dp,
             border = border,
             onClick = onClick
         ) { Box(content = content) }
@@ -86,7 +97,7 @@ fun AdminCard(
             modifier = modifier,
             shape = shape,
             color = PureWhite,
-            shadowElevation = 2.dp,
+            shadowElevation = 0.dp,
             border = border
         ) { Box(content = content) }
     }

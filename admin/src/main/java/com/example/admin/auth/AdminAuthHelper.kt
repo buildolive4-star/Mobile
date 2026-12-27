@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -68,12 +67,15 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.example.admin.R
 import com.example.admin.model.SUPER_ADMIN_EMAIL
 import com.example.admin.theme.AdminCard
+import com.example.admin.theme.BorderSoft
+import com.example.admin.theme.CanvasBg
 import com.example.admin.theme.ElectricBlue
 import com.example.admin.theme.EmeraldSuccess
 import com.example.admin.theme.InkDark
 import com.example.admin.theme.MistText
 import com.example.admin.theme.PureWhite
 import com.example.admin.theme.PurpleAccent
+import com.example.admin.theme.SoftChipBg
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -198,14 +200,13 @@ fun AdminGoogleAuthScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF7F8FC))
+            .background(CanvasBg)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         AdminCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            borderAccent = ElectricBlue
+            shape = RoundedCornerShape(16.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -214,18 +215,32 @@ fun AdminGoogleAuthScreen() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                Surface(
+                    color = InkDark,
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "ARU OPERATIONS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = PureWhite,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
                 Image(
                     painter = painterResource(R.drawable.ic_aur_logo),
                     contentDescription = "ARU Admin Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(68.dp)
                         .clip(CircleShape)
-                        .border(2.5.dp, Color(0xFFFDE047), CircleShape)
+                        .border(1.5.dp, BorderSoft, CircleShape)
                 )
 
                 Text(
-                    text = "ARU Admin Dispatch",
+                    text = "Admin Console",
                     style = MaterialTheme.typography.headlineSmall.copy(
                         color = InkDark,
                         fontWeight = FontWeight.Bold
@@ -239,9 +254,9 @@ fun AdminGoogleAuthScreen() {
                 )
 
                 Surface(
-                    color = EmeraldSuccess.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, EmeraldSuccess.copy(alpha = 0.25f)),
+                    color = SoftChipBg,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, BorderSoft),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -257,9 +272,9 @@ fun AdminGoogleAuthScreen() {
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Firebase Real-Time Operations",
+                            text = "Connected with ARU User & Partner",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                color = EmeraldSuccess,
+                                color = InkDark,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -296,16 +311,12 @@ fun AdminGoogleAuthScreen() {
                         }
                     },
                     enabled = !isBusy,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = InkDark),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("admin_google_sign_in_button")
-                        .background(
-                            Brush.horizontalGradient(listOf(ElectricBlue, PurpleAccent)),
-                            RoundedCornerShape(16.dp)
-                        )
                 ) {
                     if (isBusy) {
                         CircularProgressIndicator(
@@ -341,14 +352,13 @@ fun CoAdminUnlockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF7F8FC))
+            .background(CanvasBg)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         AdminCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            borderAccent = PurpleAccent
+            shape = RoundedCornerShape(16.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -435,8 +445,8 @@ fun CoAdminUnlockScreen(
                 Button(
                     onClick = { if (!isBusy) onUnlock(coAdminName, coAdminPassword) },
                     enabled = !isBusy && coAdminName.isNotBlank() && coAdminPassword.isNotBlank(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = InkDark),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
@@ -453,7 +463,8 @@ fun CoAdminUnlockScreen(
 
                 OutlinedButton(
                     onClick = onSignOut,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, BorderSoft),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)

@@ -20,27 +20,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.engineer.R
 
-val EmeraldPrimary = Color(0xFF059669)
-val EmeraldDark = Color(0xFF047857)
-val TealAccent = Color(0xFF0D9488)
-val ElectricBlue = Color(0xFF2563EB)
-val PurpleAccent = Color(0xFF7C3AED)
-val VibrantOrange = Color(0xFFEA580C)
-val CoralAlert = Color(0xFFE11D48)
-val InkDark = Color(0xFF0F172A)
-val MistText = Color(0xFF475569)
-val SlateMuted = Color(0xFF64748B)
+// Urban Company Partner monochrome + crisp royal violet palette
+val UcBlack = Color(0xFF111111)
+val UcCharcoal = Color(0xFF1F242D)
+val UcViolet = Color(0xFF6E42E5)
+val UcGreen = Color(0xFF00894D)
+val EmeraldPrimary = UcGreen
+val EmeraldDark = Color(0xFF006D3D)
+val TealAccent = UcViolet
+val ElectricBlue = UcBlack
+val PurpleAccent = UcViolet
+val VibrantOrange = Color(0xFFD97706)
+val CoralAlert = Color(0xFFDC2626)
+val InkDark = Color(0xFF111111)
+val MistText = Color(0xFF52525B)
+val SlateMuted = Color(0xFF71717A)
 val PureWhite = Color(0xFFFFFFFF)
-val CanvasBg = Color(0xFFF4F6FB)
-val BorderSoft = Color(0xFFE2E8F0)
+val CanvasBg = Color(0xFFF5F5F5)
+val SoftChipBg = Color(0xFFF1F1F3)
+val BorderSoft = Color(0xFFE8E8EA)
 
 private val OutfitFont = FontFamily(Font(R.font.outfit))
 private val InterFont = FontFamily(Font(R.font.inter))
 
 private val EngineerTypography = Typography(
-    headlineSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = InkDark),
-    titleLarge = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = InkDark),
-    titleMedium = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkDark),
+    headlineSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 23.sp, letterSpacing = (-0.4).sp, color = InkDark),
+    titleLarge = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 19.sp, letterSpacing = (-0.3).sp, color = InkDark),
+    titleMedium = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = (-0.2).sp, color = InkDark),
     titleSmall = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = InkDark),
     bodyMedium = TextStyle(fontFamily = InterFont, fontWeight = FontWeight.Normal, fontSize = 13.sp, color = InkDark),
     bodySmall = TextStyle(fontFamily = InterFont, fontWeight = FontWeight.Normal, fontSize = 12.sp, color = MistText),
@@ -50,9 +56,9 @@ private val EngineerTypography = Typography(
 )
 
 private val EngineerColorScheme = lightColorScheme(
-    primary = EmeraldPrimary,
-    secondary = ElectricBlue,
-    tertiary = TealAccent,
+    primary = UcBlack,
+    secondary = UcViolet,
+    tertiary = UcGreen,
     background = CanvasBg,
     surface = PureWhite,
     onPrimary = PureWhite,
@@ -73,18 +79,18 @@ fun AruEngineerTheme(content: @Composable () -> Unit) {
 @Composable
 fun EngineerCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(14.dp),
     borderAccent: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val border = BorderStroke(1.dp, borderAccent?.copy(alpha = 0.24f) ?: BorderSoft)
+    val border = BorderStroke(1.dp, borderAccent?.copy(alpha = 0.35f) ?: BorderSoft)
     if (onClick != null) {
         Surface(
             modifier = modifier,
             shape = shape,
             color = PureWhite,
-            shadowElevation = 2.dp,
+            shadowElevation = 0.dp,
             border = border,
             onClick = onClick
         ) { Box(content = content) }
@@ -93,7 +99,7 @@ fun EngineerCard(
             modifier = modifier,
             shape = shape,
             color = PureWhite,
-            shadowElevation = 2.dp,
+            shadowElevation = 0.dp,
             border = border
         ) { Box(content = content) }
     }

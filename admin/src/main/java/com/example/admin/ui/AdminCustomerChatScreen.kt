@@ -288,9 +288,9 @@ fun AdminCustomerChatScreen(
         ) {
             item {
                 Surface(
-                    color = Color(0xFFEEF2FF),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.22f)),
+                    color = Color(0xFFF1F1F3),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE8E8EA)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

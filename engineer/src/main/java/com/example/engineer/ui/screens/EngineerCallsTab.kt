@@ -109,7 +109,7 @@ fun EngineerCallsTab(
                                 Button(
                                     onClick = { onAcceptCall(call.callId) },
                                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -127,7 +127,7 @@ fun EngineerCallsTab(
                                         if (call.status == "RINGING") "DECLINED" else "ENDED"
                                     )
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)

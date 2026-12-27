@@ -78,7 +78,7 @@ fun EngineerProfileTab(
         }
 
         item {
-            EngineerCard(modifier = Modifier.fillMaxWidth(), borderAccent = EmeraldPrimary) {
+            EngineerCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -138,8 +138,8 @@ fun EngineerProfileTab(
                     Button(
                         onClick = { onSaveProfile(name, phone, specialty, years.toIntOrNull() ?: 1, bio, area) },
                         enabled = !state.isBusy && name.isNotBlank() && specialty.isNotBlank(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = InkDark),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -203,7 +203,7 @@ fun EngineerProfileTab(
         item {
             OutlinedButton(
                 onClick = onSignOut,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, CoralAlert.copy(alpha = 0.4f)),
                 modifier = Modifier
                     .fillMaxWidth()

@@ -156,10 +156,10 @@ fun AdminDispatchMap(
         modifier = modifier
             .fillMaxWidth()
             .height(height),
-        shape = RoundedCornerShape(24.dp),
-        color = Color(0xFFEEF2FF),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 2.dp
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFFF1F1F3),
+        border = BorderStroke(1.dp, Color(0xFFE8E8EA)),
+        shadowElevation = 0.dp
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AdminLeafletMapView(

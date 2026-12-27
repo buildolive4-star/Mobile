@@ -1,5 +1,6 @@
 package com.example.engineer.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Assignment
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocationOn
@@ -26,8 +28,10 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -36,25 +40,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.engineer.model.EngineerBooking
 import com.example.engineer.model.EngineerUiState
 import com.example.engineer.ui.components.SectionHeading
 import com.example.engineer.ui.components.StatusPill
+import com.example.engineer.ui.theme.BorderSoft
 import com.example.engineer.ui.theme.CoralAlert
-import com.example.engineer.ui.theme.ElectricBlue
-import com.example.engineer.ui.theme.EmeraldPrimary
 import com.example.engineer.ui.theme.EngineerCard
 import com.example.engineer.ui.theme.InkDark
 import com.example.engineer.ui.theme.MistText
 import com.example.engineer.ui.theme.PureWhite
-import com.example.engineer.ui.theme.TealAccent
+import com.example.engineer.ui.theme.SoftChipBg
+import com.example.engineer.ui.theme.UcBlack
+import com.example.engineer.ui.theme.UcCharcoal
+import com.example.engineer.ui.theme.UcGreen
+import com.example.engineer.ui.theme.UcViolet
 import com.example.engineer.ui.theme.VibrantOrange
 
 @Composable
@@ -73,71 +80,102 @@ fun EngineerHomeTab(
     val activeJobs = state.bookings.filter { it.status == "PENDING" || it.status == "ACTIVE" }
     val pendingUserCount = activeJobs.count { it.arrivalStatus == "PENDING_USER" }
     val verifiedCount = activeJobs.count { it.arrivalStatus == "VERIFIED" }
+    val totalValue = activeJobs.sumOf { (it.price - it.discount).coerceAtLeast(0) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Urban Company Partner matte jet-black summary hero
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                shadowElevation = 4.dp,
+                shape = RoundedCornerShape(16.dp),
+                color = UcBlack,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Brush.horizontalGradient(listOf(EmeraldPrimary, TealAccent)))
                         .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
+                                text = "PARTNER HUB",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = PureWhite.copy(alpha = 0.65f),
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp
+                                )
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
                                 text = profile?.displayName?.ifBlank { state.displayName } ?: state.displayName,
-                                style = MaterialTheme.typography.titleLarge.copy(color = PureWhite, fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.headlineSmall.copy(color = PureWhite),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = profile?.specialty?.ifBlank { "Laptop Repair Specialist" } ?: "Laptop Repair Specialist",
-                                style = MaterialTheme.typography.bodySmall.copy(color = PureWhite.copy(alpha = 0.9f)),
+                                text = "${profile?.specialty?.ifBlank { "Laptop Technician" } ?: "Laptop Technician"}  •  ${profile?.areaName?.ifBlank { "All Zones" } ?: "All Zones"}",
+                                style = MaterialTheme.typography.bodySmall.copy(color = PureWhite.copy(alpha = 0.72f)),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         Surface(
-                            color = PureWhite.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(50)
+                            color = if (isTripActive) UcGreen else UcCharcoal,
+                            shape = RoundedCornerShape(6.dp),
+                            border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.14f))
                         ) {
-                            Text(
-                                text = if (isTripActive) "LIVE GPS" else "APPROVED",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = PureWhite,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isTripActive) PureWhite else UcGreen)
+                                )
+                                Text(
+                                    text = if (isTripActive) "ON TRIP" else "VERIFIED",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    )
+                                )
+                            }
                         }
                     }
-                    Text(
-                        text = "Area: ${profile?.areaName?.ifBlank { "All Service Zones" } ?: "All Service Zones"}  •  ${profile?.experienceYears ?: 1} Yrs Exp",
-                        style = MaterialTheme.typography.labelSmall.copy(color = PureWhite.copy(alpha = 0.92f))
-                    )
+
+                    HorizontalDivider(thickness = 1.dp, color = PureWhite.copy(alpha = 0.12f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        HeroMetric(label = "Pipeline Value", value = "₹$totalValue")
+                        HeroMetric(label = "Open Jobs", value = "${activeJobs.size}")
+                        HeroMetric(label = "Exp.", value = "${profile?.experienceYears ?: 1} Yrs")
+                    }
                 }
             }
         }
 
-        // Live Doorstep GPS Broadcast Card
+        // Duty / Live GPS Control Card (Urban Company "Go Online" toggle style)
         item {
             EngineerCard(
                 modifier = Modifier.fillMaxWidth(),
-                borderAccent = if (isTripActive) EmeraldPrimary else ElectricBlue
+                borderAccent = if (isTripActive) UcGreen else null
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -150,34 +188,34 @@ fun EngineerHomeTab(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background((if (isTripActive) EmeraldPrimary else ElectricBlue).copy(alpha = 0.14f)),
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isTripActive) UcGreen.copy(alpha = 0.12f) else SoftChipBg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Rounded.MyLocation,
                                     contentDescription = "Live GPS status",
-                                    tint = if (isTripActive) EmeraldPrimary else ElectricBlue,
-                                    modifier = Modifier.size(22.dp)
+                                    tint = if (isTripActive) UcGreen else UcBlack,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Column {
                                 Text(
-                                    text = if (isTripActive) "Doorstep Trip LIVE" else "Start Doorstep Trip",
+                                    text = if (isTripActive) "On Duty • GPS Live" else "Go On Duty (Live GPS)",
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
                                     text = if (isTripActive) {
-                                        lastCoords?.let { "GPS: %.4f, %.4f".format(it.first, it.second) }
-                                            ?: "Acquiring GPS location..."
+                                        lastCoords?.let { "Admin tracking: %.4f, %.4f".format(it.first, it.second) }
+                                            ?: "Acquiring GPS coordinates..."
                                     } else {
-                                        "Live location Admin map par dikhegi"
+                                        "Share doorstep trip location with Admin"
                                     },
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -186,39 +224,43 @@ fun EngineerHomeTab(
                         Switch(
                             checked = isTripActive,
                             onCheckedChange = onToggleTrip,
-                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = UcGreen,
+                                checkedThumbColor = PureWhite,
+                                uncheckedTrackColor = Color(0xFFD4D4D8)
+                            ),
                             modifier = Modifier.testTag("engineer_trip_switch")
                         )
                     }
 
                     if (isTripActive) {
-                        Button(
+                        OutlinedButton(
                             onClick = onSyncLocationNow,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary.copy(alpha = 0.12f)),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, UcGreen),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("engineer_sync_gps_button")
                         ) {
-                            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = UcGreen, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Update GPS to Admin Now", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                            Text("Sync GPS to Admin Now", color = UcGreen, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
 
-        // Quick Stats Row
+        // Sharp 3-column KPI grid
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricTile("Active", activeJobs.size.toString(), EmeraldPrimary, Icons.AutoMirrored.Rounded.Assignment, Modifier.weight(1f), onOpenJobs)
+                MetricTile("Active", activeJobs.size.toString(), UcBlack, Icons.AutoMirrored.Rounded.Assignment, Modifier.weight(1f), onOpenJobs)
                 MetricTile("Awaiting", pendingUserCount.toString(), VibrantOrange, Icons.Rounded.LocationOn, Modifier.weight(1f), onOpenJobs)
-                MetricTile("Verified", verifiedCount.toString(), ElectricBlue, Icons.Rounded.Verified, Modifier.weight(1f), onOpenJobs)
+                MetricTile("Verified", verifiedCount.toString(), UcGreen, Icons.Rounded.Verified, Modifier.weight(1f), onOpenJobs)
             }
         }
 
@@ -226,10 +268,11 @@ fun EngineerHomeTab(
         if (state.activeCall != null) {
             val call = state.activeCall!!
             item {
-                EngineerCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    borderAccent = CoralAlert,
-                    onClick = onOpenCalls
+                Surface(
+                    color = CoralAlert,
+                    shape = RoundedCornerShape(14.dp),
+                    onClick = onOpenCalls,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
@@ -240,30 +283,34 @@ fun EngineerHomeTab(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(CoralAlert.copy(alpha = 0.14f)),
+                                .background(PureWhite.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Call, contentDescription = null, tint = CoralAlert)
+                            Icon(Icons.Rounded.Call, contentDescription = null, tint = PureWhite, modifier = Modifier.size(20.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (call.status == "RINGING") "Incoming Call" else "Active Call",
-                                style = MaterialTheme.typography.titleSmall.copy(color = CoralAlert)
+                                text = if (call.status == "RINGING") "Incoming Call" else "Live Call Active",
+                                style = MaterialTheme.typography.titleSmall.copy(color = PureWhite)
                             )
-                            Text(call.callerName, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = call.callerName,
+                                style = MaterialTheme.typography.bodySmall.copy(color = PureWhite.copy(alpha = 0.86f))
+                            )
                         }
-                        StatusPill(label = call.status, color = CoralAlert)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = PureWhite)
                     }
                 }
             }
         }
 
         item {
+            Spacer(Modifier.height(2.dp))
             SectionHeading(
-                title = "Live Repair Queue",
-                subtitle = "Doorstep jobs synced with User & Admin"
+                title = "Assigned & Live Jobs",
+                subtitle = "Doorstep requests synced with User & Admin"
             )
         }
 
@@ -273,13 +320,13 @@ fun EngineerHomeTab(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(30.dp))
-                        Text("No pending jobs right now", style = MaterialTheme.typography.titleSmall)
-                        Text("Naye bookings aate hi yahan real-time show honge.", style = MaterialTheme.typography.bodySmall)
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = UcGreen, modifier = Modifier.size(30.dp))
+                        Text("You're all caught up", style = MaterialTheme.typography.titleSmall)
+                        Text("New doorstep bookings appear here instantly.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -296,6 +343,27 @@ fun EngineerHomeTab(
 }
 
 @Composable
+private fun HeroMetric(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(
+                color = PureWhite,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = PureWhite.copy(alpha = 0.62f),
+                fontSize = 11.sp
+            )
+        )
+    }
+}
+
+@Composable
 private fun MetricTile(
     label: String,
     value: String,
@@ -304,18 +372,17 @@ private fun MetricTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    EngineerCard(modifier = modifier, borderAccent = accent, onClick = onClick) {
+    EngineerCard(modifier = modifier, onClick = onClick) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(vertical = 12.dp, horizontal = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(18.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium.copy(color = InkDark, fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleLarge.copy(color = InkDark, fontWeight = FontWeight.Bold)
             )
             Text(text = label, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
         }
@@ -328,27 +395,24 @@ private fun CompactHomeJobCard(
     onOpen: () -> Unit,
     onRequestArrival: () -> Unit
 ) {
-    EngineerCard(
-        modifier = Modifier.fillMaxWidth(),
-        borderAccent = when (job.arrivalStatus) {
-            "VERIFIED" -> EmeraldPrimary
-            "PENDING_USER" -> VibrantOrange
-            else -> ElectricBlue
-        },
-        onClick = onOpen
-    ) {
+    val badgeColor = when (job.arrivalStatus) {
+        "VERIFIED" -> UcGreen
+        "PENDING_USER" -> VibrantOrange
+        else -> UcViolet
+    }
+    EngineerCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = job.serviceName,
                         style = MaterialTheme.typography.titleSmall,
@@ -361,38 +425,48 @@ private fun CompactHomeJobCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "${job.customerName.ifBlank { "Customer" }} • ₹${(job.price - job.discount).coerceAtLeast(0)}",
-                        style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
-                    )
                 }
+                Spacer(Modifier.width(8.dp))
                 StatusPill(
                     label = when (job.arrivalStatus) {
-                        "VERIFIED" -> "Verified ✓"
-                        "PENDING_USER" -> "Awaiting User"
+                        "VERIFIED" -> "Verified"
+                        "PENDING_USER" -> "Awaiting"
                         else -> job.status
                     },
-                    color = when (job.arrivalStatus) {
-                        "VERIFIED" -> EmeraldPrimary
-                        "PENDING_USER" -> VibrantOrange
-                        else -> ElectricBlue
-                    }
+                    color = badgeColor
+                )
+            }
+
+            HorizontalDivider(thickness = 1.dp, color = BorderSoft)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = job.customerName.ifBlank { "Customer" },
+                    style = MaterialTheme.typography.labelMedium.copy(color = MistText)
+                )
+                Text(
+                    text = "₹${(job.price - job.discount).coerceAtLeast(0)}",
+                    style = MaterialTheme.typography.titleSmall.copy(color = InkDark, fontWeight = FontWeight.Bold)
                 )
             }
 
             if (job.arrivalStatus == "NONE") {
                 Button(
                     onClick = onRequestArrival,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = UcBlack),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                         .testTag("home_mark_arrived_${job.bookingId}")
                 ) {
-                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Mark Arrived (User Approval)", color = PureWhite, fontWeight = FontWeight.Bold)
+                    Text("Mark Arrived • Request Approval", color = PureWhite, fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -782,7 +782,7 @@ fun AdminAuthenticatedShell(
         when (state.adminRole) {
             AdminRole.CHECKING -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().background(Color(0xFFF7F8FC)),
+                    modifier = Modifier.fillMaxSize().background(Color(0xFFF5F5F5)),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(color = ElectricBlue)

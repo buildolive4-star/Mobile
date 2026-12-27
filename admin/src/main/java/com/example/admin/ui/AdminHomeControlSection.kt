@@ -196,7 +196,7 @@ fun HomeControlCards(
                                     modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
                                 )
                             } else {
-                                Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(40.dp)) {
+                                Surface(color = Color(0xFFF1F1F3), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(40.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(Icons.Rounded.Image, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(18.dp))
                                     }

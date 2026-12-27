@@ -281,7 +281,7 @@ fun CatalogTab(
                                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, contentDescription = "Decrease price", tint = InkDark, modifier = Modifier.size(16.dp)) }
                                 }
                                 Spacer(Modifier.width(4.dp))
-                                Surface(color = Color(0xFFEEF2FF), shape = CircleShape, modifier = Modifier.minimumInteractiveComponentSize().size(34.dp), onClick = { onAdjustPrice(s.id, 100) }) {
+                                Surface(color = Color(0xFFF1F1F3), shape = CircleShape, modifier = Modifier.minimumInteractiveComponentSize().size(34.dp), onClick = { onAdjustPrice(s.id, 100) }) {
                                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, contentDescription = "Increase price", tint = ElectricBlue, modifier = Modifier.size(16.dp)) }
                                 }
                                 IconButton(onClick = { editingService = s }) {
@@ -323,7 +323,7 @@ fun CatalogTab(
                                         modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
                                     )
                                 } else {
-                                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(44.dp)) {
+                                    Surface(color = Color(0xFFF1F1F3), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(44.dp)) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Text(b.monogram, style = MaterialTheme.typography.titleSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
                                         }
@@ -374,7 +374,7 @@ fun CatalogTab(
                                         modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp))
                                     )
                                 } else {
-                                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
+                                    Surface(color = Color(0xFFF1F1F3), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(Icons.Rounded.LaptopMac, contentDescription = null, tint = ElectricBlue)
                                         }
@@ -559,7 +559,7 @@ fun TeamTab(
                                     Icon(Icons.Rounded.Delete, contentDescription = "Delete engineer", tint = CoralAlert)
                                 }
                             }
-                            Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(10.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onLocateTech(tech.id) }) {
+                            Surface(color = Color(0xFFF1F1F3), shape = RoundedCornerShape(10.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onLocateTech(tech.id) }) {
                                 Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.Map, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))

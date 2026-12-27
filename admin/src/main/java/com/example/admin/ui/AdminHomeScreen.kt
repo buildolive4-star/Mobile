@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -89,6 +90,8 @@ import com.example.admin.model.AdminTechnician
 import com.example.admin.model.AdminUiState
 import com.example.admin.model.CatalogSection
 import com.example.admin.theme.AdminCard
+import com.example.admin.theme.BorderSoft
+import com.example.admin.theme.CanvasBg
 import com.example.admin.theme.CoralAlert
 import com.example.admin.theme.ElectricBlue
 import com.example.admin.theme.EmeraldSuccess
@@ -97,6 +100,7 @@ import com.example.admin.theme.MistText
 import com.example.admin.theme.PureWhite
 import com.example.admin.theme.PurpleAccent
 import com.example.admin.theme.SlateMuted
+import com.example.admin.theme.SoftChipBg
 import com.example.admin.theme.VibrantOrange
 
 @Composable
@@ -161,83 +165,86 @@ fun AdminHomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF7F8FC))
+            .background(CanvasBg)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Surface(color = PureWhite, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_aur_logo),
-                            contentDescription = "ARU Admin logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, Color(0xFFFDE047), CircleShape)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("ARU Admin", style = MaterialTheme.typography.titleMedium)
-                                Surface(
-                                    color = if (state.isSuperAdmin) Color(0xFFEEF2FF) else Color(0xFFF3E8FF),
-                                    shape = RoundedCornerShape(50)
-                                ) {
+            Surface(color = PureWhite, shadowElevation = 0.dp, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_aur_logo),
+                                contentDescription = "ARU Admin logo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(1.dp, BorderSoft, RoundedCornerShape(10.dp))
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("ARU Admin", style = MaterialTheme.typography.titleMedium)
+                                    Surface(
+                                        color = if (state.isSuperAdmin) InkDark else SoftChipBg,
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = if (state.isSuperAdmin) "SUPER ADMIN" else "CO-ADMIN",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = if (state.isSuperAdmin) PureWhite else PurpleAccent,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 9.sp
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    val dotColor = if (state.isConnectedToUserApp) EmeraldSuccess else VibrantOrange
+                                    val statusText = if (state.isConnectedToUserApp) {
+                                        if (state.isSuperAdmin) "Live • ${state.adminEmail}" else "Live • ${state.adminDisplayName}"
+                                    } else {
+                                        "Syncing Firebase..."
+                                    }
+                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(dotColor))
+                                    Spacer(Modifier.width(5.dp))
                                     Text(
-                                        text = if (state.isSuperAdmin) "SUPER ADMIN" else "CO-ADMIN",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = if (state.isSuperAdmin) ElectricBlue else PurpleAccent,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 9.sp
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        statusText,
+                                        style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.Medium, fontSize = 10.sp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val dotColor = if (state.isConnectedToUserApp) EmeraldSuccess else VibrantOrange
-                                val statusText = if (state.isConnectedToUserApp) {
-                                    if (state.isSuperAdmin) "Live • ${state.adminEmail}" else "Live • ${state.adminDisplayName}"
-                                } else {
-                                    "Syncing Firebase..."
-                                }
-                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(dotColor))
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    statusText,
-                                    style = MaterialTheme.typography.labelSmall.copy(color = dotColor, fontWeight = FontWeight.SemiBold, fontSize = 10.sp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                        }
+
+                        IconButton(onClick = onRefreshSync) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh sync", tint = InkDark)
+                        }
+
+                        Surface(
+                            color = SoftChipBg,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BorderSoft),
+                            modifier = Modifier.minimumInteractiveComponentSize().testTag("open_user_app_button"),
+                            onClick = onOpenUserApp
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Open ARU User app", tint = InkDark, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("ARU User", style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
-
-                    IconButton(onClick = onRefreshSync) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh sync", tint = ElectricBlue)
-                    }
-
-                    Surface(
-                        color = Color(0xFFEEF2FF),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("open_user_app_button"),
-                        onClick = onOpenUserApp
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Open ARU User app", tint = ElectricBlue, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("ARU User", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
-                        }
-                    }
+                    HorizontalDivider(thickness = 1.dp, color = BorderSoft)
                 }
             }
 
@@ -320,67 +327,84 @@ fun AdminHomeScreen(
             }
 
             Surface(
-                color = PureWhite.copy(alpha = 0.98f),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                shadowElevation = 10.dp,
-                border = BorderStroke(1.dp, Color(0xFFE6E9F2)),
+                color = PureWhite,
+                shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    val visibleTabs = remember(state.adminRole, state.myPermissions) {
-                        AdminTab.entries.filter { t ->
-                            when (t) {
-                                AdminTab.DASHBOARD, AdminTab.TEAM -> true
-                                AdminTab.ORDERS -> state.can { it.canOrders }
-                                AdminTab.MAP -> state.can { it.canMap }
-                                AdminTab.CATALOG -> state.can { it.canCatalog || it.canHome || it.canSupport || it.canExperts }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(thickness = 1.dp, color = BorderSoft)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        val visibleTabs = remember(state.adminRole, state.myPermissions) {
+                            AdminTab.entries.filter { t ->
+                                when (t) {
+                                    AdminTab.DASHBOARD, AdminTab.TEAM -> true
+                                    AdminTab.ORDERS -> state.can { it.canOrders }
+                                    AdminTab.MAP -> state.can { it.canMap }
+                                    AdminTab.CATALOG -> state.can { it.canCatalog || it.canHome || it.canSupport || it.canExperts }
+                                }
                             }
                         }
-                    }
-                    visibleTabs.forEach { tab ->
-                        val selected = tab == state.tab
-                        val icon = when (tab) {
-                            AdminTab.DASHBOARD -> Icons.Rounded.Dashboard
-                            AdminTab.ORDERS -> Icons.AutoMirrored.Rounded.ReceiptLong
-                            AdminTab.MAP -> Icons.Rounded.Map
-                            AdminTab.CATALOG -> Icons.Rounded.Storefront
-                            AdminTab.TEAM -> Icons.Rounded.Groups
-                        }
-                        val badge = if (tab == AdminTab.ORDERS) state.pendingCount + state.unreadOrders else 0
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(if (selected) Color(0xFFEEF2FF) else Color.Transparent)
-                                .clickable { onSelectTab(tab) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box {
-                                    Icon(icon, contentDescription = tab.label, tint = if (selected) ElectricBlue else SlateMuted, modifier = Modifier.size(21.dp))
-                                    if (badge > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .offset(x = 6.dp, y = (-3).dp)
-                                                .size(16.dp)
-                                                .clip(CircleShape)
-                                                .background(CoralAlert),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(badge.coerceAtMost(9).toString(), style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                        visibleTabs.forEach { tab ->
+                            val selected = tab == state.tab
+                            val icon = when (tab) {
+                                AdminTab.DASHBOARD -> Icons.Rounded.Dashboard
+                                AdminTab.ORDERS -> Icons.AutoMirrored.Rounded.ReceiptLong
+                                AdminTab.MAP -> Icons.Rounded.Map
+                                AdminTab.CATALOG -> Icons.Rounded.Storefront
+                                AdminTab.TEAM -> Icons.Rounded.Groups
+                            }
+                            val badge = if (tab == AdminTab.ORDERS) state.pendingCount + state.unreadOrders else 0
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(58.dp)
+                                    .clickable { onSelectTab(tab) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (selected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .width(28.dp)
+                                            .height(2.5.dp)
+                                            .clip(RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp))
+                                            .background(InkDark)
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box {
+                                        Icon(icon, contentDescription = tab.label, tint = if (selected) InkDark else SlateMuted, modifier = Modifier.size(21.dp))
+                                        if (badge > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .offset(x = 6.dp, y = (-3).dp)
+                                                    .size(16.dp)
+                                                    .clip(CircleShape)
+                                                    .background(CoralAlert),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(badge.coerceAtMost(9).toString(), style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                                            }
                                         }
                                     }
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        tab.label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = if (selected) InkDark else SlateMuted,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 10.sp
+                                        ),
+                                        maxLines = 1
+                                    )
                                 }
-                                Spacer(Modifier.height(2.dp))
-                                Text(tab.label, style = MaterialTheme.typography.labelSmall.copy(color = if (selected) ElectricBlue else SlateMuted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp), maxLines = 1)
                             }
                         }
                     }
@@ -398,21 +422,95 @@ private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, o
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard("Live Order Value", "₹${state.todayRevenue}", "Active + Completed", ElectricBlue, Modifier.weight(1f))
-                KpiCard("Pending Orders", "${state.pendingCount}", "Tap to manage", VibrantOrange, Modifier.weight(1f)) { onSelectTab(AdminTab.ORDERS) }
+            Surface(
+                color = InkDark,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "OPERATIONS HUB",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = PureWhite.copy(alpha = 0.65f),
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp,
+                                    fontSize = 10.sp
+                                )
+                            )
+                            Text(
+                                "₹${state.todayRevenue}",
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    color = PureWhite,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Text(
+                                "Active + Completed Order Value",
+                                style = MaterialTheme.typography.labelSmall.copy(color = PureWhite.copy(alpha = 0.7f))
+                            )
+                        }
+                        Surface(
+                            color = if (state.isConnectedToUserApp) EmeraldSuccess else VibrantOrange,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                if (state.isConnectedToUserApp) "LIVE SYNC" else "SYNCING",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = PureWhite.copy(alpha = 0.14f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Pending", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite.copy(alpha = 0.6f), fontSize = 10.sp))
+                            Text("${state.pendingCount}", style = MaterialTheme.typography.titleMedium.copy(color = PureWhite))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Active", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite.copy(alpha = 0.6f), fontSize = 10.sp))
+                            Text("${state.activeCount}", style = MaterialTheme.typography.titleMedium.copy(color = PureWhite))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Online Team", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite.copy(alpha = 0.6f), fontSize = 10.sp))
+                            Text("${state.onlineTechsCount}/${state.technicians.size}", style = MaterialTheme.typography.titleMedium.copy(color = PureWhite))
+                        }
+                    }
+                }
             }
         }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KpiCard("Pending Orders", "${state.pendingCount}", "Tap to manage", VibrantOrange, Modifier.weight(1f)) { onSelectTab(AdminTab.ORDERS) }
                 KpiCard("Active Repairs", "${state.activeCount}", "Track live map", EmeraldSuccess, Modifier.weight(1f)) { onSelectTab(AdminTab.MAP) }
+            }
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KpiCard("Completed", "${state.completedCount}", "Total delivered", InkDark, Modifier.weight(1f)) { onSelectTab(AdminTab.ORDERS) }
                 KpiCard("Online Engineers", "${state.onlineTechsCount}/${state.technicians.size}", "Team roster", PurpleAccent, Modifier.weight(1f)) { onSelectTab(AdminTab.TEAM) }
             }
         }
         item {
             val statusBars = listOf(
                 Triple("Pending", state.pendingCount.toFloat(), VibrantOrange),
-                Triple("Active", state.activeCount.toFloat(), ElectricBlue),
+                Triple("Active", state.activeCount.toFloat(), InkDark),
                 Triple("Done", state.completedCount.toFloat(), EmeraldSuccess),
                 Triple("Cancelled", state.cancelledCount.toFloat(), CoralAlert)
             )
@@ -421,26 +519,26 @@ private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, o
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text("Live Order Breakdown", style = MaterialTheme.typography.titleSmall)
+                            Text("Order Breakdown", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                if (state.bookings.isEmpty()) "No orders yet — waiting for live bookings" else "${state.bookings.size} live bookings • ₹${state.todayRevenue}",
-                                style = MaterialTheme.typography.labelSmall.copy(color = if (state.bookings.isEmpty()) SlateMuted else EmeraldSuccess, fontWeight = FontWeight.SemiBold)
+                                if (state.bookings.isEmpty()) "Waiting for live bookings" else "${state.bookings.size} live bookings • ₹${state.todayRevenue}",
+                                style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.Medium)
                             )
                         }
-                        Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(50)) {
-                            Text("Live", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                        Surface(color = SoftChipBg, shape = RoundedCornerShape(6.dp)) {
+                            Text("LIVE", style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.Bold, fontSize = 10.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                         }
                     }
-                    Canvas(modifier = Modifier.fillMaxWidth().height(92.dp)) {
+                    Canvas(modifier = Modifier.fillMaxWidth().height(88.dp)) {
                         val gap = 18.dp.toPx()
                         val barW = (size.width - gap * (statusBars.size - 1)) / statusBars.size
                         statusBars.forEachIndexed { idx, (_, value, barColor) ->
                             val bh = if (value <= 0f) size.height * 0.08f else size.height * (value / maxV).coerceIn(0.18f, 1f)
                             drawRoundRect(
-                                color = if (value <= 0f) Color(0xFFE2E8F0) else barColor,
+                                color = if (value <= 0f) BorderSoft else barColor,
                                 topLeft = Offset(idx * (barW + gap), size.height - bh),
                                 size = Size(barW, bh),
-                                cornerRadius = CornerRadius(12f, 12f)
+                                cornerRadius = CornerRadius(8f, 8f)
                             )
                         }
                     }
@@ -456,11 +554,11 @@ private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, o
             AdminCard(modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("Live Storefront Catalog", style = MaterialTheme.typography.titleSmall)
+                        Text("Storefront Catalog", style = MaterialTheme.typography.titleSmall)
                         Text("${state.brands.size} brands • ${state.models.size} models • ${state.services.size} services", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
                     }
-                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(12.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onSelectTab(AdminTab.CATALOG) }) {
-                        Text("Manage", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+                    Surface(color = SoftChipBg, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, BorderSoft), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onSelectTab(AdminTab.CATALOG) }) {
+                        Text("Manage", style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
                     }
                 }
             }
@@ -475,14 +573,14 @@ private fun DashboardTab(state: AdminUiState, onSelectTab: (AdminTab) -> Unit, o
             }
         } else {
             items(openQueue, key = { it.bookingId }) { b ->
-                AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                AdminCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("${b.bookingId} • ${b.status}", style = MaterialTheme.typography.labelSmall.copy(color = if (b.status == "PENDING") VibrantOrange else ElectricBlue, fontWeight = FontWeight.Bold))
+                            Text("${b.bookingId} • ${b.status}", style = MaterialTheme.typography.labelSmall.copy(color = if (b.status == "PENDING") VibrantOrange else EmeraldSuccess, fontWeight = FontWeight.Bold))
                             Text(b.laptopName, style = MaterialTheme.typography.titleSmall)
                             Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.labelSmall)
                         }
-                        Surface(color = ElectricBlue, shape = RoundedCornerShape(12.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onAdvanceOrder(b.bookingId) }) {
+                        Surface(color = InkDark, shape = RoundedCornerShape(10.dp), modifier = Modifier.minimumInteractiveComponentSize(), onClick = { onAdvanceOrder(b.bookingId) }) {
                             Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (b.status == "PENDING") "Accept" else "Next", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
                                 Spacer(Modifier.width(3.dp))
@@ -519,9 +617,9 @@ private fun OrdersTab(
                 items(filters) { f ->
                     val sel = f == state.orderFilter
                     Surface(
-                        color = if (sel) ElectricBlue else PureWhite,
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, if (sel) ElectricBlue else Color(0xFFE2E8F0)),
+                        color = if (sel) InkDark else PureWhite,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (sel) InkDark else BorderSoft),
                         modifier = Modifier.height(48.dp),
                         onClick = { onFilterOrders(f) }
                     ) {
@@ -567,22 +665,22 @@ private fun OrderCard(
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(b.bookingId, style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.Bold))
-                Surface(color = color.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
-                    Text(b.status, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp))
+                Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
+                    Text(b.status, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.Bold, fontSize = 10.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(b.laptopName, style = MaterialTheme.typography.titleMedium)
                 Text("${b.serviceName} • ₹${b.price}", style = MaterialTheme.typography.bodySmall)
                 Text("${b.addressArea}${if (b.addressText.isNotBlank()) " • ${b.addressText}" else ""}", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
-                Text("Engineer: ${tech?.name ?: "Unassigned"}", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.SemiBold))
+                Text("Engineer: ${tech?.name ?: "Unassigned"}", style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
                 if (b.arrivalStatus != "NONE") {
                     val (arrLabel, arrColor) = when (b.arrivalStatus) {
                         "VERIFIED" -> "Arrival Verified ✓" to EmeraldSuccess
                         "PENDING_USER" -> "Pending User Approval" to VibrantOrange
                         else -> "Not Arrived" to SlateMuted
                     }
-                    Surface(color = arrColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                    Surface(color = arrColor.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
                         Text(
                             arrLabel,
                             style = MaterialTheme.typography.labelSmall.copy(color = arrColor, fontWeight = FontWeight.Bold, fontSize = 10.sp),
@@ -627,22 +725,22 @@ private fun OrderCard(
             }
             if (b.status == "PENDING" || b.status == "ACTIVE") {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(color = ElectricBlue, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(48.dp), onClick = { onAdvanceOrder(b.bookingId) }) {
+                    Surface(color = InkDark, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f).height(48.dp), onClick = { onAdvanceOrder(b.bookingId) }) {
                         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(if (b.status == "PENDING") "Accept" else "Advance", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
                         }
                     }
-                    Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(12.dp), modifier = Modifier.height(48.dp), onClick = { showAssign = !showAssign }) {
+                    Surface(color = SoftChipBg, border = BorderStroke(1.dp, BorderSoft), shape = RoundedCornerShape(10.dp), modifier = Modifier.height(48.dp), onClick = { showAssign = !showAssign }) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                            Text("Assign", style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold))
+                            Text("Assign", style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.Bold))
                         }
                     }
-                    Surface(color = EmeraldSuccess.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(48.dp), onClick = { onLocateTech(b.technicianId) }) {
+                    Surface(color = EmeraldSuccess.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp), onClick = { onLocateTech(b.technicianId) }) {
                         Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Map, contentDescription = "Open on map", tint = EmeraldSuccess, modifier = Modifier.size(18.dp)) }
                     }
-                    Surface(color = CoralAlert.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(48.dp), onClick = { onCancelOrder(b.bookingId) }) {
+                    Surface(color = CoralAlert.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp), onClick = { onCancelOrder(b.bookingId) }) {
                         Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Cancel, contentDescription = "Cancel", tint = CoralAlert, modifier = Modifier.size(18.dp)) }
                     }
                 }
@@ -751,7 +849,7 @@ private fun MapTab(
                                     Text(coordText, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            Surface(color = statusColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                            Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
                                 Text(
                                     statusLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(color = statusColor, fontWeight = FontWeight.Bold, fontSize = 10.sp),
@@ -774,8 +872,8 @@ private fun MapTab(
                             }
                         }
                         Surface(
-                            color = ElectricBlue,
-                            shape = RoundedCornerShape(14.dp),
+                            color = InkDark,
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
@@ -854,7 +952,7 @@ private fun MapTab(
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(color = ElectricBlue, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(48.dp), onClick = { onMoveTech(tech.id) }) {
+                            Surface(color = InkDark, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f).height(48.dp), onClick = { onMoveTech(tech.id) }) {
                                 Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.Navigation, contentDescription = null, tint = PureWhite, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
@@ -862,7 +960,7 @@ private fun MapTab(
                                 }
                             }
                             if (job != null) {
-                                Surface(color = EmeraldSuccess, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(48.dp), onClick = { onAdvanceOrder(job.bookingId) }) {
+                                Surface(color = EmeraldSuccess, shape = RoundedCornerShape(10.dp), modifier = Modifier.height(48.dp), onClick = { onAdvanceOrder(job.bookingId) }) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                                         Text("Next Stage", style = MaterialTheme.typography.labelSmall.copy(color = PureWhite, fontWeight = FontWeight.Bold))
                                     }
@@ -878,10 +976,13 @@ private fun MapTab(
 
 @Composable
 private fun KpiCard(title: String, value: String, sub: String, accent: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    AdminCard(modifier = modifier, shape = RoundedCornerShape(18.dp), onClick = onClick) {
-        Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall)
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(color = accent))
+    AdminCard(modifier = modifier, shape = RoundedCornerShape(14.dp), onClick = onClick) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(accent))
+                Text(title, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+            }
+            Text(value, style = MaterialTheme.typography.headlineSmall.copy(color = InkDark))
             Text(sub, style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted, fontSize = 10.sp))
         }
     }

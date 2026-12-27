@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,12 +42,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.engineer.model.EngineerTab
 import com.example.engineer.ui.theme.BorderSoft
-import com.example.engineer.ui.theme.EmeraldPrimary
+import com.example.engineer.ui.theme.CoralAlert
 import com.example.engineer.ui.theme.InkDark
 import com.example.engineer.ui.theme.PureWhite
 import com.example.engineer.ui.theme.SlateMuted
+import com.example.engineer.ui.theme.UcBlack
+import com.example.engineer.ui.theme.UcGreen
 
 @Composable
 fun StatusPill(
@@ -56,17 +60,19 @@ fun StatusPill(
 ) {
     Surface(
         modifier = modifier,
-        color = color.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(50),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.28f))
+        color = color.copy(alpha = 0.10f),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.22f))
     ) {
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
                 color = color,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.4.sp
             ),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
 }
@@ -79,61 +85,59 @@ fun EngineerBottomBar(
     onSelect: (EngineerTab) -> Unit
 ) {
     Surface(
-        color = PureWhite.copy(alpha = 0.96f),
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, BorderSoft)
+        color = PureWhite,
+        shadowElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(64.dp)
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            EngineerTab.entries.forEach { tab ->
-                val selected = tab == currentTab
-                val icon: ImageVector = when (tab) {
-                    EngineerTab.HOME -> Icons.Rounded.Home
-                    EngineerTab.JOBS -> Icons.AutoMirrored.Rounded.Assignment
-                    EngineerTab.CALLS -> Icons.Rounded.Call
-                    EngineerTab.PROFILE -> Icons.Rounded.Person
-                }
-                val badge = when (tab) {
-                    EngineerTab.JOBS -> activeJobsCount
-                    EngineerTab.CALLS -> ringingCallsCount
-                    else -> 0
-                }
-                val tint by animateColorAsState(
-                    targetValue = if (selected) EmeraldPrimary else SlateMuted,
-                    animationSpec = tween(180),
-                    label = "tab_tint"
-                )
-                val pillBg by animateColorAsState(
-                    targetValue = if (selected) EmeraldPrimary.copy(alpha = 0.12f) else Color.Transparent,
-                    animationSpec = tween(180),
-                    label = "tab_pill"
-                )
+        Column {
+            HorizontalDivider(thickness = 1.dp, color = BorderSoft)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .height(62.dp)
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                EngineerTab.entries.forEach { tab ->
+                    val selected = tab == currentTab
+                    val icon: ImageVector = when (tab) {
+                        EngineerTab.HOME -> Icons.Rounded.Home
+                        EngineerTab.JOBS -> Icons.AutoMirrored.Rounded.Assignment
+                        EngineerTab.CALLS -> Icons.Rounded.Call
+                        EngineerTab.PROFILE -> Icons.Rounded.Person
+                    }
+                    val badge = when (tab) {
+                        EngineerTab.JOBS -> activeJobsCount
+                        EngineerTab.CALLS -> ringingCallsCount
+                        else -> 0
+                    }
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) UcBlack else SlateMuted,
+                        animationSpec = tween(160),
+                        label = "tab_tint"
+                    )
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(pillBg)
-                        .testTag("engineer_tab_${tab.name.lowercase()}")
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onSelect(tab) }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
                     Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(62.dp)
+                            .testTag("engineer_tab_${tab.name.lowercase()}")
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { onSelect(tab) }
+                            ),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.Top
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .width(28.dp)
+                                .height(2.5.dp)
+                                .background(if (selected) UcBlack else Color.Transparent, RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp))
+                        )
+                        Spacer(Modifier.height(9.dp))
                         Box {
                             Icon(
                                 imageVector = icon,
@@ -147,25 +151,27 @@ fun EngineerBottomBar(
                                         .align(Alignment.TopEnd)
                                         .size(15.dp)
                                         .clip(CircleShape)
-                                        .background(if (tab == EngineerTab.CALLS) Color(0xFFE11D48) else EmeraldPrimary),
+                                        .background(if (tab == EngineerTab.CALLS) CoralAlert else UcGreen),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = badge.coerceAtMost(9).toString(),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             color = PureWhite,
+                                            fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = tint,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.sp
                             ),
                             maxLines = 1
                         )

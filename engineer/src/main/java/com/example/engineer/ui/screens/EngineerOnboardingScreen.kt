@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +58,7 @@ import com.example.engineer.ui.theme.EngineerCard
 import com.example.engineer.ui.theme.InkDark
 import com.example.engineer.ui.theme.MistText
 import com.example.engineer.ui.theme.PureWhite
-import com.example.engineer.ui.theme.TealAccent
+import com.example.engineer.ui.theme.BorderSoft
 import com.example.engineer.ui.theme.VibrantOrange
 
 @Composable
@@ -101,35 +100,34 @@ fun EngineerOnboardingScreen(
         ) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 4.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    color = InkDark,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(EmeraldPrimary, TealAccent)))
                             .padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(50.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(PureWhite.copy(alpha = 0.22f)),
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PureWhite.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Engineering, contentDescription = null, tint = PureWhite, modifier = Modifier.size(28.dp))
+                            Icon(Icons.Rounded.Engineering, contentDescription = null, tint = PureWhite, modifier = Modifier.size(26.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "ARU Field Engineer",
+                                text = "ARU Partner Onboarding",
                                 style = MaterialTheme.typography.titleLarge.copy(color = PureWhite, fontWeight = FontWeight.Bold)
                             )
                             Text(
                                 text = state.email.ifBlank { "Google Account Verified" },
-                                style = MaterialTheme.typography.bodySmall.copy(color = PureWhite.copy(alpha = 0.9f))
+                                style = MaterialTheme.typography.bodySmall.copy(color = PureWhite.copy(alpha = 0.78f))
                             )
                         }
                     }
@@ -191,7 +189,7 @@ fun EngineerOnboardingScreen(
 
             if (canEditAndSubmit) {
                 item {
-                    EngineerCard(modifier = Modifier.fillMaxWidth(), borderAccent = EmeraldPrimary) {
+                    EngineerCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -274,15 +272,15 @@ fun EngineerOnboardingScreen(
         }
 
         if (canEditAndSubmit) {
-            Surface(color = PureWhite, shadowElevation = 10.dp) {
+            Surface(color = PureWhite, shadowElevation = 0.dp, border = BorderStroke(1.dp, BorderSoft)) {
                 Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                     Button(
                         onClick = {
                             onSubmit(name, phone, specialty, years.toIntOrNull() ?: 1, bio, area)
                         },
                         enabled = !state.isBusy && phone.isNotBlank() && specialty.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = InkDark),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
