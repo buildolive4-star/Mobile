@@ -187,39 +187,16 @@ fun TechnicianProfileScreen(
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (tech.phone.isNotBlank()) {
-                                    Surface(
-                                        color = tech.accentStart.copy(alpha = 0.12f),
-                                        shape = RoundedCornerShape(12.dp),
-                                        border = BorderStroke(1.dp, tech.accentStart.copy(alpha = 0.35f)),
-                                        modifier = Modifier
-                                            .height(48.dp)
-                                            .testTag("tech_call_${tech.id}")
-                                            .clickable {
-                                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
-                                                runCatching { context.startActivity(intent) }
-                                            }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(Icons.Rounded.Call, contentDescription = "Call ${tech.name}", tint = tech.accentStart, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = tech.accentStart, fontWeight = FontWeight.Bold))
-                                        }
-                                    }
-                                }
                                 Box(
                                     modifier = Modifier
                                         .height(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Brush.linearGradient(listOf(tech.accentStart, tech.accentEnd)))
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFF111111))
                                         .clickable(onClick = onBookWithTech)
-                                        .padding(horizontal = 14.dp),
+                                        .padding(horizontal = 16.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Book", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
+                                    Text("Book via Admin", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                                 }
                             }
                         }

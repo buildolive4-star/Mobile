@@ -78,6 +78,7 @@ import com.example.engineer.notifications.EngineerNotificationHelper
 import com.example.engineer.ui.components.EngineerBottomBar
 import com.example.engineer.ui.components.EngineerWebRtcCallDialog
 import com.example.engineer.ui.components.StatusPill
+import com.example.engineer.ui.screens.EngineerCalendarTab
 import com.example.engineer.ui.screens.EngineerCallsTab
 import com.example.engineer.ui.screens.EngineerGoogleAuthScreen
 import com.example.engineer.ui.screens.EngineerHomeTab
@@ -445,6 +446,10 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                     onOpenBooking = vm::openBookingDetail,
                                     onRequestArrival = vm::requestArrivalApproval,
                                     onVerifyOtp = vm::verifyArrivalOtp
+                                )
+                                EngineerTab.CALENDAR -> EngineerCalendarTab(
+                                    state = state,
+                                    onToggleBreakDate = vm::toggleBreakDate
                                 )
                                 EngineerTab.CALLS -> EngineerCallsTab(
                                     state = state,

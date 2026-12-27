@@ -178,6 +178,16 @@ class EngineerRepository(
         ).await()
     }
 
+    suspend fun updateBreakDates(breakDates: List<String>): Result<Unit> = runCatching {
+        val uid = requireUid()
+        db.collection("expert_applications").document(uid).update(
+            mapOf(
+                "breakDates" to breakDates.distinct().sorted().take(120),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
     suspend fun updateLiveLocation(
         displayName: String,
         areaName: String,
@@ -295,7 +305,8 @@ class EngineerRepository(
             lat = getDouble("lat") ?: 26.9124,
             lng = getDouble("lng") ?: 75.7873,
             photoUrl = getString("photoUrl").orEmpty(),
-            status = getString("status") ?: "PENDING"
+            status = getString("status") ?: "PENDING",
+            breakDates = (get("breakDates") as? List<*>)?.mapNotNull { it as? String }.orEmpty()
         )
     }
 

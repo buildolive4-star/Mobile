@@ -371,30 +371,32 @@ fun LiveTrackingScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(tech.name, style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                Text(tech.title, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                Text("${tech.title} • Managed via Admin", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
                                 Spacer(Modifier.height(3.dp))
                                 RatingPill(rating = tech.rating)
                             }
-                            if (tech.phone.isNotBlank()) {
-                                Surface(
-                                    color = ElectricBlue,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .testTag("tracking_call_tech_button")
-                                        .clickable {
-                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tech.phone}"))
+                            Surface(
+                                color = ElectricBlue,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("tracking_call_admin_button")
+                                    .clickable {
+                                        if (state.supportPhone.isNotBlank()) {
+                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${state.supportPhone.trim()}"))
                                             runCatching { context.startActivity(intent) }
+                                        } else {
+                                            onOpenSupport()
                                         }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Rounded.Call, contentDescription = "Call technician", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Call", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                                     }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Call, contentDescription = "Call Admin Desk", tint = PureWhiteInk, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Admin", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.Bold))
                                 }
                             }
                         }

@@ -88,6 +88,8 @@ fun EngineerJobsTab(
         EngineerJobDetailScreen(
             job = selected,
             isBusy = state.isBusy,
+            adminSupportPhone = state.storefront.supportPhone,
+            adminWhatsapp = state.storefront.whatsappNumber,
             onBack = { onOpenBooking(null) },
             onRequestArrival = { onRequestArrival(selected.bookingId) },
             onVerifyOtp = { entered -> onVerifyOtp(selected.bookingId, entered, selected.arrivalOtp) }
@@ -253,6 +255,8 @@ fun EngineerJobsTab(
 private fun EngineerJobDetailScreen(
     job: EngineerBooking,
     isBusy: Boolean,
+    adminSupportPhone: String,
+    adminWhatsapp: String,
     onBack: () -> Unit,
     onRequestArrival: () -> Unit,
     onVerifyOtp: (String) -> Unit
@@ -323,9 +327,10 @@ private fun EngineerJobDetailScreen(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Customer & Doorstep Address", style = MaterialTheme.typography.titleSmall)
                         Text(job.customerName.ifBlank { "ARU Customer" }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        if (job.customerPhone.isNotBlank()) {
-                            Text("Phone: ${job.customerPhone}", style = MaterialTheme.typography.bodySmall)
-                        }
+                        Text(
+                            text = "Contact routed through ARU Admin Desk",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                        )
                         Text(
                             text = job.addressText.ifBlank { job.addressArea },
                             style = MaterialTheme.typography.bodySmall.copy(color = InkDark)
@@ -335,32 +340,34 @@ private fun EngineerJobDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (job.customerPhone.isNotBlank()) {
+                            if (adminSupportPhone.isNotBlank()) {
                                 OutlinedButton(
                                     onClick = {
-                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${job.customerPhone}"))
+                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${adminSupportPhone.trim()}"))
                                         runCatching { context.startActivity(intent) }
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Call, contentDescription = "Call Admin", modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Call")
+                                    Text("Admin Call")
                                 }
+                            }
+                            if (adminWhatsapp.isNotBlank()) {
                                 OutlinedButton(
                                     onClick = {
-                                        val digits = job.customerPhone.filter(Char::isDigit)
+                                        val digits = adminWhatsapp.filter(Char::isDigit)
                                         val waNumber = if (digits.length == 10) "91$digits" else digits
                                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNumber"))
                                         runCatching { context.startActivity(intent) }
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = "WhatsApp Admin", modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("WhatsApp")
+                                    Text("Admin WA")
                                 }
                             }
                             if (job.destLat != 0.0 && job.destLng != 0.0) {
@@ -369,10 +376,10 @@ private fun EngineerJobDetailScreen(
                                         val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${job.destLat},${job.destLng}")
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Directions, contentDescription = "Open Map", modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text("Map")
                                 }

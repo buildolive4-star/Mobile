@@ -180,6 +180,35 @@ class EngineerViewModel(
         }
     }
 
+    fun toggleBreakDate(dateKey: String, displayLabel: String) {
+        val profile = _state.value.profile ?: return
+        val current = profile.breakDates.toMutableSet()
+        val isAdding = !current.contains(dateKey)
+        if (isAdding) {
+            if (current.size >= 45) {
+                showMessage("Maximum 45 break days limit reached")
+                return
+            }
+            current.add(dateKey)
+        } else {
+            current.remove(dateKey)
+        }
+        val updated = current.toList().sorted()
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val res = repo.updateBreakDates(updated)
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess {
+                showMessage(
+                    if (isAdding) "$displayLabel marked as Break Day"
+                    else "$displayLabel marked Available"
+                )
+            }.onFailure { err ->
+                showMessage("Calendar update failed: ${err.message}")
+            }
+        }
+    }
+
     fun updateLiveLocation(
         lat: Double,
         lng: Double,

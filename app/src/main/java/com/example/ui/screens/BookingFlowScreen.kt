@@ -522,20 +522,40 @@ fun BookingFlowScreen(
                 }
             }
 
-            // Date & Time Slot picker
+            // Urban Company-style Real Date & 30-Minute Start Time Picker
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Schedule Date & Slot", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                val bookingDates = remember { FixoraSeedData.bookingDates }
+                val slotRows = remember { FixoraSeedData.bookingSlots.chunked(3) }
+                val selectedDatePair = bookingDates.getOrElse(draft.dateIndex) { bookingDates.first() }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Select date & start time",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            color = Color(0xFF111111),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(FixoraSeedData.bookingDates) { idx, (day, num) ->
+                        itemsIndexed(bookingDates) { idx, (dayName, dateNum) ->
                             val isSel = idx == draft.dateIndex
                             Surface(
-                                color = if (isSel) ElectricBlue else Color.White,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, if (isSel) ElectricBlue else GlassBorder),
+                                color = if (isSel) Color(0xFFF5F3FF) else Color.White,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(
+                                    width = if (isSel) 1.5.dp else 1.dp,
+                                    color = if (isSel) Color(0xFF6E42E5) else Color(0xFFE4E4E7)
+                                ),
                                 modifier = Modifier
                                     .width(68.dp)
-                                    .height(52.dp)
+                                    .height(64.dp)
+                                    .testTag("booking_date_$idx")
                                     .clickable { onSelectDate(idx) }
                             ) {
                                 Column(
@@ -543,28 +563,102 @@ fun BookingFlowScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text(day, style = MaterialTheme.typography.labelSmall.copy(color = if (isSel) Color.White.copy(alpha = 0.85f) else MistText))
-                                    Text(num, style = MaterialTheme.typography.labelMedium.copy(color = if (isSel) PureWhiteInk else PremiumWhite, fontWeight = FontWeight.Bold))
+                                    Text(
+                                        text = dayName,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = if (isSel) Color(0xFF52525B) else Color(0xFF71717A),
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = dateNum,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            color = Color(0xFF111111),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
                                 }
                             }
                         }
                     }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(FixoraSeedData.bookingSlots) { slot ->
-                            val isSel = slot == draft.timeSlot
-                            Surface(
-                                color = if (isSel) PurpleAccent else Color.White,
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (isSel) PurpleAccent else GlassBorder),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .clickable { onSelectSlot(slot) }
+
+                    Surface(
+                        color = Color(0xFFF5F5F5),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.HomeRepairService,
+                                contentDescription = null,
+                                tint = Color(0xFF3F3F46),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Selected: ${FixoraSeedData.formatBookingDateLabel(draft.dateIndex)} • Assigned by ARU Admin",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color(0xFF27272A),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Select start time of service",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            color = Color(0xFF111111),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        slotRows.forEach { rowSlots ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(slot, style = MaterialTheme.typography.labelMedium.copy(color = if (isSel) PureWhiteInk else PremiumWhite, fontWeight = FontWeight.SemiBold))
+                                rowSlots.forEach { slot ->
+                                    val isSel = slot == draft.timeSlot
+                                    Surface(
+                                        color = if (isSel) Color(0xFF111111) else Color.White,
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSel) Color(0xFF111111) else Color(0xFFE4E4E7)
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("booking_slot_${slot.replace(" ", "_")}")
+                                            .clickable { onSelectSlot(slot) }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = slot,
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    color = if (isSel) Color.White else Color(0xFF111111),
+                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                                repeat(3 - rowSlots.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
+                    }
+                    // Keep reference crisp for clarity
+                    if (selectedDatePair.second.isBlank()) {
+                        Spacer(Modifier.height(0.dp))
                     }
                 }
             }

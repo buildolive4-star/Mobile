@@ -3,6 +3,7 @@ package com.example.engineer.model
 enum class EngineerTab(val label: String) {
     HOME("Home"),
     JOBS("Jobs"),
+    CALENDAR("Calendar"),
     CALLS("Calls"),
     PROFILE("Profile")
 }
@@ -26,7 +27,8 @@ data class EngineerProfile(
     val lat: Double = 26.9124,
     val lng: Double = 75.7873,
     val photoUrl: String = "",
-    val status: String = "PENDING"
+    val status: String = "PENDING",
+    val breakDates: List<String> = emptyList()
 )
 
 data class EngineerBooking(

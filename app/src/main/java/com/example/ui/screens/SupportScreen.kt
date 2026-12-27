@@ -217,23 +217,26 @@ fun SupportScreen(
                             .weight(1f)
                             .testTag("support_call_button")
                             .clickable {
-                                if (state.approvedExperts.isNotEmpty() || state.supportPhone.isNotBlank()) {
-                                    showExpertsDialog = true
+                                if (state.supportPhone.isNotBlank()) {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:${state.supportPhone.trim()}"))
+                                        )
+                                    }
                                 } else {
-                                    onShowMessage("No approved experts online yet")
+                                    onOpenChat("ADMIN")
                                 }
                             },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (state.approvedExperts.isNotEmpty() || state.supportPhone.isNotBlank()) ElectricBlue else SlateMuted
+                        shape = RoundedCornerShape(14.dp),
+                        color = ElectricBlue
                     ) {
                         Row(modifier = Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Call, contentDescription = "Call expert", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Call, contentDescription = "Call Admin", tint = PureWhiteInk, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Column {
-                                Text("Call Expert", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
+                                Text("Call Admin", style = MaterialTheme.typography.labelMedium.copy(color = PureWhiteInk, fontWeight = FontWeight.SemiBold))
                                 Text(
-                                    if (state.approvedExperts.isNotEmpty()) "${state.approvedExperts.size} WebRTC ready"
-                                    else state.supportPhone.ifBlank { "Not set yet" },
+                                    state.supportPhone.ifBlank { "Admin Help Desk" },
                                     style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.88f))
                                 )
                             }
@@ -606,62 +609,20 @@ fun SupportScreen(
     if (showExpertsDialog) {
         AlertDialog(
             onDismissRequest = { showExpertsDialog = false },
-            title = { Text("Call an Approved Expert") },
+            title = { Text("ARU Admin Help Desk") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.approvedExperts.isEmpty()) {
-                        Text("No experts are online for WebRTC calling yet.", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
-                    } else {
-                        state.approvedExperts.forEach { exp ->
-                            Surface(
-                                color = ElectricBlue.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("support_expert_${exp.userId}")
-                                    .clickable {
-                                        showExpertsDialog = false
-                                        onStartExpertCall(exp)
-                                    }
-                            ) {
-                                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (exp.photoUrl.isNotBlank()) {
-                                        AsyncImage(
-                                            model = exp.photoUrl,
-                                            contentDescription = exp.displayName,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.size(40.dp).clip(CircleShape)
-                                        )
-                                    } else {
-                                        Icon(Icons.Rounded.SupportAgent, contentDescription = exp.displayName, tint = ElectricBlue)
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(exp.displayName, style = MaterialTheme.typography.labelLarge.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
-                                        Text(
-                                            listOf(exp.specialty, "${exp.experienceYears}y exp", exp.areaName).filter { it.isNotBlank() }.joinToString(" • "),
-                                            style = MaterialTheme.typography.labelSmall.copy(color = MistText)
-                                        )
-                                    }
-                                    Icon(Icons.Rounded.Call, contentDescription = "Start WebRTC call", tint = ElectricBlue)
-                                }
-                            }
-                        }
-                    }
-                    if (state.supportPhone.isNotBlank()) {
-                        TextButton(
-                            onClick = {
-                                showExpertsDialog = false
-                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${state.supportPhone.trim()}"))) }
-                            }
-                        ) {
-                            Text("Or dial support desk: ${state.supportPhone}")
-                        }
-                    }
-                }
+                Text(
+                    "For your safety and quality guarantee, all engineer coordination happens through ARU Admin Desk.",
+                    style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                )
             },
             confirmButton = {
+                TextButton(onClick = {
+                    showExpertsDialog = false
+                    onOpenChat("ADMIN")
+                }) { Text("Chat with Admin") }
+            },
+            dismissButton = {
                 TextButton(onClick = { showExpertsDialog = false }) { Text("Close") }
             }
         )

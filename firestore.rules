@@ -330,7 +330,7 @@ service cloud.firestore {
       return d.keys().hasOnly([
           'userId', 'displayName', 'email', 'phone', 'specialty',
           'experienceYears', 'bio', 'areaName', 'lat', 'lng', 'photoUrl',
-          'status', 'createdAt', 'updatedAt'
+          'status', 'breakDates', 'createdAt', 'updatedAt'
         ])
         && nonEmptyStr(d.userId, 128)
         && nonEmptyStr(d.displayName, 100)
@@ -344,6 +344,7 @@ service cloud.firestore {
         && isNum(d.lng)
         && isValidOptionalHttpsUrl(d.photoUrl)
         && d.status in ['PENDING', 'APPROVED', 'REJECTED', 'PAUSED']
+        && (!('breakDates' in d) || (d.breakDates is list && d.breakDates.size() <= 120))
         && d.createdAt is timestamp
         && d.updatedAt is timestamp;
     }
@@ -724,7 +725,7 @@ service cloud.firestore {
         && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid || isActiveAdmin());
       allow list: if isSignedIn()
         && (existing().callerUid == request.auth.uid || existing().expertUid == request.auth.uid || isActiveAdmin());
-      allow create: if isSignedIn() && isValidId(callId)
+      allow create: if isActiveAdmin() && isValidId(callId)
         && isValidCallSession(incoming())
         && incoming().callerUid == request.auth.uid
         && incoming().status == 'RINGING'

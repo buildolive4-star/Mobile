@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Assignment
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -104,6 +105,7 @@ fun EngineerBottomBar(
                     val icon: ImageVector = when (tab) {
                         EngineerTab.HOME -> Icons.Rounded.Home
                         EngineerTab.JOBS -> Icons.AutoMirrored.Rounded.Assignment
+                        EngineerTab.CALENDAR -> Icons.Rounded.CalendarMonth
                         EngineerTab.CALLS -> Icons.Rounded.Call
                         EngineerTab.PROFILE -> Icons.Rounded.Person
                     }
@@ -171,7 +173,7 @@ fun EngineerBottomBar(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = tint,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 11.sp
+                                fontSize = 10.sp
                             ),
                             maxLines = 1
                         )

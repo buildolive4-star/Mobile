@@ -753,7 +753,7 @@ class FixoraViewModel(
         val (_, discount, total) = computeEstimate()
         val suffix = (System.currentTimeMillis() % 90000L + 10000L).toInt()
         val newId = "FXL-2026-$suffix"
-        val dateLabel = FixoraSeedData.bookingDates.getOrElse(draft.dateIndex) { FixoraSeedData.bookingDates.first() }.first
+        val dateLabel = FixoraSeedData.formatBookingDateLabel(draft.dateIndex)
         val destPresets = listOf(
             0.70f to 0.25f,
             0.64f to 0.62f,

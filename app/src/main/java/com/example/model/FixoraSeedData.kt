@@ -78,6 +78,38 @@ object FixoraSeedData {
         SupportFaq("fq_4", "What if my laptop cannot be repaired?", "Zero repair fee — you only confirm work after full doorstep inspection.")
     )
 
-    val bookingDates = listOf("Today" to "Now", "Tmrw" to "+1d", "Day 3" to "+2d", "Day 4" to "+3d", "Day 5" to "+4d")
-    val bookingSlots = listOf("09:30 AM", "11:30 AM", "02:00 PM", "04:15 PM", "06:30 PM")
+    val bookingDates: List<Pair<String, String>>
+        get() {
+            val cal = java.util.Calendar.getInstance()
+            val dayFmt = java.text.SimpleDateFormat("EEE", java.util.Locale.ENGLISH)
+            val dateFmt = java.text.SimpleDateFormat("d", java.util.Locale.ENGLISH)
+            return (0 until 7).map { offset ->
+                val c = (cal.clone() as java.util.Calendar).apply {
+                    add(java.util.Calendar.DAY_OF_YEAR, offset)
+                }
+                val label = if (offset == 0) "Today" else dayFmt.format(c.time)
+                label to dateFmt.format(c.time)
+            }
+        }
+
+    fun formatBookingDateLabel(index: Int): String {
+        val cal = java.util.Calendar.getInstance().apply {
+            add(java.util.Calendar.DAY_OF_YEAR, index.coerceIn(0, 6))
+        }
+        val dayFmt = java.text.SimpleDateFormat("EEE", java.util.Locale.ENGLISH)
+        val fullFmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH)
+        return if (index == 0) "Today, ${fullFmt.format(cal.time)}"
+        else "${dayFmt.format(cal.time)}, ${fullFmt.format(cal.time)}"
+    }
+
+    val bookingSlots: List<String> = listOf(
+        "09:00 AM", "09:30 AM", "10:00 AM",
+        "10:30 AM", "11:00 AM", "11:30 AM",
+        "12:00 PM", "12:30 PM", "01:00 PM",
+        "01:30 PM", "02:00 PM", "02:30 PM",
+        "03:00 PM", "03:30 PM", "04:00 PM",
+        "04:30 PM", "05:00 PM", "05:30 PM",
+        "06:00 PM", "06:30 PM", "07:00 PM",
+        "07:30 PM"
+    )
 }
