@@ -250,10 +250,134 @@ class EngineerViewModel(
             val res = repo.verifyArrivalOtp(bookingId, enteredOtp, expectedOtp)
             _state.update { it.copy(isBusy = false) }
             res.onSuccess {
-                showMessage("OTP Verified! Admin aur User ko confirmation bhej di gayi.")
+                showMessage("OTP Verified! Proceed to Appliance Diagnosis.")
             }.onFailure { err ->
                 showMessage(err.message ?: "OTP verification failed")
             }
+        }
+    }
+
+    fun acceptJob(bookingId: String) {
+        runWorkflowAction("Job accepted! Reach customer within 600m to verify location.") {
+            repo.acceptJob(bookingId)
+        }
+    }
+
+    fun verifyLocationWithin600m(
+        bookingId: String,
+        distanceMeters: Double,
+        isReverify: Boolean
+    ) {
+        runWorkflowAction(
+            if (isReverify) "Location re-verified (${distanceMeters.toInt()}m). Tap Resume Job."
+            else "Location verified (${distanceMeters.toInt()}m)! Ask customer for 4-digit OTP."
+        ) {
+            repo.verifyLocation(bookingId, distanceMeters, isReverify)
+        }
+    }
+
+    fun saveDiagnosis(bookingId: String, note: String) {
+        runWorkflowAction("Diagnosis saved! Now generate customer estimate.") {
+            repo.saveDiagnosis(bookingId, note)
+        }
+    }
+
+    fun generateEstimate(
+        bookingId: String,
+        partsCost: Int,
+        labourCost: Int,
+        taxAmount: Int,
+        estimateNote: String
+    ) {
+        runWorkflowAction("Estimate sent to customer for approval!") {
+            repo.generateEstimate(bookingId, partsCost, labourCost, taxAmount, estimateNote)
+        }
+    }
+
+    fun startRepair(bookingId: String) {
+        runWorkflowAction("Repair started! Check material availability as needed.") {
+            repo.startRepair(bookingId)
+        }
+    }
+
+    fun pauseForMaterial(bookingId: String, reason: String, expectedDays: Int) {
+        runWorkflowAction("Job paused — customer & Admin notified.") {
+            repo.pauseForMaterial(bookingId, reason, expectedDays)
+        }
+    }
+
+    fun markMaterialAvailable(bookingId: String) {
+        runWorkflowAction("Material marked available! Re-verify 600m location on revisit.") {
+            repo.markMaterialAvailable(bookingId)
+        }
+    }
+
+    fun resumeJob(bookingId: String) {
+        runWorkflowAction("Job resumed! Complete the repair.") {
+            repo.resumeJob(bookingId)
+        }
+    }
+
+    fun markWorkCompleted(bookingId: String) {
+        runWorkflowAction("Work completed! Upload repair & part proof photos.") {
+            repo.markWorkCompleted(bookingId)
+        }
+    }
+
+    fun uploadWorkProof(
+        context: android.content.Context,
+        bookingId: String,
+        photoUris: List<android.net.Uri>,
+        existingUrls: List<String>,
+        proofNote: String
+    ) {
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val uploaded = existingUrls.toMutableList()
+            for (uri in photoUris) {
+                val up = com.example.engineer.data.EngineerImgBbUploader.uploadImage(context, uri)
+                if (up.isFailure) {
+                    _state.update { it.copy(isBusy = false) }
+                    showMessage(up.exceptionOrNull()?.message ?: "Photo upload failed")
+                    return@launch
+                }
+                uploaded.add(up.getOrThrow())
+            }
+            val res = repo.uploadWorkProof(bookingId, uploaded, proofNote)
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess {
+                showMessage("Work proof uploaded! Generate final invoice now.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Could not save proof")
+            }
+        }
+    }
+
+    fun generateInvoice(bookingId: String, subtotal: Int, taxAmount: Int, total: Int) {
+        runWorkflowAction("Invoice generated & shared with customer!") {
+            repo.generateInvoice(bookingId, subtotal, taxAmount, total)
+        }
+    }
+
+    fun confirmPaymentReceived(bookingId: String, method: String) {
+        runWorkflowAction("Payment received ($method) recorded!") {
+            repo.confirmPaymentReceived(bookingId, method)
+        }
+    }
+
+    fun closeJob(bookingId: String, paymentMethod: String) {
+        runWorkflowAction("Job Closed successfully! Admin & Customer updated.") {
+            repo.closeJob(bookingId, paymentMethod)
+        }
+    }
+
+    private fun runWorkflowAction(successMsg: String, block: suspend () -> Result<Unit>) {
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true) }
+            val res = block()
+            _state.update { it.copy(isBusy = false) }
+            res.onSuccess { showMessage(successMsg) }
+                .onFailure { err -> showMessage(err.message ?: "Action failed") }
         }
     }
 

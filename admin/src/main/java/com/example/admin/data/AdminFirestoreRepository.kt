@@ -359,6 +359,19 @@ class AdminFirestoreRepository(
                             arrivalStatus = doc.getString("arrivalStatus") ?: "NONE",
                             arrivalOtp = doc.getString("arrivalOtp").orEmpty(),
                             expertUid = doc.getString("expertUid").orEmpty(),
+                            workflowStage = doc.getString("workflowStage").orEmpty(),
+                            locationVerifiedDistanceM = doc.getDouble("locationVerifiedDistanceM") ?: 0.0,
+                            diagnosisNote = doc.getString("diagnosisNote").orEmpty(),
+                            estimateTotal = doc.getLong("estimateTotal")?.toInt() ?: 0,
+                            estimateDecision = doc.getString("estimateDecision") ?: "NONE",
+                            rejectionReason = doc.getString("rejectionReason").orEmpty(),
+                            rejectionRemarks = doc.getString("rejectionRemarks").orEmpty(),
+                            materialPausedReason = doc.getString("materialPausedReason").orEmpty(),
+                            materialExpectedDays = doc.getLong("materialExpectedDays")?.toInt() ?: 0,
+                            proofImageUrls = (doc.get("proofImageUrls") as? List<*>)?.mapNotNull { it as? String }?.filter { it.isNotBlank() }.orEmpty(),
+                            invoiceNumber = doc.getString("invoiceNumber").orEmpty(),
+                            invoiceTotal = doc.getLong("invoiceTotal")?.toInt() ?: 0,
+                            paymentMethodCollected = doc.getString("paymentMethodCollected").orEmpty(),
                             milestonesJson = doc.getString("milestonesJson") ?: "[]"
                         )
                     }

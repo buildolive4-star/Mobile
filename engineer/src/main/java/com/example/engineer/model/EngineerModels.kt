@@ -10,9 +10,57 @@ enum class EngineerTab(val label: String) {
 
 enum class JobFilter(val label: String) {
     ACTIVE("Active"),
+    PAUSED("Paused"),
     PENDING_USER("Awaiting User"),
-    VERIFIED("Verified"),
+    COMPLETED("Closed"),
     ALL("All")
+}
+
+enum class WorkflowStage(val code: String, val label: String, val subtitle: String) {
+    ASSIGNED("ASSIGNED", "Assigned", "Job assigned to partner"),
+    ACCEPTED("ACCEPTED", "Accepted", "Partner accepted the repair job"),
+    LOCATION_VERIFIED("LOCATION_VERIFIED", "Location Verified", "Within 600m radius of customer"),
+    OTP_VERIFIED("OTP_VERIFIED", "Customer OTP Verified", "Doorstep identity confirmed"),
+    DIAGNOSIS("DIAGNOSIS", "Appliance Diagnosis", "Fault & inspection report recorded"),
+    ESTIMATE_GENERATED("ESTIMATE_GENERATED", "Estimate Generated", "Awaiting customer approval"),
+    ESTIMATE_APPROVED("ESTIMATE_APPROVED", "Estimate Approved", "Customer authorized repair"),
+    ESTIMATE_REJECTED("ESTIMATE_REJECTED", "Estimate Rejected", "Customer declined quotation"),
+    JOB_IN_PROGRESS("JOB_IN_PROGRESS", "Job In Progress", "Repair work underway"),
+    JOB_PAUSED("JOB_PAUSED", "Job Paused", "Spare parts unavailable"),
+    MATERIAL_AVAILABLE("MATERIAL_AVAILABLE", "Material Available", "Required parts now in stock"),
+    LOCATION_VERIFIED_AGAIN("LOCATION_VERIFIED_AGAIN", "Location Re-Verified", "Within 600m radius confirmed"),
+    JOB_RESUMED("JOB_RESUMED", "Job Resumed", "Repair continued on site"),
+    WORK_COMPLETED("WORK_COMPLETED", "Work Completed", "Repair & replacement finished"),
+    PROOF_UPLOADED("PROOF_UPLOADED", "Proof Uploaded", "Part & repair photos uploaded"),
+    INVOICE_GENERATED("INVOICE_GENERATED", "Invoice Generated", "Final approved bill & taxes ready"),
+    PAYMENT_RECEIVED("PAYMENT_RECEIVED", "Payment Received", "Online / Cash payment recorded"),
+    JOB_CLOSED("JOB_CLOSED", "Job Closed", "Successful service completion"),
+    JOB_CLOSED_REJECTED("JOB_CLOSED_REJECTED", "Job Closed • Rejected", "No repair authorized");
+
+    companion object {
+        fun fromCode(raw: String, status: String = "PENDING", arrivalStatus: String = "NONE"): WorkflowStage {
+            val matched = entries.firstOrNull { it.code.equals(raw, ignoreCase = true) }
+            if (matched != null) return matched
+            return when {
+                status == "COMPLETED" -> JOB_CLOSED
+                status == "CANCELLED" -> JOB_CLOSED_REJECTED
+                arrivalStatus == "VERIFIED" -> OTP_VERIFIED
+                else -> ASSIGNED
+            }
+        }
+    }
+}
+
+object EstimateRejectionReasons {
+    val options: List<Pair<String, String>> = listOf(
+        "PRICE_TOO_HIGH" to "Price is too high",
+        "UNDER_WARRANTY" to "Appliance is under warranty",
+        "DECISION_PENDING" to "Will decide later",
+        "OTHER" to "Other — enter own reason"
+    )
+
+    fun labelFor(code: String): String =
+        options.firstOrNull { it.first == code }?.second ?: code
 }
 
 data class EngineerProfile(
@@ -58,8 +106,39 @@ data class EngineerBooking(
     val expertUid: String = "",
     val destLat: Double = 0.0,
     val destLng: Double = 0.0,
+    val customerLat: Double = 0.0,
+    val customerLng: Double = 0.0,
+    val workflowStage: String = "",
+    val locationVerifiedDistanceM: Double = 0.0,
+    val diagnosisNote: String = "",
+    val estimatePartsCost: Int = 0,
+    val estimateLabourCost: Int = 0,
+    val estimateTax: Int = 0,
+    val estimateTotal: Int = 0,
+    val estimateNote: String = "",
+    val estimateDecision: String = "NONE",
+    val rejectionReason: String = "",
+    val rejectionRemarks: String = "",
+    val materialPausedReason: String = "",
+    val materialExpectedDays: Int = 0,
+    val proofImageUrls: List<String> = emptyList(),
+    val proofNote: String = "",
+    val invoiceNumber: String = "",
+    val invoiceSubtotal: Int = 0,
+    val invoiceTax: Int = 0,
+    val invoiceTotal: Int = 0,
+    val paymentMethodCollected: String = "",
     val updatedAtMillis: Long = 0L
-)
+) {
+    val stageEnum: WorkflowStage
+        get() = WorkflowStage.fromCode(workflowStage, status, arrivalStatus)
+
+    val effectiveDestLat: Double
+        get() = if (customerLat != 0.0) customerLat else destLat
+
+    val effectiveDestLng: Double
+        get() = if (customerLng != 0.0) customerLng else destLng
+}
 
 data class EngineerLocationState(
     val isOnTrip: Boolean = false,

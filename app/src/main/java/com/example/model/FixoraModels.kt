@@ -236,8 +236,40 @@ data class LaptopBooking(
     val issueImageUrls: List<String> = emptyList(),
     val arrivalStatus: String = "NONE",
     val arrivalOtp: String = "",
-    val expertUid: String = ""
+    val expertUid: String = "",
+    val workflowStage: String = "",
+    val locationVerifiedDistanceM: Double = 0.0,
+    val diagnosisNote: String = "",
+    val estimatePartsCost: Int = 0,
+    val estimateLabourCost: Int = 0,
+    val estimateTax: Int = 0,
+    val estimateTotal: Int = 0,
+    val estimateNote: String = "",
+    val estimateDecision: String = "NONE",
+    val rejectionReason: String = "",
+    val rejectionRemarks: String = "",
+    val materialPausedReason: String = "",
+    val materialExpectedDays: Int = 0,
+    val proofImageUrls: List<String> = emptyList(),
+    val proofNote: String = "",
+    val invoiceNumber: String = "",
+    val invoiceSubtotal: Int = 0,
+    val invoiceTax: Int = 0,
+    val invoiceTotal: Int = 0,
+    val paymentMethodCollected: String = ""
 )
+
+object EstimateRejectionReasons {
+    val options: List<Pair<String, String>> = listOf(
+        "PRICE_TOO_HIGH" to "Price is too high",
+        "UNDER_WARRANTY" to "Appliance is under warranty",
+        "DECISION_PENDING" to "Will decide later",
+        "OTHER" to "Other — enter own reason"
+    )
+
+    fun labelFor(code: String): String =
+        options.firstOrNull { it.first == code }?.second ?: code
+}
 
 data class Technician(
     val id: String,

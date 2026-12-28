@@ -177,14 +177,17 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
     var bookingsSeeded by remember { mutableStateOf(false) }
     var prevBookingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var prevArrivalById by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var prevDecisionById by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(state.bookings) {
         val currentIds = state.bookings.map { it.bookingId }.toSet()
         val currentArrivals = state.bookings.associate { it.bookingId to it.arrivalStatus }
+        val currentDecisions = state.bookings.associate { it.bookingId to it.estimateDecision }
         if (!bookingsSeeded) {
             if (state.bookings.isNotEmpty() || !state.isLoadingProfile) {
                 bookingsSeeded = true
                 prevBookingIds = currentIds
                 prevArrivalById = currentArrivals
+                prevDecisionById = currentDecisions
             }
         } else {
             state.bookings.forEach { b ->
@@ -200,12 +203,27 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                         context = context,
                         id = 3500 + b.bookingId.hashCode().and(0x0FFF),
                         title = "OTP Verified",
-                        message = "${b.bookingId} customer verified your arrival. You can start work."
+                        message = "${b.bookingId} customer verified your arrival. Proceed to Diagnosis."
+                    )
+                } else if (prevDecisionById[b.bookingId] != "APPROVED" && b.estimateDecision == "APPROVED") {
+                    EngineerNotificationHelper.show(
+                        context = context,
+                        id = 3600 + b.bookingId.hashCode().and(0x0FFF),
+                        title = "Estimate Approved ✓",
+                        message = "${b.laptopName} estimate ₹${b.estimateTotal} approved! Start repair now."
+                    )
+                } else if (prevDecisionById[b.bookingId] != "REJECTED" && b.estimateDecision == "REJECTED") {
+                    EngineerNotificationHelper.show(
+                        context = context,
+                        id = 3700 + b.bookingId.hashCode().and(0x0FFF),
+                        title = "Estimate Rejected",
+                        message = "${b.laptopName} declined (${b.rejectionReason}). Job closed as rejected."
                     )
                 }
             }
             prevBookingIds = currentIds
             prevArrivalById = currentArrivals
+            prevDecisionById = currentDecisions
         }
     }
 
@@ -442,10 +460,26 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                 )
                                 EngineerTab.JOBS -> EngineerJobsTab(
                                     state = state,
+                                    currentCoords = lastCoords,
                                     onSelectFilter = vm::selectJobFilter,
                                     onOpenBooking = vm::openBookingDetail,
                                     onRequestArrival = vm::requestArrivalApproval,
-                                    onVerifyOtp = vm::verifyArrivalOtp
+                                    onVerifyOtp = vm::verifyArrivalOtp,
+                                    onAcceptJob = vm::acceptJob,
+                                    onVerifyLocation = vm::verifyLocationWithin600m,
+                                    onSaveDiagnosis = vm::saveDiagnosis,
+                                    onGenerateEstimate = vm::generateEstimate,
+                                    onStartRepair = vm::startRepair,
+                                    onPauseForMaterial = vm::pauseForMaterial,
+                                    onMarkMaterialAvailable = vm::markMaterialAvailable,
+                                    onResumeJob = vm::resumeJob,
+                                    onMarkWorkCompleted = vm::markWorkCompleted,
+                                    onUploadWorkProof = { id, uris, existing, note ->
+                                        vm.uploadWorkProof(context, id, uris, existing, note)
+                                    },
+                                    onGenerateInvoice = vm::generateInvoice,
+                                    onConfirmPayment = vm::confirmPaymentReceived,
+                                    onCloseJob = vm::closeJob
                                 )
                                 EngineerTab.CALENDAR -> EngineerCalendarTab(
                                     state = state,

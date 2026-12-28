@@ -1253,6 +1253,30 @@ class FixoraViewModel(
         }
     }
 
+    fun approveEstimate(bookingId: String) {
+        viewModelScope.launch {
+            val res = repo.approveEstimate(bookingId)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Estimate approved! Engineer authorized to start repair."
+                    else "Approval failed: ${res.exceptionOrNull()?.localizedMessage ?: "error"}"
+                )
+            }
+        }
+    }
+
+    fun rejectEstimate(bookingId: String, reasonCode: String, remarks: String) {
+        viewModelScope.launch {
+            val res = repo.rejectEstimate(bookingId, reasonCode, remarks)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (res.isSuccess) "Estimate rejected. Job closed without repair."
+                    else (res.exceptionOrNull()?.localizedMessage ?: "Could not reject estimate")
+                )
+            }
+        }
+    }
+
     fun showMessage(message: String) {
         _uiState.update { it.copy(snackbarMessage = message) }
     }

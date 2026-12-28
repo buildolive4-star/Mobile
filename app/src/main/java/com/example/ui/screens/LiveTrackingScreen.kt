@@ -69,16 +69,32 @@ import com.example.ui.theme.PurpleAccent
 import com.example.ui.theme.SlateMuted
 import com.example.viewmodel.FixoraUiState
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.model.EstimateRejectionReasons
+
 @Composable
 fun LiveTrackingScreen(
     state: FixoraUiState,
     bookingId: String,
     onBack: () -> Unit,
     onOpenSupport: () -> Unit,
-    onApproveArrival: (String) -> Unit = {}
+    onApproveArrival: (String) -> Unit = {},
+    onApproveEstimate: (String) -> Unit = {},
+    onRejectEstimate: (bookingId: String, reasonCode: String, remarks: String) -> Unit = { _, _, _ -> }
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    var showRejectDialog by remember(bookingId) { mutableStateOf(false) }
+    var selectedRejectCode by remember(bookingId) { mutableStateOf("PRICE_TOO_HIGH") }
+    var rejectRemarks by remember(bookingId) { mutableStateOf("") }
     val booking = remember(state.bookings, bookingId) {
         state.bookings.find { it.bookingId == bookingId } ?: state.bookings.firstOrNull()
     }
@@ -287,6 +303,200 @@ fun LiveTrackingScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Diagnosis summary
+            if (booking.diagnosisNote.isNotBlank()) {
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), highlightAccent = ElectricBlue) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Appliance Diagnosis", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            Text(booking.diagnosisNote, style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                        }
+                    }
+                }
+            }
+
+            // Customer Estimate Review (Approve / Reject with mandatory reason)
+            if (booking.estimateTotal > 0) {
+                item {
+                    val isPending = booking.estimateDecision == "PENDING"
+                    val isApproved = booking.estimateDecision == "APPROVED"
+                    val isRejected = booking.estimateDecision == "REJECTED" || booking.workflowStage == "JOB_CLOSED_REJECTED"
+                    val accent = when {
+                        isApproved -> EmeraldSuccess
+                        isRejected -> Color(0xFFDC2626)
+                        else -> Color(0xFFD97706)
+                    }
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), highlightAccent = accent) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isPending) "Customer Estimate Review" else "Quotation Summary",
+                                    style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
+                                )
+                                Surface(color = accent.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
+                                    Text(
+                                        text = when {
+                                            isApproved -> "APPROVED"
+                                            isRejected -> "REJECTED"
+                                            else -> "ACTION REQUIRED"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                "Parts: ₹${booking.estimatePartsCost}  •  Labour: ₹${booking.estimateLabourCost}  •  Tax: ₹${booking.estimateTax}",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                            )
+                            Text(
+                                "Total Estimate: ₹${booking.estimateTotal}",
+                                style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
+                            )
+                            if (booking.estimateNote.isNotBlank()) {
+                                Text(booking.estimateNote, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                            }
+                            if (isPending) {
+                                Text(
+                                    "Please select one decision to proceed or close this request.",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Medium)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedButton(
+                                        onClick = { showRejectDialog = true },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, Color(0xFFDC2626)),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("estimate_reject_button")
+                                    ) {
+                                        Text("Reject", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                                    }
+                                    Button(
+                                        onClick = { onApproveEstimate(booking.bookingId) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccess),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("estimate_approve_button")
+                                    ) {
+                                        Text("Approve", color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            } else if (isRejected) {
+                                Surface(
+                                    color = Color(0xFFDC2626).copy(alpha = 0.08f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            "Job Closed — Estimate Rejected",
+                                            style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                                        )
+                                        if (booking.rejectionReason.isNotBlank()) {
+                                            Text(
+                                                "Reason: ${EstimateRejectionReasons.labelFor(booking.rejectionReason)}",
+                                                style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite)
+                                            )
+                                        }
+                                        if (booking.rejectionRemarks.isNotBlank()) {
+                                            Text(
+                                                "Remarks: ${booking.rejectionRemarks}",
+                                                style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Material unavailable / Job paused banner
+            if (booking.workflowStage == "JOB_PAUSED" || booking.workflowStage == "MATERIAL_AVAILABLE") {
+                item {
+                    val amber = Color(0xFFD97706)
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), highlightAccent = amber) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = if (booking.workflowStage == "JOB_PAUSED") "Job Paused • Spare Part Unavailable" else "Spare Parts Available • Revisit Pending",
+                                style = MaterialTheme.typography.titleSmall.copy(color = amber, fontWeight = FontWeight.Bold)
+                            )
+                            if (booking.materialPausedReason.isNotBlank()) {
+                                Text("Reason: ${booking.materialPausedReason}", style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite))
+                            }
+                            if (booking.materialExpectedDays > 0) {
+                                Text(
+                                    "Expected timeline: ~${booking.materialExpectedDays} day${if (booking.materialExpectedDays == 1) "" else "s"}",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Work Proof Photos
+            if (booking.proofImageUrls.isNotEmpty()) {
+                item {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), highlightAccent = EmeraldSuccess) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Work Completion Proof Photos", style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(booking.proofImageUrls) { url ->
+                                    AsyncImage(
+                                        model = url,
+                                        contentDescription = "Engineer uploaded repair proof",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(88.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFFE5E7EB))
+                                    )
+                                }
+                            }
+                            if (booking.proofNote.isNotBlank()) {
+                                Text(booking.proofNote, style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Invoice & Payment Status Card
+            if (booking.invoiceNumber.isNotBlank() || booking.workflowStage == "JOB_CLOSED") {
+                item {
+                    val isClosed = booking.workflowStage == "JOB_CLOSED"
+                    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), highlightAccent = EmeraldSuccess) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = if (isClosed) "Job Closed • Successful Completion ✓" else "Final Invoice Ready",
+                                style = MaterialTheme.typography.titleSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                            )
+                            if (booking.invoiceNumber.isNotBlank()) {
+                                Text("Invoice: ${booking.invoiceNumber}", style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                                Text("Subtotal: ₹${booking.invoiceSubtotal}  •  Taxes: ₹${booking.invoiceTax}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                                Text("Final Total: ₹${booking.invoiceTotal}", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
+                            }
+                            if (booking.paymentMethodCollected.isNotBlank()) {
+                                Text(
+                                    "Payment Received (${booking.paymentMethodCollected})",
+                                    style = MaterialTheme.typography.labelMedium.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                                )
                             }
                         }
                     }
@@ -536,5 +746,71 @@ fun LiveTrackingScreen(
                 }
             }
         }
+    }
+
+    if (showRejectDialog) {
+        val isOther = selectedRejectCode == "OTHER"
+        val canSubmit = !isOther || rejectRemarks.trim().isNotEmpty()
+        AlertDialog(
+            onDismissRequest = { showRejectDialog = false },
+            title = {
+                Text(
+                    "Reject Estimate",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Please select a reason. The job will close as Estimate Rejected (no repair performed).",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MistText)
+                    )
+                    EstimateRejectionReasons.options.forEach { (code, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedRejectCode = code }
+                                .padding(vertical = 2.dp)
+                        ) {
+                            RadioButton(
+                                selected = selectedRejectCode == code,
+                                onClick = { selectedRejectCode = code }
+                            )
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    if (isOther) {
+                        OutlinedTextField(
+                            value = rejectRemarks,
+                            onValueChange = { rejectRemarks = it },
+                            label = { Text("Enter reason (mandatory)") },
+                            minLines = 2,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("reject_remarks_input")
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRejectDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onRejectEstimate(booking.bookingId, selectedRejectCode, rejectRemarks.trim())
+                        showRejectDialog = false
+                    },
+                    enabled = canSubmit,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                    modifier = Modifier.testTag("confirm_reject_estimate_button")
+                ) {
+                    Text("Confirm Reject", color = PureWhiteInk, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 }

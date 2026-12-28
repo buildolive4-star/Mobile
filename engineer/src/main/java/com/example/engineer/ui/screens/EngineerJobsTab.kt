@@ -76,10 +76,24 @@ import com.example.engineer.ui.theme.VibrantOrange
 @Composable
 fun EngineerJobsTab(
     state: EngineerUiState,
+    currentCoords: Pair<Double, Double>? = null,
     onSelectFilter: (JobFilter) -> Unit,
     onOpenBooking: (String?) -> Unit,
     onRequestArrival: (String) -> Unit,
-    onVerifyOtp: (bookingId: String, enteredOtp: String, expectedOtp: String) -> Unit = { _, _, _ -> }
+    onVerifyOtp: (bookingId: String, enteredOtp: String, expectedOtp: String) -> Unit = { _, _, _ -> },
+    onAcceptJob: (String) -> Unit = {},
+    onVerifyLocation: (bookingId: String, distanceMeters: Double, isReverify: Boolean) -> Unit = { _, _, _ -> },
+    onSaveDiagnosis: (bookingId: String, note: String) -> Unit = { _, _ -> },
+    onGenerateEstimate: (bookingId: String, parts: Int, labour: Int, tax: Int, note: String) -> Unit = { _, _, _, _, _ -> },
+    onStartRepair: (String) -> Unit = {},
+    onPauseForMaterial: (bookingId: String, reason: String, days: Int) -> Unit = { _, _, _ -> },
+    onMarkMaterialAvailable: (String) -> Unit = {},
+    onResumeJob: (String) -> Unit = {},
+    onMarkWorkCompleted: (String) -> Unit = {},
+    onUploadWorkProof: (bookingId: String, uris: List<Uri>, existingUrls: List<String>, note: String) -> Unit = { _, _, _, _ -> },
+    onGenerateInvoice: (bookingId: String, subtotal: Int, tax: Int, total: Int) -> Unit = { _, _, _, _ -> },
+    onConfirmPayment: (bookingId: String, method: String) -> Unit = { _, _ -> },
+    onCloseJob: (bookingId: String, method: String) -> Unit = { _, _ -> }
 ) {
     val selected = state.selectedBookingId?.let { id ->
         state.bookings.firstOrNull { it.bookingId == id }
@@ -88,19 +102,36 @@ fun EngineerJobsTab(
         EngineerJobDetailScreen(
             job = selected,
             isBusy = state.isBusy,
+            currentCoords = currentCoords,
             adminSupportPhone = state.storefront.supportPhone,
             adminWhatsapp = state.storefront.whatsappNumber,
             onBack = { onOpenBooking(null) },
-            onRequestArrival = { onRequestArrival(selected.bookingId) },
-            onVerifyOtp = { entered -> onVerifyOtp(selected.bookingId, entered, selected.arrivalOtp) }
+            actions = EngineerWorkflowActions(
+                onAcceptJob = { onAcceptJob(selected.bookingId) },
+                onVerifyLocation = { d, rev -> onVerifyLocation(selected.bookingId, d, rev) },
+                onRequestArrival = { onRequestArrival(selected.bookingId) },
+                onVerifyOtp = { entered -> onVerifyOtp(selected.bookingId, entered, selected.arrivalOtp) },
+                onSaveDiagnosis = { note -> onSaveDiagnosis(selected.bookingId, note) },
+                onGenerateEstimate = { p, l, t, n -> onGenerateEstimate(selected.bookingId, p, l, t, n) },
+                onStartRepair = { onStartRepair(selected.bookingId) },
+                onPauseForMaterial = { r, d -> onPauseForMaterial(selected.bookingId, r, d) },
+                onMarkMaterialAvailable = { onMarkMaterialAvailable(selected.bookingId) },
+                onResumeJob = { onResumeJob(selected.bookingId) },
+                onMarkWorkCompleted = { onMarkWorkCompleted(selected.bookingId) },
+                onUploadWorkProof = { uris, existing, note -> onUploadWorkProof(selected.bookingId, uris, existing, note) },
+                onGenerateInvoice = { s, t, tot -> onGenerateInvoice(selected.bookingId, s, t, tot) },
+                onConfirmPayment = { m -> onConfirmPayment(selected.bookingId, m) },
+                onCloseJob = { m -> onCloseJob(selected.bookingId, m) }
+            )
         )
         return
     }
 
     val filtered = when (state.jobFilter) {
-        JobFilter.ACTIVE -> state.bookings.filter { it.status == "PENDING" || it.status == "ACTIVE" }
-        JobFilter.PENDING_USER -> state.bookings.filter { it.arrivalStatus == "PENDING_USER" }
-        JobFilter.VERIFIED -> state.bookings.filter { it.arrivalStatus == "VERIFIED" }
+        JobFilter.ACTIVE -> state.bookings.filter { it.status == "PENDING" || (it.status == "ACTIVE" && it.workflowStage != "JOB_PAUSED") }
+        JobFilter.PAUSED -> state.bookings.filter { it.workflowStage == "JOB_PAUSED" || it.workflowStage == "MATERIAL_AVAILABLE" }
+        JobFilter.PENDING_USER -> state.bookings.filter { it.arrivalStatus == "PENDING_USER" || it.workflowStage == "ESTIMATE_GENERATED" }
+        JobFilter.COMPLETED -> state.bookings.filter { it.status == "COMPLETED" || it.status == "CANCELLED" }
         JobFilter.ALL -> state.bookings
     }
 
@@ -170,9 +201,13 @@ fun EngineerJobsTab(
             }
         } else {
             items(filtered, key = { it.bookingId }) { job ->
-                val accent = when (job.arrivalStatus) {
-                    "VERIFIED" -> EmeraldPrimary
-                    "PENDING_USER" -> VibrantOrange
+                val stage = job.stageEnum
+                val accent = when (stage) {
+                    com.example.engineer.model.WorkflowStage.JOB_CLOSED -> EmeraldPrimary
+                    com.example.engineer.model.WorkflowStage.JOB_CLOSED_REJECTED,
+                    com.example.engineer.model.WorkflowStage.ESTIMATE_REJECTED -> Color(0xFFDC2626)
+                    com.example.engineer.model.WorkflowStage.JOB_PAUSED,
+                    com.example.engineer.model.WorkflowStage.ESTIMATE_GENERATED -> VibrantOrange
                     else -> ElectricBlue
                 }
                 EngineerCard(
@@ -196,14 +231,7 @@ fun EngineerJobsTab(
                                 Text("${job.brandName} ${job.laptopName}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(Modifier.width(8.dp))
-                            StatusPill(
-                                label = when (job.arrivalStatus) {
-                                    "VERIFIED" -> "Verified ✓"
-                                    "PENDING_USER" -> "Awaiting User"
-                                    else -> job.status
-                                },
-                                color = accent
-                            )
+                            StatusPill(label = stage.label, color = accent)
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -255,16 +283,24 @@ fun EngineerJobsTab(
 private fun EngineerJobDetailScreen(
     job: EngineerBooking,
     isBusy: Boolean,
+    currentCoords: Pair<Double, Double>?,
     adminSupportPhone: String,
     adminWhatsapp: String,
     onBack: () -> Unit,
-    onRequestArrival: () -> Unit,
-    onVerifyOtp: (String) -> Unit
+    actions: EngineerWorkflowActions
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val netAmount = (job.price - job.discount).coerceAtLeast(0)
-    var otpInput by remember(job.bookingId) { mutableStateOf("") }
+    val stage = job.stageEnum
+    val stageAccent = when (stage) {
+        com.example.engineer.model.WorkflowStage.JOB_CLOSED -> EmeraldPrimary
+        com.example.engineer.model.WorkflowStage.JOB_CLOSED_REJECTED,
+        com.example.engineer.model.WorkflowStage.ESTIMATE_REJECTED -> Color(0xFFDC2626)
+        com.example.engineer.model.WorkflowStage.JOB_PAUSED,
+        com.example.engineer.model.WorkflowStage.ESTIMATE_GENERATED -> VibrantOrange
+        else -> ElectricBlue
+    }
 
     Column(
         modifier = Modifier
@@ -285,18 +321,7 @@ private fun EngineerJobDetailScreen(
                     Text("Job Details", style = MaterialTheme.typography.titleMedium)
                     Text("#${job.bookingId.takeLast(8)}", style = MaterialTheme.typography.labelSmall)
                 }
-                StatusPill(
-                    label = when (job.arrivalStatus) {
-                        "VERIFIED" -> "Verified ✓"
-                        "PENDING_USER" -> "Awaiting User"
-                        else -> job.status
-                    },
-                    color = when (job.arrivalStatus) {
-                        "VERIFIED" -> EmeraldPrimary
-                        "PENDING_USER" -> VibrantOrange
-                        else -> ElectricBlue
-                    }
-                )
+                StatusPill(label = stage.label, color = stageAccent)
             }
         }
 
@@ -425,105 +450,20 @@ private fun EngineerJobDetailScreen(
                     }
                 }
             }
-        }
+            item {
+                WorkflowStepperCard(job = job)
+            }
 
-        Surface(color = PureWhite, shadowElevation = 0.dp, border = BorderStroke(1.dp, BorderSoft)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                when (job.arrivalStatus) {
-                    "VERIFIED" -> {
-                        Surface(
-                            color = EmeraldPrimary.copy(alpha = 0.10f),
-                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.28f)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldPrimary)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Arrival Verified by User • Admin Notified",
-                                    style = MaterialTheme.typography.labelLarge.copy(color = EmeraldPrimary, fontWeight = FontWeight.Bold)
-                                )
-                            }
-                        }
-                    }
-                    "PENDING_USER" -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (job.arrivalOtp.isNotBlank()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    OutlinedTextField(
-                                        value = otpInput,
-                                        onValueChange = { raw -> otpInput = raw.filter(Char::isDigit).take(4) },
-                                        label = { Text("4-Digit Customer OTP") },
-                                        placeholder = { Text("e.g. 4821") },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .testTag("engineer_otp_input")
-                                    )
-                                    Button(
-                                        onClick = { onVerifyOtp(otpInput) },
-                                        enabled = !isBusy && otpInput.length == 4,
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = InkDark),
-                                        modifier = Modifier
-                                            .height(54.dp)
-                                            .testTag("engineer_verify_otp_button")
-                                    ) {
-                                        Text("Verify", color = PureWhite, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                            Surface(
-                                color = VibrantOrange.copy(alpha = 0.10f),
-                                border = BorderStroke(1.dp, VibrantOrange.copy(alpha = 0.28f)),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = if (job.arrivalOtp.isNotBlank()) {
-                                        "Ask customer for the 4-digit OTP shown in their ARU app, OR wait for them to tap Approve."
-                                    } else {
-                                        "Waiting for User to approve your arrival in ARU app..."
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(color = VibrantOrange, fontWeight = FontWeight.SemiBold),
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
-                    }
-                    else -> {
-                        Button(
-                            onClick = onRequestArrival,
-                            enabled = !isBusy && (job.status == "PENDING" || job.status == "ACTIVE"),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = InkDark),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .testTag("detail_mark_arrived_button")
-                        ) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite)
-                            Spacer(Modifier.width(8.dp))
-                            Text("I Have Arrived (Send User Approval)", color = PureWhite, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+            item {
+                WorkflowDataSummaryCards(job = job)
             }
         }
+
+        WorkflowActionPanel(
+            job = job,
+            isBusy = isBusy,
+            currentCoords = currentCoords,
+            actions = actions
+        )
     }
 }

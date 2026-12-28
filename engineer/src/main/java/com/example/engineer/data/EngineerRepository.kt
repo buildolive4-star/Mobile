@@ -211,16 +211,62 @@ class EngineerRepository(
         ).await()
     }
 
+    suspend fun acceptJob(bookingId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "status" to "ACTIVE",
+                "workflowStage" to "ACCEPTED",
+                "expertUid" to uid,
+                "statusLabel" to "Job Accepted by Partner",
+                "etaText" to "On the way",
+                "progress" to 0.25,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun verifyLocation(
+        bookingId: String,
+        distanceMeters: Double,
+        isReverify: Boolean
+    ): Result<Unit> = runCatching {
+        val uid = requireUid()
+        if (distanceMeters > 600.0) {
+            throw IllegalStateException("You are ${distanceMeters.toInt()}m away. Move within 600m radius of customer location to verify.")
+        }
+        val fields = mutableMapOf<String, Any>(
+            "expertUid" to uid,
+            "locationVerifiedDistanceM" to distanceMeters.coerceIn(0.0, 100000.0),
+            "status" to "ACTIVE",
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        if (isReverify) {
+            fields["workflowStage"] = "LOCATION_VERIFIED_AGAIN"
+            fields["locationReverifiedAt"] = FieldValue.serverTimestamp()
+            fields["statusLabel"] = "Location Re-Verified (${distanceMeters.toInt()}m)"
+            fields["etaText"] = "At Doorstep"
+            fields["progress"] = 0.68
+        } else {
+            fields["workflowStage"] = "LOCATION_VERIFIED"
+            fields["locationVerifiedAt"] = FieldValue.serverTimestamp()
+            fields["arrivalStatus"] = "PENDING_USER"
+            fields["statusLabel"] = "Location Verified (${distanceMeters.toInt()}m) • Ask OTP"
+            fields["etaText"] = "At Doorstep"
+            fields["progress"] = 0.35
+        }
+        db.collection("bookings").document(bookingId).update(fields).await()
+    }
+
     suspend fun requestArrivalApproval(bookingId: String): Result<Unit> = runCatching {
         val uid = requireUid()
-        // Matches firestore.rules affectedKeys exactly.
         db.collection("bookings").document(bookingId).update(
             mapOf(
                 "arrivalStatus" to "PENDING_USER",
                 "expertUid" to uid,
                 "statusLabel" to "Expert Arrived • Share OTP or Approve",
                 "etaText" to "At Doorstep",
-                "progress" to 0.65,
+                "progress" to 0.38,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
         ).await()
@@ -247,8 +293,222 @@ class EngineerRepository(
             mapOf(
                 "arrivalStatus" to "VERIFIED",
                 "arrivalVerifiedAt" to FieldValue.serverTimestamp(),
-                "statusLabel" to "OTP Verified • Expert On Site",
+                "workflowStage" to "OTP_VERIFIED",
+                "statusLabel" to "Customer OTP Verified • Ready for Diagnosis",
+                "progress" to 0.42,
                 "expertUid" to uid,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun saveDiagnosis(bookingId: String, diagnosisNote: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val clean = diagnosisNote.trim().take(600)
+        if (clean.isEmpty()) throw IllegalArgumentException("Enter appliance/laptop diagnosis summary")
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "DIAGNOSIS",
+                "diagnosisNote" to clean,
+                "statusLabel" to "Diagnosis Completed • Preparing Estimate",
+                "progress" to 0.50,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun generateEstimate(
+        bookingId: String,
+        partsCost: Int,
+        labourCost: Int,
+        taxAmount: Int,
+        estimateNote: String
+    ): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val parts = partsCost.coerceIn(0, 200_000)
+        val labour = labourCost.coerceIn(0, 100_000)
+        val tax = taxAmount.coerceIn(0, 100_000)
+        val total = (parts + labour + tax).coerceIn(0, 400_000)
+        if (total <= 0) throw IllegalArgumentException("Estimate total must be greater than ₹0")
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "ESTIMATE_GENERATED",
+                "estimatePartsCost" to parts,
+                "estimateLabourCost" to labour,
+                "estimateTax" to tax,
+                "estimateTotal" to total,
+                "estimateNote" to estimateNote.trim().take(400),
+                "estimateDecision" to "PENDING",
+                "statusLabel" to "Estimate Sent (₹$total) • Awaiting Approval",
+                "etaText" to "Review pending",
+                "progress" to 0.55,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun startRepair(bookingId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "JOB_IN_PROGRESS",
+                "status" to "ACTIVE",
+                "statusLabel" to "Repair In Progress",
+                "etaText" to "Working on site",
+                "progress" to 0.65,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun pauseForMaterial(
+        bookingId: String,
+        reason: String,
+        expectedDays: Int
+    ): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val clean = reason.trim().take(300)
+        if (clean.isEmpty()) throw IllegalArgumentException("Enter missing part / pause reason")
+        val days = expectedDays.coerceIn(1, 90)
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "JOB_PAUSED",
+                "materialPausedReason" to clean,
+                "materialExpectedDays" to days,
+                "status" to "ACTIVE",
+                "statusLabel" to "Paused • Material Unavailable ($days d)",
+                "etaText" to "Parts in ~$days day${if (days == 1) "" else "s"}",
+                "progress" to 0.62,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun markMaterialAvailable(bookingId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "MATERIAL_AVAILABLE",
+                "statusLabel" to "Material Available • Re-Verify Location",
+                "etaText" to "Ready to revisit",
+                "progress" to 0.66,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun resumeJob(bookingId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "JOB_RESUMED",
+                "status" to "ACTIVE",
+                "statusLabel" to "Job Resumed • Repair Continuing",
+                "etaText" to "Repairing now",
+                "progress" to 0.72,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun markWorkCompleted(bookingId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "WORK_COMPLETED",
+                "statusLabel" to "Work Completed • Upload Proof Photos",
+                "etaText" to "Testing done",
+                "progress" to 0.80,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun uploadWorkProof(
+        bookingId: String,
+        proofImageUrls: List<String>,
+        proofNote: String
+    ): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val safeUrls = proofImageUrls.map { it.trim() }.filter { it.startsWith("https://") }.take(10)
+        if (safeUrls.isEmpty()) throw IllegalArgumentException("Upload at least 1 work proof photo")
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "PROOF_UPLOADED",
+                "proofImageUrls" to safeUrls,
+                "proofNote" to proofNote.trim().take(400),
+                "statusLabel" to "Work Proof Uploaded • Ready for Invoice",
+                "progress" to 0.86,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun generateInvoice(
+        bookingId: String,
+        subtotal: Int,
+        taxAmount: Int,
+        total: Int
+    ): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val cleanSub = subtotal.coerceIn(0, 400_000)
+        val cleanTax = taxAmount.coerceIn(0, 100_000)
+        val cleanTotal = total.coerceIn(0, 500_000)
+        val invNo = "INV-${bookingId.takeLast(6).uppercase()}-${(System.currentTimeMillis() % 900 + 100)}"
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "INVOICE_GENERATED",
+                "invoiceNumber" to invNo,
+                "invoiceSubtotal" to cleanSub,
+                "invoiceTax" to cleanTax,
+                "invoiceTotal" to cleanTotal,
+                "statusLabel" to "Invoice $invNo Generated (₹$cleanTotal)",
+                "etaText" to "Payment due",
+                "progress" to 0.92,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun confirmPaymentReceived(bookingId: String, method: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val normalized = if (method.equals("CASH", ignoreCase = true)) "CASH" else "ONLINE"
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "PAYMENT_RECEIVED",
+                "paymentMethodCollected" to normalized,
+                "paymentReceivedAt" to FieldValue.serverTimestamp(),
+                "statusLabel" to "Payment Received ($normalized)",
+                "etaText" to "Paid",
+                "progress" to 0.96,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun closeJob(bookingId: String, paymentMethod: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        val normalized = if (paymentMethod.equals("CASH", ignoreCase = true)) "CASH" else "ONLINE"
+        db.collection("bookings").document(bookingId).update(
+            mapOf(
+                "expertUid" to uid,
+                "workflowStage" to "JOB_CLOSED",
+                "paymentMethodCollected" to normalized,
+                "status" to "COMPLETED",
+                "statusLabel" to "Job Closed • Completed",
+                "etaText" to "Completed",
+                "progress" to 1.0,
+                "closedAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
         ).await()
@@ -339,6 +599,28 @@ class EngineerRepository(
             expertUid = getString("expertUid").orEmpty(),
             destLat = getDouble("destLat") ?: 0.0,
             destLng = getDouble("destLng") ?: 0.0,
+            customerLat = getDouble("customerLat") ?: 0.0,
+            customerLng = getDouble("customerLng") ?: 0.0,
+            workflowStage = getString("workflowStage").orEmpty(),
+            locationVerifiedDistanceM = getDouble("locationVerifiedDistanceM") ?: 0.0,
+            diagnosisNote = getString("diagnosisNote").orEmpty(),
+            estimatePartsCost = getLong("estimatePartsCost")?.toInt() ?: 0,
+            estimateLabourCost = getLong("estimateLabourCost")?.toInt() ?: 0,
+            estimateTax = getLong("estimateTax")?.toInt() ?: 0,
+            estimateTotal = getLong("estimateTotal")?.toInt() ?: 0,
+            estimateNote = getString("estimateNote").orEmpty(),
+            estimateDecision = getString("estimateDecision") ?: "NONE",
+            rejectionReason = getString("rejectionReason").orEmpty(),
+            rejectionRemarks = getString("rejectionRemarks").orEmpty(),
+            materialPausedReason = getString("materialPausedReason").orEmpty(),
+            materialExpectedDays = getLong("materialExpectedDays")?.toInt() ?: 0,
+            proofImageUrls = (get("proofImageUrls") as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+            proofNote = getString("proofNote").orEmpty(),
+            invoiceNumber = getString("invoiceNumber").orEmpty(),
+            invoiceSubtotal = getLong("invoiceSubtotal")?.toInt() ?: 0,
+            invoiceTax = getLong("invoiceTax")?.toInt() ?: 0,
+            invoiceTotal = getLong("invoiceTotal")?.toInt() ?: 0,
+            paymentMethodCollected = getString("paymentMethodCollected").orEmpty(),
             updatedAtMillis = getTimestamp("updatedAt")?.toDate()?.time
                 ?: getTimestamp("createdAt")?.toDate()?.time
                 ?: 0L

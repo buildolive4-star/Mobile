@@ -222,9 +222,9 @@ fun FixoraApp(
     }
 
     var bookingsSeeded by remember { mutableStateOf(false) }
-    var prevBookingStates by remember { mutableStateOf<Map<String, Pair<String, String>>>(emptyMap()) }
+    var prevBookingStates by remember { mutableStateOf<Map<String, Triple<String, String, String>>>(emptyMap()) }
     LaunchedEffect(state.bookings, state.pushNotificationsEnabled) {
-        val currentMap = state.bookings.associate { it.bookingId to (it.status.name to it.arrivalStatus) }
+        val currentMap = state.bookings.associate { it.bookingId to Triple(it.status.name, it.arrivalStatus, it.workflowStage) }
         if (!bookingsSeeded) {
             bookingsSeeded = true
             prevBookingStates = currentMap
@@ -232,7 +232,35 @@ fun FixoraApp(
             state.bookings.forEach { b ->
                 val prev = prevBookingStates[b.bookingId]
                 if (prev != null) {
-                    if (prev.second != "PENDING_USER" && b.arrivalStatus == "PENDING_USER") {
+                    if (prev.third != "ESTIMATE_GENERATED" && b.workflowStage == "ESTIMATE_GENERATED") {
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1100 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Estimate Ready • ₹${b.estimateTotal}",
+                            message = "Tap to Approve or Reject quotation for ${b.laptopName}."
+                        )
+                    } else if (prev.third != "JOB_PAUSED" && b.workflowStage == "JOB_PAUSED") {
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1150 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Job Paused • Parts Pending",
+                            message = "${b.materialPausedReason.ifBlank { "Spare part unavailable" }} (~${b.materialExpectedDays} days)."
+                        )
+                    } else if (prev.third != "INVOICE_GENERATED" && b.workflowStage == "INVOICE_GENERATED") {
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1180 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Invoice Ready • ${b.invoiceNumber}",
+                            message = "Final payable ₹${b.invoiceTotal} for ${b.laptopName}."
+                        )
+                    } else if (prev.third != "JOB_CLOSED" && b.workflowStage == "JOB_CLOSED") {
+                        AruNotificationHelper.show(
+                            context = context,
+                            id = 1190 + b.bookingId.hashCode().and(0x0FFF),
+                            title = "Job Closed ✓",
+                            message = "${b.laptopName} repair completed and payment received."
+                        )
+                    } else if (prev.second != "PENDING_USER" && b.arrivalStatus == "PENDING_USER") {
                         val otpPart = if (b.arrivalOtp.isNotBlank()) "Share OTP ${b.arrivalOtp} or tap Approve" else "Tap Approve in app"
                         AruNotificationHelper.show(
                             context = context,
@@ -503,7 +531,9 @@ fun FixoraApp(
                         bookingId = dest.bookingId,
                         onBack = vm::navigateBack,
                         onOpenSupport = vm::openSupport,
-                        onApproveArrival = vm::approveExpertArrival
+                        onApproveArrival = vm::approveExpertArrival,
+                        onApproveEstimate = vm::approveEstimate,
+                        onRejectEstimate = vm::rejectEstimate
                     )
 
                     FixoraDestination.Support -> SupportScreen(

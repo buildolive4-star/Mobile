@@ -91,6 +91,19 @@ data class AdminBooking(
     val arrivalStatus: String = "NONE",
     val arrivalOtp: String = "",
     val expertUid: String = "",
+    val workflowStage: String = "",
+    val locationVerifiedDistanceM: Double = 0.0,
+    val diagnosisNote: String = "",
+    val estimateTotal: Int = 0,
+    val estimateDecision: String = "NONE",
+    val rejectionReason: String = "",
+    val rejectionRemarks: String = "",
+    val materialPausedReason: String = "",
+    val materialExpectedDays: Int = 0,
+    val proofImageUrls: List<String> = emptyList(),
+    val invoiceNumber: String = "",
+    val invoiceTotal: Int = 0,
+    val paymentMethodCollected: String = "",
     val milestonesJson: String = "[]"
 )
 

@@ -471,6 +471,60 @@ class AruFirestoreRepository(
         }
     }
 
+    suspend fun approveEstimate(bookingId: String): Result<Unit> {
+        runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        return try {
+            db.collection("bookings").document(bookingId).update(
+                mapOf(
+                    "estimateDecision" to "APPROVED",
+                    "workflowStage" to "ESTIMATE_APPROVED",
+                    "statusLabel" to "Estimate Approved • Repair Authorized",
+                    "etaText" to "Starting repair",
+                    "progress" to 0.60,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.UPDATE, "bookings/$bookingId"))
+        }
+    }
+
+    suspend fun rejectEstimate(
+        bookingId: String,
+        reasonCode: String,
+        remarks: String
+    ): Result<Unit> {
+        runCatching { requireUid() }.getOrElse { return Result.failure(it) }
+        val allowed = setOf("PRICE_TOO_HIGH", "UNDER_WARRANTY", "DECISION_PENDING", "OTHER")
+        if (reasonCode !in allowed) {
+            return Result.failure(IllegalArgumentException("Select a valid rejection reason"))
+        }
+        val cleanRemarks = remarks.trim().take(400)
+        if (reasonCode == "OTHER" && cleanRemarks.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Remarks are mandatory when selecting Other"))
+        }
+        return try {
+            db.collection("bookings").document(bookingId).update(
+                mapOf(
+                    "estimateDecision" to "REJECTED",
+                    "workflowStage" to "JOB_CLOSED_REJECTED",
+                    "rejectionReason" to reasonCode,
+                    "rejectionRemarks" to cleanRemarks,
+                    "status" to BookingStatus.CANCELLED.name,
+                    "statusLabel" to "Closed • Estimate Rejected",
+                    "etaText" to "No repair",
+                    "progress" to 0.0,
+                    "closedAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(handleFirestoreError(e, OperationType.UPDATE, "bookings/$bookingId"))
+        }
+    }
+
     suspend fun sendSupportMessage(text: String): Result<Unit> {
         val uid = runCatching { requireUid() }.getOrElse { return Result.failure(it) }
         val clean = text.trim().take(600)
@@ -556,7 +610,27 @@ class AruFirestoreRepository(
             issueImageUrls = issueImages,
             arrivalStatus = doc.getString("arrivalStatus") ?: "NONE",
             arrivalOtp = doc.getString("arrivalOtp").orEmpty(),
-            expertUid = doc.getString("expertUid").orEmpty()
+            expertUid = doc.getString("expertUid").orEmpty(),
+            workflowStage = doc.getString("workflowStage").orEmpty(),
+            locationVerifiedDistanceM = doc.getDouble("locationVerifiedDistanceM") ?: 0.0,
+            diagnosisNote = doc.getString("diagnosisNote").orEmpty(),
+            estimatePartsCost = doc.getLong("estimatePartsCost")?.toInt() ?: 0,
+            estimateLabourCost = doc.getLong("estimateLabourCost")?.toInt() ?: 0,
+            estimateTax = doc.getLong("estimateTax")?.toInt() ?: 0,
+            estimateTotal = doc.getLong("estimateTotal")?.toInt() ?: 0,
+            estimateNote = doc.getString("estimateNote").orEmpty(),
+            estimateDecision = doc.getString("estimateDecision") ?: "NONE",
+            rejectionReason = doc.getString("rejectionReason").orEmpty(),
+            rejectionRemarks = doc.getString("rejectionRemarks").orEmpty(),
+            materialPausedReason = doc.getString("materialPausedReason").orEmpty(),
+            materialExpectedDays = doc.getLong("materialExpectedDays")?.toInt() ?: 0,
+            proofImageUrls = (doc.get("proofImageUrls") as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+            proofNote = doc.getString("proofNote").orEmpty(),
+            invoiceNumber = doc.getString("invoiceNumber").orEmpty(),
+            invoiceSubtotal = doc.getLong("invoiceSubtotal")?.toInt() ?: 0,
+            invoiceTax = doc.getLong("invoiceTax")?.toInt() ?: 0,
+            invoiceTotal = doc.getLong("invoiceTotal")?.toInt() ?: 0,
+            paymentMethodCollected = doc.getString("paymentMethodCollected").orEmpty()
         )
     }
 

@@ -107,11 +107,23 @@ fun BookingsScreen(
 
         items(filtered, key = { it.bookingId }) { booking ->
             val (pCol, sCol) = quickAccentForService(booking.serviceKind)
-            val statusColor = when (booking.status) {
-                BookingStatus.ACTIVE -> ElectricBlue
-                BookingStatus.PENDING -> VibrantOrange
-                BookingStatus.COMPLETED -> EmeraldSuccess
-                BookingStatus.CANCELLED -> CoralAlert
+            val isEstimateRejected = booking.workflowStage == "JOB_CLOSED_REJECTED" || booking.estimateDecision == "REJECTED"
+            val isPaused = booking.workflowStage == "JOB_PAUSED"
+            val isEstimatePending = booking.workflowStage == "ESTIMATE_GENERATED" && booking.estimateDecision == "PENDING"
+            val badgeLabel = when {
+                isEstimateRejected -> "Closed (Rejected)"
+                isPaused -> "Paused • Parts"
+                isEstimatePending -> "Approve Estimate"
+                booking.workflowStage == "JOB_CLOSED" -> "Completed"
+                else -> booking.status.label
+            }
+            val statusColor = when {
+                isEstimateRejected -> CoralAlert
+                isPaused || isEstimatePending -> VibrantOrange
+                booking.status == BookingStatus.ACTIVE -> ElectricBlue
+                booking.status == BookingStatus.PENDING -> VibrantOrange
+                booking.status == BookingStatus.COMPLETED -> EmeraldSuccess
+                else -> CoralAlert
             }
             val techName = state.technicians.find { it.id == booking.technicianId }?.name ?: "Awaiting Admin"
 
@@ -144,7 +156,7 @@ fun BookingsScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text("₹${booking.price}", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                             Spacer(Modifier.height(4.dp))
-                            GlowingTagChip(label = booking.status.label, accent = statusColor)
+                            GlowingTagChip(label = badgeLabel, accent = statusColor)
                         }
                     }
 

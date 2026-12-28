@@ -108,6 +108,12 @@ service cloud.firestore {
           'progress', 'scheduledLabel', 'paymentLabel', 'destX', 'destY', 'destLat',
           'destLng', 'addressArea', 'addressText', 'problemNote', 'issueImageUrls',
           'isCustomProblem', 'selectedProblems', 'arrivalStatus', 'arrivalOtp', 'arrivalVerifiedAt',
+          'workflowStage', 'locationVerifiedAt', 'locationVerifiedDistanceM', 'locationReverifiedAt',
+          'diagnosisNote', 'estimatePartsCost', 'estimateLabourCost', 'estimateTax', 'estimateTotal',
+          'estimateNote', 'estimateDecision', 'rejectionReason', 'rejectionRemarks',
+          'materialPausedReason', 'materialExpectedDays', 'proofImageUrls', 'proofNote',
+          'invoiceNumber', 'invoiceSubtotal', 'invoiceTax', 'invoiceTotal',
+          'paymentMethodCollected', 'paymentReceivedAt', 'closedAt',
           'milestonesJson', 'createdAt', 'updatedAt'
         ])
         && nonEmptyStr(d.userId, 128)
@@ -143,6 +149,37 @@ service cloud.firestore {
         && (!('arrivalStatus' in d) || d.arrivalStatus in ['NONE', 'PENDING_USER', 'VERIFIED'])
         && (!('arrivalOtp' in d) || (d.arrivalOtp is string && d.arrivalOtp.size() <= 8))
         && (!('arrivalVerifiedAt' in d) || (d.arrivalVerifiedAt is string && d.arrivalVerifiedAt.size() <= 64) || d.arrivalVerifiedAt is timestamp)
+        && (!('workflowStage' in d) || d.workflowStage in [
+          'ASSIGNED', 'ACCEPTED', 'LOCATION_VERIFIED', 'OTP_VERIFIED', 'DIAGNOSIS',
+          'ESTIMATE_GENERATED', 'ESTIMATE_APPROVED', 'ESTIMATE_REJECTED',
+          'JOB_IN_PROGRESS', 'JOB_PAUSED', 'MATERIAL_AVAILABLE',
+          'LOCATION_VERIFIED_AGAIN', 'JOB_RESUMED', 'WORK_COMPLETED',
+          'PROOF_UPLOADED', 'INVOICE_GENERATED', 'PAYMENT_RECEIVED',
+          'JOB_CLOSED', 'JOB_CLOSED_REJECTED'
+        ])
+        && (!('locationVerifiedAt' in d) || d.locationVerifiedAt is timestamp)
+        && (!('locationVerifiedDistanceM' in d) || (isNum(d.locationVerifiedDistanceM) && d.locationVerifiedDistanceM >= 0 && d.locationVerifiedDistanceM <= 100000))
+        && (!('locationReverifiedAt' in d) || d.locationReverifiedAt is timestamp)
+        && (!('diagnosisNote' in d) || (d.diagnosisNote is string && d.diagnosisNote.size() <= 600))
+        && (!('estimatePartsCost' in d) || (d.estimatePartsCost is int && d.estimatePartsCost >= 0 && d.estimatePartsCost <= 200000))
+        && (!('estimateLabourCost' in d) || (d.estimateLabourCost is int && d.estimateLabourCost >= 0 && d.estimateLabourCost <= 100000))
+        && (!('estimateTax' in d) || (d.estimateTax is int && d.estimateTax >= 0 && d.estimateTax <= 100000))
+        && (!('estimateTotal' in d) || (d.estimateTotal is int && d.estimateTotal >= 0 && d.estimateTotal <= 400000))
+        && (!('estimateNote' in d) || (d.estimateNote is string && d.estimateNote.size() <= 400))
+        && (!('estimateDecision' in d) || d.estimateDecision in ['NONE', 'PENDING', 'APPROVED', 'REJECTED'])
+        && (!('rejectionReason' in d) || d.rejectionReason in ['', 'PRICE_TOO_HIGH', 'UNDER_WARRANTY', 'DECISION_PENDING', 'OTHER'])
+        && (!('rejectionRemarks' in d) || (d.rejectionRemarks is string && d.rejectionRemarks.size() <= 400))
+        && (!('materialPausedReason' in d) || (d.materialPausedReason is string && d.materialPausedReason.size() <= 300))
+        && (!('materialExpectedDays' in d) || (d.materialExpectedDays is int && d.materialExpectedDays >= 0 && d.materialExpectedDays <= 90))
+        && (!('proofImageUrls' in d) || (d.proofImageUrls is list && d.proofImageUrls.size() <= 10))
+        && (!('proofNote' in d) || (d.proofNote is string && d.proofNote.size() <= 400))
+        && (!('invoiceNumber' in d) || (d.invoiceNumber is string && d.invoiceNumber.size() <= 60))
+        && (!('invoiceSubtotal' in d) || (d.invoiceSubtotal is int && d.invoiceSubtotal >= 0 && d.invoiceSubtotal <= 400000))
+        && (!('invoiceTax' in d) || (d.invoiceTax is int && d.invoiceTax >= 0 && d.invoiceTax <= 100000))
+        && (!('invoiceTotal' in d) || (d.invoiceTotal is int && d.invoiceTotal >= 0 && d.invoiceTotal <= 500000))
+        && (!('paymentMethodCollected' in d) || d.paymentMethodCollected in ['', 'ONLINE', 'CASH'])
+        && (!('paymentReceivedAt' in d) || d.paymentReceivedAt is timestamp)
+        && (!('closedAt' in d) || d.closedAt is timestamp)
         && d.milestonesJson is string && d.milestonesJson.size() <= 4000
         && d.createdAt is timestamp
         && d.updatedAt is timestamp;
@@ -575,7 +612,27 @@ service cloud.firestore {
             existing().userId == request.auth.uid
             && existing().get('arrivalStatus', 'NONE') == 'PENDING_USER'
             && incoming().arrivalStatus == 'VERIFIED'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'arrivalVerifiedAt', 'statusLabel', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'arrivalVerifiedAt', 'workflowStage', 'statusLabel', 'progress', 'updatedAt'])
+          )
+          || (
+            existing().userId == request.auth.uid
+            && existing().get('estimateDecision', 'NONE') == 'PENDING'
+            && incoming().estimateDecision == 'APPROVED'
+            && incoming().workflowStage == 'ESTIMATE_APPROVED'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['estimateDecision', 'workflowStage', 'statusLabel', 'etaText', 'progress', 'updatedAt'])
+          )
+          || (
+            existing().userId == request.auth.uid
+            && existing().get('estimateDecision', 'NONE') == 'PENDING'
+            && incoming().estimateDecision == 'REJECTED'
+            && incoming().workflowStage == 'JOB_CLOSED_REJECTED'
+            && incoming().status == 'CANCELLED'
+            && incoming().rejectionReason in ['PRICE_TOO_HIGH', 'UNDER_WARRANTY', 'DECISION_PENDING', 'OTHER']
+            && (incoming().rejectionReason != 'OTHER' || incoming().get('rejectionRemarks', '').size() >= 1)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'estimateDecision', 'workflowStage', 'rejectionReason', 'rejectionRemarks',
+              'status', 'statusLabel', 'etaText', 'progress', 'closedAt', 'updatedAt'
+            ])
           )
           || (
             isApprovedExpert()
@@ -586,7 +643,28 @@ service cloud.firestore {
             isApprovedExpert()
             && existing().get('arrivalStatus', 'NONE') == 'PENDING_USER'
             && incoming().arrivalStatus == 'VERIFIED'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'arrivalVerifiedAt', 'statusLabel', 'expertUid', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'arrivalVerifiedAt', 'workflowStage', 'statusLabel', 'progress', 'expertUid', 'updatedAt'])
+          )
+          || (
+            isApprovedExpert()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'statusLabel', 'etaText', 'progress', 'expertUid', 'arrivalStatus', 'arrivalVerifiedAt',
+              'workflowStage', 'locationVerifiedAt', 'locationVerifiedDistanceM', 'locationReverifiedAt',
+              'diagnosisNote', 'estimatePartsCost', 'estimateLabourCost', 'estimateTax', 'estimateTotal',
+              'estimateNote', 'estimateDecision', 'materialPausedReason', 'materialExpectedDays',
+              'proofImageUrls', 'proofNote', 'invoiceNumber', 'invoiceSubtotal', 'invoiceTax',
+              'invoiceTotal', 'paymentMethodCollected', 'paymentReceivedAt', 'closedAt', 'updatedAt'
+            ])
+            && (
+              incoming().status == existing().status
+              || (existing().status == 'PENDING' && incoming().status == 'ACTIVE')
+              || (
+                existing().status == 'ACTIVE'
+                && incoming().status == 'COMPLETED'
+                && incoming().get('workflowStage', '') == 'JOB_CLOSED'
+                && incoming().get('paymentMethodCollected', '') in ['ONLINE', 'CASH']
+              )
+            )
           )
         );
       allow delete: if hasAdminPerm('canOrders');

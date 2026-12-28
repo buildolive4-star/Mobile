@@ -655,18 +655,27 @@ private fun OrderCard(
 ) {
     var showAssign by remember { mutableStateOf(false) }
     val tech = state.technicians.find { it.id == b.technicianId }
-    val color = when (b.status) {
-        "PENDING" -> VibrantOrange
-        "ACTIVE" -> ElectricBlue
-        "COMPLETED" -> EmeraldSuccess
+    val isRejectedClosed = b.workflowStage == "JOB_CLOSED_REJECTED" || b.estimateDecision == "REJECTED"
+    val isPaused = b.workflowStage == "JOB_PAUSED"
+    val color = when {
+        isRejectedClosed -> CoralAlert
+        isPaused -> VibrantOrange
+        b.status == "PENDING" -> VibrantOrange
+        b.status == "ACTIVE" -> ElectricBlue
+        b.status == "COMPLETED" -> EmeraldSuccess
         else -> CoralAlert
+    }
+    val badgeLabel = when {
+        isRejectedClosed -> "CLOSED • REJECTED"
+        b.workflowStage.isNotBlank() -> b.workflowStage.replace('_', ' ')
+        else -> b.status
     }
     AdminCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(b.bookingId, style = MaterialTheme.typography.labelSmall.copy(color = MistText, fontWeight = FontWeight.Bold))
                 Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
-                    Text(b.status, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.Bold, fontSize = 10.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                    Text(badgeLabel, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.Bold, fontSize = 10.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -706,16 +715,43 @@ private fun OrderCard(
                         )
                     }
                 }
+                if (b.estimateTotal > 0) {
+                    Text(
+                        "Estimate: ₹${b.estimateTotal} (${b.estimateDecision})",
+                        style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold)
+                    )
+                }
+                if (isRejectedClosed && b.rejectionReason.isNotBlank()) {
+                    val rem = if (b.rejectionRemarks.isNotBlank()) " — ${b.rejectionRemarks}" else ""
+                    Text(
+                        "Rejected Reason: ${b.rejectionReason}$rem",
+                        style = MaterialTheme.typography.labelSmall.copy(color = CoralAlert, fontWeight = FontWeight.Bold)
+                    )
+                }
+                if (b.workflowStage == "JOB_PAUSED" && b.materialPausedReason.isNotBlank()) {
+                    Text(
+                        "Paused: ${b.materialPausedReason} (~${b.materialExpectedDays}d)",
+                        style = MaterialTheme.typography.labelSmall.copy(color = VibrantOrange, fontWeight = FontWeight.Bold)
+                    )
+                }
+                if (b.invoiceNumber.isNotBlank()) {
+                    val payInfo = if (b.paymentMethodCollected.isNotBlank()) " • Paid (${b.paymentMethodCollected})" else ""
+                    Text(
+                        "Invoice: ${b.invoiceNumber} • ₹${b.invoiceTotal}$payInfo",
+                        style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                    )
+                }
                 if (b.problemNote.isNotBlank()) {
                     Text("Issue: ${b.problemNote}", style = MaterialTheme.typography.labelSmall.copy(color = InkDark))
                 }
             }
-            if (b.issueImageUrls.isNotEmpty()) {
+            if (b.issueImageUrls.isNotEmpty() || b.proofImageUrls.isNotEmpty()) {
+                val combined = (b.issueImageUrls + b.proofImageUrls).distinct()
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(b.issueImageUrls) { imgUrl ->
+                    items(combined) { imgUrl ->
                         AsyncImage(
                             model = imgUrl,
-                            contentDescription = "Customer laptop issue photo",
+                            contentDescription = "Booking / proof photo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1F5F9))
                         )

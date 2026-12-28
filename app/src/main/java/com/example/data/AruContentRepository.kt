@@ -302,7 +302,9 @@ class AruContentRepository(
                 mapOf(
                     "arrivalStatus" to "VERIFIED",
                     "arrivalVerifiedAt" to FieldValue.serverTimestamp(),
-                    "statusLabel" to "Arrival Verified by User",
+                    "workflowStage" to "OTP_VERIFIED",
+                    "statusLabel" to "Customer Verified • Ready for Diagnosis",
+                    "progress" to 0.42,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
