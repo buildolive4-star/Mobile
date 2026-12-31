@@ -10,6 +10,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -273,16 +274,82 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
         )
     }
 
+    val activeBookingId = state.bookings.firstOrNull {
+        it.status == "PENDING" || it.status == "ACTIVE"
+    }?.bookingId.orEmpty()
+
+    val fetchGpsSnapshot: () -> Unit = {
+        val locManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        if (locManager != null && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            runCatching {
+                val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                var best: Location? = null
+                for (p in providers) {
+                    val l = runCatching { locManager.getLastKnownLocation(p) }.getOrNull() ?: continue
+                    if (best == null || l.accuracy < best.accuracy) best = l
+                }
+                if (best != null) {
+                    lastCoords = best.latitude to best.longitude
+                    vm.updateLiveLocation(
+                        lat = best.latitude,
+                        lng = best.longitude,
+                        areaName = state.profile?.areaName.orEmpty(),
+                        isOnTrip = isTripActive,
+                        activeBookingId = activeBookingId
+                    )
+                }
+                val activeProvider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                    .firstOrNull { runCatching { locManager.isProviderEnabled(it) }.getOrDefault(false) }
+                if (activeProvider != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        locManager.getCurrentLocation(activeProvider, null, context.mainExecutor) { loc ->
+                            if (loc != null) {
+                                lastCoords = loc.latitude to loc.longitude
+                                vm.updateLiveLocation(
+                                    lat = loc.latitude,
+                                    lng = loc.longitude,
+                                    areaName = state.profile?.areaName.orEmpty(),
+                                    isOnTrip = isTripActive,
+                                    activeBookingId = activeBookingId
+                                )
+                            }
+                        }
+                    } else {
+                        val oneShot = object : LocationListener {
+                            override fun onLocationChanged(location: Location) {
+                                runCatching { locManager.removeUpdates(this) }
+                                lastCoords = location.latitude to location.longitude
+                                vm.updateLiveLocation(
+                                    lat = location.latitude,
+                                    lng = location.longitude,
+                                    areaName = state.profile?.areaName.orEmpty(),
+                                    isOnTrip = isTripActive,
+                                    activeBookingId = activeBookingId
+                                )
+                            }
+                        }
+                        locManager.requestLocationUpdates(activeProvider, 0L, 0f, oneShot, Looper.getMainLooper())
+                    }
+                }
+            }
+        }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasLocationPermission = granted
-        if (granted) isTripActive = true
+        if (granted) {
+            isTripActive = true
+            fetchGpsSnapshot()
+        }
     }
 
-    val activeBookingId = state.bookings.firstOrNull {
-        it.status == "PENDING" || it.status == "ACTIVE"
-    }?.bookingId.orEmpty()
+    LaunchedEffect(state.isApproved, hasLocationPermission) {
+        if (state.isApproved && hasLocationPermission) {
+            fetchGpsSnapshot()
+        }
+    }
 
     DisposableEffect(isTripActive, hasLocationPermission, state.isApproved) {
         val locManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
@@ -437,6 +504,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                         if (enable) {
                                             if (hasLocationPermission) {
                                                 isTripActive = true
+                                                fetchGpsSnapshot()
                                             } else {
                                                 locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                                             }
@@ -447,6 +515,11 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                         }
                                     },
                                     onSyncLocationNow = {
+                                        if (hasLocationPermission) {
+                                            fetchGpsSnapshot()
+                                        } else {
+                                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                        }
                                         val c = lastCoords ?: ((state.profile?.lat ?: 26.9124) to (state.profile?.lng ?: 75.7873))
                                         vm.updateLiveLocation(c.first, c.second, state.profile?.areaName.orEmpty(), true, activeBookingId)
                                     },
@@ -456,11 +529,24 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                         vm.openBookingDetail(id)
                                         vm.selectTab(EngineerTab.JOBS)
                                     },
-                                    onRequestArrival = vm::requestArrivalApproval
+                                    onAcceptAndStartJob = { id ->
+                                        vm.acceptJob(id)
+                                        vm.openBookingDetail(id)
+                                        vm.selectTab(EngineerTab.JOBS)
+                                    }
                                 )
                                 EngineerTab.JOBS -> EngineerJobsTab(
                                     state = state,
                                     currentCoords = lastCoords,
+                                    hasLocationPermission = hasLocationPermission,
+                                    onRequestGpsFix = {
+                                        if (!hasLocationPermission) {
+                                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                        } else {
+                                            isTripActive = true
+                                            fetchGpsSnapshot()
+                                        }
+                                    },
                                     onSelectFilter = vm::selectJobFilter,
                                     onOpenBooking = vm::openBookingDetail,
                                     onRequestArrival = vm::requestArrivalApproval,

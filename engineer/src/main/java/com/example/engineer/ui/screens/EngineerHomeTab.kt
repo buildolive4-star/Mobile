@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.engineer.model.EngineerBooking
 import com.example.engineer.model.EngineerUiState
+import com.example.engineer.model.WorkflowStage
 import com.example.engineer.ui.components.SectionHeading
 import com.example.engineer.ui.components.StatusPill
 import com.example.engineer.ui.theme.BorderSoft
@@ -74,12 +75,16 @@ fun EngineerHomeTab(
     onOpenJobs: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenBooking: (String) -> Unit,
-    onRequestArrival: (String) -> Unit
+    onAcceptAndStartJob: (String) -> Unit
 ) {
     val profile = state.profile
     val activeJobs = state.bookings.filter { it.status == "PENDING" || it.status == "ACTIVE" }
-    val pendingUserCount = activeJobs.count { it.arrivalStatus == "PENDING_USER" }
-    val verifiedCount = activeJobs.count { it.arrivalStatus == "VERIFIED" }
+    val pendingUserCount = activeJobs.count {
+        it.stageEnum == WorkflowStage.LOCATION_VERIFIED || it.stageEnum == WorkflowStage.ESTIMATE_GENERATED
+    }
+    val pausedCount = activeJobs.count {
+        it.stageEnum == WorkflowStage.JOB_PAUSED || it.stageEnum == WorkflowStage.MATERIAL_AVAILABLE
+    }
     val totalValue = activeJobs.sumOf { (it.price - it.discount).coerceAtLeast(0) }
 
     LazyColumn(
@@ -258,9 +263,9 @@ fun EngineerHomeTab(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricTile("Active", activeJobs.size.toString(), UcBlack, Icons.AutoMirrored.Rounded.Assignment, Modifier.weight(1f), onOpenJobs)
-                MetricTile("Awaiting", pendingUserCount.toString(), VibrantOrange, Icons.Rounded.LocationOn, Modifier.weight(1f), onOpenJobs)
-                MetricTile("Verified", verifiedCount.toString(), UcGreen, Icons.Rounded.Verified, Modifier.weight(1f), onOpenJobs)
+                MetricTile("Open Jobs", activeJobs.size.toString(), UcBlack, Icons.AutoMirrored.Rounded.Assignment, Modifier.weight(1f), onOpenJobs)
+                MetricTile("Awaiting User", pendingUserCount.toString(), VibrantOrange, Icons.Rounded.LocationOn, Modifier.weight(1f), onOpenJobs)
+                MetricTile("Paused", pausedCount.toString(), UcViolet, Icons.Rounded.Verified, Modifier.weight(1f), onOpenJobs)
             }
         }
 
@@ -335,7 +340,7 @@ fun EngineerHomeTab(
                 CompactHomeJobCard(
                     job = job,
                     onOpen = { onOpenBooking(job.bookingId) },
-                    onRequestArrival = { onRequestArrival(job.bookingId) }
+                    onAcceptAndStart = { onAcceptAndStartJob(job.bookingId) }
                 )
             }
         }
@@ -393,11 +398,15 @@ private fun MetricTile(
 private fun CompactHomeJobCard(
     job: EngineerBooking,
     onOpen: () -> Unit,
-    onRequestArrival: () -> Unit
+    onAcceptAndStart: () -> Unit
 ) {
-    val badgeColor = when (job.arrivalStatus) {
-        "VERIFIED" -> UcGreen
-        "PENDING_USER" -> VibrantOrange
+    val stage = job.stageEnum
+    val badgeColor = when (stage) {
+        WorkflowStage.JOB_CLOSED, WorkflowStage.PAYMENT_RECEIVED,
+        WorkflowStage.ESTIMATE_APPROVED, WorkflowStage.JOB_IN_PROGRESS,
+        WorkflowStage.JOB_RESUMED, WorkflowStage.WORK_COMPLETED -> UcGreen
+        WorkflowStage.JOB_PAUSED, WorkflowStage.ESTIMATE_GENERATED,
+        WorkflowStage.LOCATION_VERIFIED -> VibrantOrange
         else -> UcViolet
     }
     EngineerCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
@@ -428,11 +437,7 @@ private fun CompactHomeJobCard(
                 }
                 Spacer(Modifier.width(8.dp))
                 StatusPill(
-                    label = when (job.arrivalStatus) {
-                        "VERIFIED" -> "Verified"
-                        "PENDING_USER" -> "Awaiting"
-                        else -> job.status
-                    },
+                    label = stage.label,
                     color = badgeColor
                 )
             }
@@ -454,19 +459,37 @@ private fun CompactHomeJobCard(
                 )
             }
 
-            if (job.arrivalStatus == "NONE") {
+            if (stage == WorkflowStage.ASSIGNED) {
                 Button(
-                    onClick = onRequestArrival,
+                    onClick = onAcceptAndStart,
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = UcBlack),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .testTag("home_mark_arrived_${job.bookingId}")
+                        .testTag("home_accept_start_${job.bookingId}")
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Mark Arrived • Request Approval", color = PureWhite, fontWeight = FontWeight.Bold)
+                    Text("Accept & Start Job", color = PureWhite, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = onOpen,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, UcBlack),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("home_continue_${job.bookingId}")
+                ) {
+                    Text(
+                        text = "Continue: ${stage.label} →",
+                        color = UcBlack,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

@@ -431,10 +431,10 @@ test("Expert applications & WebRTC call sessions enforce approval and participan
   // Now any signed-in user can read APPROVED expert profile
   await assertSucceeds(getDoc(doc(callerDb, "expert_applications", "exp_1")));
 
-  // WebRTC call session between caller_1 and exp_1
-  await assertSucceeds(setDoc(doc(callerDb, "call_sessions", "call_101"), {
-    callerUid: "caller_1",
-    callerName: "Aarav",
+  // WebRTC call session created by Admin and answered by exp_1
+  await assertSucceeds(setDoc(doc(adminDb, "call_sessions", "call_101"), {
+    callerUid: "admin_uid_1",
+    callerName: "ARU Admin",
     expertUid: "exp_1",
     expertName: "Vikram",
     offerSdp: "v=0...",
@@ -489,6 +489,210 @@ test("Complaints support Admin location tracking and approval", async () => {
     adminNote: "Replacement trackpad approved under warranty",
     approved: true,
     updatedAgo: "Just now",
+    updatedAt: Timestamp.now(),
+  }));
+});
+
+test("Approved Engineer can execute full 14-step repair workflow and Customer can approve/reject estimate", async () => {
+  const customerDb = dbForUser("cust_1", { email: "cust1@gmail.com", email_verified: true });
+  const expertDb = dbForUser("exp_wf_1", { email: "expwf1@gmail.com", email_verified: true });
+  const adminDb = dbForAdmin();
+  const now = Timestamp.now();
+
+  await assertSucceeds(setDoc(doc(expertDb, "expert_applications", "exp_wf_1"), {
+    userId: "exp_wf_1",
+    displayName: "Arjun Partner",
+    email: "expwf1@gmail.com",
+    phone: "+919822223333",
+    specialty: "Laptop Motherboard",
+    experienceYears: 5,
+    bio: "Certified partner",
+    areaName: "Kalyan East",
+    lat: 19.23,
+    lng: 73.13,
+    photoUrl: "",
+    status: "PENDING",
+    createdAt: now,
+    updatedAt: now,
+  }));
+  await assertSucceeds(updateDoc(doc(adminDb, "expert_applications", "exp_wf_1"), {
+    status: "APPROVED",
+    updatedAt: Timestamp.now(),
+  }));
+
+  await assertSucceeds(setDoc(doc(customerDb, "bookings", "FXL-WF-1"), sampleBooking("cust_1", "PENDING", {
+    arrivalStatus: "NONE",
+    arrivalOtp: "4821",
+    workflowStage: "ASSIGNED",
+  })));
+
+  // 1. Accept job
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    status: "ACTIVE",
+    workflowStage: "ACCEPTED",
+    expertUid: "exp_wf_1",
+    statusLabel: "Job Accepted by Partner",
+    etaText: "On the way",
+    progress: 0.25,
+    updatedAt: Timestamp.now(),
+  }));
+
+  // 2. Verify location
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    locationVerifiedDistanceM: 120.0,
+    status: "ACTIVE",
+    workflowStage: "LOCATION_VERIFIED",
+    locationVerifiedAt: Timestamp.now(),
+    arrivalStatus: "PENDING_USER",
+    statusLabel: "Location Verified (120m) • Ask OTP",
+    etaText: "At Doorstep",
+    progress: 0.35,
+    updatedAt: Timestamp.now(),
+  }));
+
+  // 3. Verify OTP
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    arrivalStatus: "VERIFIED",
+    arrivalVerifiedAt: Timestamp.now(),
+    workflowStage: "OTP_VERIFIED",
+    statusLabel: "Customer OTP Verified • Ready for Diagnosis",
+    progress: 0.42,
+    expertUid: "exp_wf_1",
+    updatedAt: Timestamp.now(),
+  }));
+
+  // 4. Diagnosis + 5. Estimate
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "DIAGNOSIS",
+    diagnosisNote: "Flex cable torn",
+    statusLabel: "Diagnosis Completed • Preparing Estimate",
+    progress: 0.50,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "ESTIMATE_GENERATED",
+    estimatePartsCost: 1500,
+    estimateLabourCost: 499,
+    estimateTax: 0,
+    estimateTotal: 1999,
+    estimateNote: "OEM display cable",
+    estimateDecision: "PENDING",
+    statusLabel: "Estimate Sent (₹1999) • Awaiting Approval",
+    etaText: "Review pending",
+    progress: 0.55,
+    updatedAt: Timestamp.now(),
+  }));
+
+  // 6. Customer Approves Estimate
+  await assertSucceeds(updateDoc(doc(customerDb, "bookings", "FXL-WF-1"), {
+    estimateDecision: "APPROVED",
+    workflowStage: "ESTIMATE_APPROVED",
+    statusLabel: "Estimate Approved • Repair Authorized",
+    etaText: "Starting repair",
+    progress: 0.60,
+    updatedAt: Timestamp.now(),
+  }));
+
+  // 7-14: Start Repair -> Pause -> Material Available -> Re-verify -> Resume -> Complete -> Proof -> Invoice -> Payment -> Close
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "JOB_IN_PROGRESS",
+    status: "ACTIVE",
+    statusLabel: "Repair In Progress",
+    etaText: "Working on site",
+    progress: 0.65,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "JOB_PAUSED",
+    materialPausedReason: "Part out of stock",
+    materialExpectedDays: 2,
+    status: "ACTIVE",
+    statusLabel: "Paused • Material Unavailable (2 d)",
+    etaText: "Parts in ~2 days",
+    progress: 0.62,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "MATERIAL_AVAILABLE",
+    statusLabel: "Material Available • Re-Verify Location",
+    etaText: "Ready to revisit",
+    progress: 0.66,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    locationVerifiedDistanceM: 45.0,
+    status: "ACTIVE",
+    workflowStage: "LOCATION_VERIFIED_AGAIN",
+    locationReverifiedAt: Timestamp.now(),
+    statusLabel: "Location Re-Verified (45m)",
+    etaText: "At Doorstep",
+    progress: 0.68,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "JOB_RESUMED",
+    status: "ACTIVE",
+    statusLabel: "Job Resumed • Repair Continuing",
+    etaText: "Repairing now",
+    progress: 0.72,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "WORK_COMPLETED",
+    statusLabel: "Work Completed • Upload Proof Photos",
+    etaText: "Testing done",
+    progress: 0.80,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "PROOF_UPLOADED",
+    proofImageUrls: ["https://i.ibb.co/demo/proof1.jpg"],
+    proofNote: "Tested OK",
+    statusLabel: "Work Proof Uploaded • Ready for Invoice",
+    progress: 0.86,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "INVOICE_GENERATED",
+    invoiceNumber: "INV-WF1-101",
+    invoiceSubtotal: 1999,
+    invoiceTax: 0,
+    invoiceTotal: 1999,
+    statusLabel: "Invoice INV-WF1-101 Generated (₹1999)",
+    etaText: "Payment due",
+    progress: 0.92,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "PAYMENT_RECEIVED",
+    paymentMethodCollected: "ONLINE",
+    paymentReceivedAt: Timestamp.now(),
+    statusLabel: "Payment Received (ONLINE)",
+    etaText: "Paid",
+    progress: 0.96,
+    updatedAt: Timestamp.now(),
+  }));
+  await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
+    expertUid: "exp_wf_1",
+    workflowStage: "JOB_CLOSED",
+    paymentMethodCollected: "ONLINE",
+    status: "COMPLETED",
+    statusLabel: "Job Closed • Completed",
+    etaText: "Completed",
+    progress: 1.0,
+    closedAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   }));
 });

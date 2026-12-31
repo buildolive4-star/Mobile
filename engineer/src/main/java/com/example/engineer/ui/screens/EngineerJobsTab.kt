@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -77,12 +78,14 @@ import com.example.engineer.ui.theme.VibrantOrange
 fun EngineerJobsTab(
     state: EngineerUiState,
     currentCoords: Pair<Double, Double>? = null,
+    hasLocationPermission: Boolean = true,
+    onRequestGpsFix: () -> Unit = {},
     onSelectFilter: (JobFilter) -> Unit,
     onOpenBooking: (String?) -> Unit,
     onRequestArrival: (String) -> Unit,
     onVerifyOtp: (bookingId: String, enteredOtp: String, expectedOtp: String) -> Unit = { _, _, _ -> },
     onAcceptJob: (String) -> Unit = {},
-    onVerifyLocation: (bookingId: String, distanceMeters: Double, isReverify: Boolean) -> Unit = { _, _, _ -> },
+    onVerifyLocation: (bookingId: String, distanceMeters: Double, isReverify: Boolean, enforce600m: Boolean) -> Unit = { _, _, _, _ -> },
     onSaveDiagnosis: (bookingId: String, note: String) -> Unit = { _, _ -> },
     onGenerateEstimate: (bookingId: String, parts: Int, labour: Int, tax: Int, note: String) -> Unit = { _, _, _, _, _ -> },
     onStartRepair: (String) -> Unit = {},
@@ -103,12 +106,14 @@ fun EngineerJobsTab(
             job = selected,
             isBusy = state.isBusy,
             currentCoords = currentCoords,
+            hasLocationPermission = hasLocationPermission,
+            onRequestGpsFix = onRequestGpsFix,
             adminSupportPhone = state.storefront.supportPhone,
             adminWhatsapp = state.storefront.whatsappNumber,
             onBack = { onOpenBooking(null) },
             actions = EngineerWorkflowActions(
                 onAcceptJob = { onAcceptJob(selected.bookingId) },
-                onVerifyLocation = { d, rev -> onVerifyLocation(selected.bookingId, d, rev) },
+                onVerifyLocation = { d, rev, enforce -> onVerifyLocation(selected.bookingId, d, rev, enforce) },
                 onRequestArrival = { onRequestArrival(selected.bookingId) },
                 onVerifyOtp = { entered -> onVerifyOtp(selected.bookingId, entered, selected.arrivalOtp) },
                 onSaveDiagnosis = { note -> onSaveDiagnosis(selected.bookingId, note) },
@@ -284,6 +289,8 @@ private fun EngineerJobDetailScreen(
     job: EngineerBooking,
     isBusy: Boolean,
     currentCoords: Pair<Double, Double>?,
+    hasLocationPermission: Boolean,
+    onRequestGpsFix: () -> Unit,
     adminSupportPhone: String,
     adminWhatsapp: String,
     onBack: () -> Unit,
@@ -306,6 +313,7 @@ private fun EngineerJobDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CanvasBg)
+            .imePadding()
     ) {
         Surface(color = PureWhite, shadowElevation = 0.dp, border = BorderStroke(1.dp, BorderSoft)) {
             Row(
@@ -332,6 +340,16 @@ private fun EngineerJobDetailScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                WorkflowActionPanel(
+                    job = job,
+                    isBusy = isBusy,
+                    currentCoords = currentCoords,
+                    hasLocationPermission = hasLocationPermission,
+                    onRequestGpsFix = onRequestGpsFix,
+                    actions = actions
+                )
+            }
             item {
                 EngineerCard(modifier = Modifier.fillMaxWidth(), borderAccent = EmeraldPrimary) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -395,10 +413,10 @@ private fun EngineerJobDetailScreen(
                                     Text("Admin WA")
                                 }
                             }
-                            if (job.destLat != 0.0 && job.destLng != 0.0) {
+                            if (job.effectiveDestLat != 0.0 && job.effectiveDestLng != 0.0) {
                                 OutlinedButton(
                                     onClick = {
-                                        val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${job.destLat},${job.destLng}")
+                                        val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${job.effectiveDestLat},${job.effectiveDestLng}")
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                                     },
                                     shape = RoundedCornerShape(10.dp),
@@ -458,12 +476,5 @@ private fun EngineerJobDetailScreen(
                 WorkflowDataSummaryCards(job = job)
             }
         }
-
-        WorkflowActionPanel(
-            job = job,
-            isBusy = isBusy,
-            currentCoords = currentCoords,
-            actions = actions
-        )
     }
 }

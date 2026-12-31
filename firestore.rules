@@ -116,73 +116,41 @@ service cloud.firestore {
           'paymentMethodCollected', 'paymentReceivedAt', 'closedAt',
           'milestonesJson', 'createdAt', 'updatedAt'
         ])
-        && nonEmptyStr(d.userId, 128)
-        && (!('customerName' in d) || (d.customerName is string && d.customerName.size() <= 120))
-        && (!('customerPhone' in d) || (d.customerPhone is string && d.customerPhone.size() <= 30))
-        && (!('customerLat' in d) || isNum(d.customerLat))
-        && (!('customerLng' in d) || isNum(d.customerLng))
-        && nonEmptyStr(d.serviceId, 80)
-        && nonEmptyStr(d.serviceName, 120)
-        && nonEmptyStr(d.serviceKind, 40)
-        && nonEmptyStr(d.laptopName, 120)
-        && nonEmptyStr(d.brandName, 64)
-        && nonEmptyStr(d.technicianId, 80)
-        && (!('expertUid' in d) || (d.expertUid is string && d.expertUid.size() <= 128))
+        && d.userId is string && d.userId.size() >= 1 && d.userId.size() <= 128
+        && d.serviceId is string && d.serviceId.size() >= 1 && d.serviceId.size() <= 80
+        && d.serviceName is string && d.serviceName.size() >= 1 && d.serviceName.size() <= 120
+        && d.serviceKind is string && d.serviceKind.size() >= 1 && d.serviceKind.size() <= 40
+        && d.laptopName is string && d.laptopName.size() >= 1 && d.laptopName.size() <= 120
+        && d.brandName is string && d.brandName.size() >= 1 && d.brandName.size() <= 64
+        && d.technicianId is string && d.technicianId.size() >= 1 && d.technicianId.size() <= 80
         && d.price is int && d.price >= 0 && d.price <= 200000
         && d.discount is int && d.discount >= 0 && d.discount <= 50000
         && d.status in ['PENDING', 'ACTIVE', 'COMPLETED', 'CANCELLED']
-        && nonEmptyStr(d.statusLabel, 100)
-        && nonEmptyStr(d.etaText, 64)
-        && isNum(d.progress) && d.progress >= 0.0 && d.progress <= 1.0
-        && nonEmptyStr(d.scheduledLabel, 100)
-        && nonEmptyStr(d.paymentLabel, 120)
-        && isNum(d.destX) && d.destX >= 0.0 && d.destX <= 1.0
-        && isNum(d.destY) && d.destY >= 0.0 && d.destY <= 1.0
-        && isNum(d.destLat)
-        && isNum(d.destLng)
-        && nonEmptyStr(d.addressArea, 120)
-        && (!('addressText' in d) || (d.addressText is string && d.addressText.size() <= 260))
-        && (!('problemNote' in d) || (d.problemNote is string && d.problemNote.size() <= 600))
-        && (!('issueImageUrls' in d) || (d.issueImageUrls is list && d.issueImageUrls.size() <= 5))
-        && (!('isCustomProblem' in d) || d.isCustomProblem is bool)
-        && (!('selectedProblems' in d) || (d.selectedProblems is list && d.selectedProblems.size() <= 20))
+        && d.statusLabel is string && d.statusLabel.size() >= 1 && d.statusLabel.size() <= 100
+        && d.etaText is string && d.etaText.size() >= 1 && d.etaText.size() <= 64
+        && d.progress is number && d.progress >= 0.0 && d.progress <= 1.0
+        && d.scheduledLabel is string && d.scheduledLabel.size() >= 1 && d.scheduledLabel.size() <= 100
+        && d.paymentLabel is string && d.paymentLabel.size() >= 1 && d.paymentLabel.size() <= 120
+        && d.destX is number && d.destY is number && d.destLat is number && d.destLng is number
+        && d.addressArea is string && d.addressArea.size() >= 1 && d.addressArea.size() <= 120
+        && d.milestonesJson is string && d.milestonesJson.size() <= 4000
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp
         && (!('arrivalStatus' in d) || d.arrivalStatus in ['NONE', 'PENDING_USER', 'VERIFIED'])
-        && (!('arrivalOtp' in d) || (d.arrivalOtp is string && d.arrivalOtp.size() <= 8))
-        && (!('arrivalVerifiedAt' in d) || (d.arrivalVerifiedAt is string && d.arrivalVerifiedAt.size() <= 64) || d.arrivalVerifiedAt is timestamp)
         && (!('workflowStage' in d) || d.workflowStage in [
-          'ASSIGNED', 'ACCEPTED', 'LOCATION_VERIFIED', 'OTP_VERIFIED', 'DIAGNOSIS',
+          '', 'ASSIGNED', 'ACCEPTED', 'LOCATION_VERIFIED', 'OTP_VERIFIED', 'DIAGNOSIS',
           'ESTIMATE_GENERATED', 'ESTIMATE_APPROVED', 'ESTIMATE_REJECTED',
           'JOB_IN_PROGRESS', 'JOB_PAUSED', 'MATERIAL_AVAILABLE',
           'LOCATION_VERIFIED_AGAIN', 'JOB_RESUMED', 'WORK_COMPLETED',
           'PROOF_UPLOADED', 'INVOICE_GENERATED', 'PAYMENT_RECEIVED',
           'JOB_CLOSED', 'JOB_CLOSED_REJECTED'
         ])
-        && (!('locationVerifiedAt' in d) || d.locationVerifiedAt is timestamp)
-        && (!('locationVerifiedDistanceM' in d) || (isNum(d.locationVerifiedDistanceM) && d.locationVerifiedDistanceM >= 0 && d.locationVerifiedDistanceM <= 100000))
-        && (!('locationReverifiedAt' in d) || d.locationReverifiedAt is timestamp)
-        && (!('diagnosisNote' in d) || (d.diagnosisNote is string && d.diagnosisNote.size() <= 600))
-        && (!('estimatePartsCost' in d) || (d.estimatePartsCost is int && d.estimatePartsCost >= 0 && d.estimatePartsCost <= 200000))
-        && (!('estimateLabourCost' in d) || (d.estimateLabourCost is int && d.estimateLabourCost >= 0 && d.estimateLabourCost <= 100000))
-        && (!('estimateTax' in d) || (d.estimateTax is int && d.estimateTax >= 0 && d.estimateTax <= 100000))
-        && (!('estimateTotal' in d) || (d.estimateTotal is int && d.estimateTotal >= 0 && d.estimateTotal <= 400000))
-        && (!('estimateNote' in d) || (d.estimateNote is string && d.estimateNote.size() <= 400))
         && (!('estimateDecision' in d) || d.estimateDecision in ['NONE', 'PENDING', 'APPROVED', 'REJECTED'])
         && (!('rejectionReason' in d) || d.rejectionReason in ['', 'PRICE_TOO_HIGH', 'UNDER_WARRANTY', 'DECISION_PENDING', 'OTHER'])
-        && (!('rejectionRemarks' in d) || (d.rejectionRemarks is string && d.rejectionRemarks.size() <= 400))
-        && (!('materialPausedReason' in d) || (d.materialPausedReason is string && d.materialPausedReason.size() <= 300))
-        && (!('materialExpectedDays' in d) || (d.materialExpectedDays is int && d.materialExpectedDays >= 0 && d.materialExpectedDays <= 90))
-        && (!('proofImageUrls' in d) || (d.proofImageUrls is list && d.proofImageUrls.size() <= 10))
-        && (!('proofNote' in d) || (d.proofNote is string && d.proofNote.size() <= 400))
-        && (!('invoiceNumber' in d) || (d.invoiceNumber is string && d.invoiceNumber.size() <= 60))
-        && (!('invoiceSubtotal' in d) || (d.invoiceSubtotal is int && d.invoiceSubtotal >= 0 && d.invoiceSubtotal <= 400000))
-        && (!('invoiceTax' in d) || (d.invoiceTax is int && d.invoiceTax >= 0 && d.invoiceTax <= 100000))
-        && (!('invoiceTotal' in d) || (d.invoiceTotal is int && d.invoiceTotal >= 0 && d.invoiceTotal <= 500000))
         && (!('paymentMethodCollected' in d) || d.paymentMethodCollected in ['', 'ONLINE', 'CASH'])
-        && (!('paymentReceivedAt' in d) || d.paymentReceivedAt is timestamp)
-        && (!('closedAt' in d) || d.closedAt is timestamp)
-        && d.milestonesJson is string && d.milestonesJson.size() <= 4000
-        && d.createdAt is timestamp
-        && d.updatedAt is timestamp;
+        && (!('locationVerifiedDistanceM' in d) || (d.locationVerifiedDistanceM is number && d.locationVerifiedDistanceM >= 0 && d.locationVerifiedDistanceM <= 100000))
+        && (!('estimateTotal' in d) || (d.estimateTotal is int && d.estimateTotal >= 0 && d.estimateTotal <= 400000))
+        && (!('invoiceTotal' in d) || (d.invoiceTotal is int && d.invoiceTotal >= 0 && d.invoiceTotal <= 500000));
     }
 
     function isValidTechnician(d) {
@@ -633,17 +601,6 @@ service cloud.firestore {
               'estimateDecision', 'workflowStage', 'rejectionReason', 'rejectionRemarks',
               'status', 'statusLabel', 'etaText', 'progress', 'closedAt', 'updatedAt'
             ])
-          )
-          || (
-            isApprovedExpert()
-            && incoming().arrivalStatus == 'PENDING_USER'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'statusLabel', 'etaText', 'progress', 'expertUid', 'updatedAt'])
-          )
-          || (
-            isApprovedExpert()
-            && existing().get('arrivalStatus', 'NONE') == 'PENDING_USER'
-            && incoming().arrivalStatus == 'VERIFIED'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['arrivalStatus', 'arrivalVerifiedAt', 'workflowStage', 'statusLabel', 'progress', 'expertUid', 'updatedAt'])
           )
           || (
             isApprovedExpert()

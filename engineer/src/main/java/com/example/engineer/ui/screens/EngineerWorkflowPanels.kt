@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
@@ -34,7 +35,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.PauseCircle
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,7 +78,7 @@ private val PauseAmber = Color(0xFFD97706)
 
 data class EngineerWorkflowActions(
     val onAcceptJob: () -> Unit,
-    val onVerifyLocation: (distanceMeters: Double, isReverify: Boolean) -> Unit,
+    val onVerifyLocation: (distanceMeters: Double, isReverify: Boolean, enforce600m: Boolean) -> Unit,
     val onRequestArrival: () -> Unit,
     val onVerifyOtp: (String) -> Unit,
     val onSaveDiagnosis: (String) -> Unit,
@@ -394,7 +394,7 @@ fun WorkflowDataSummaryCards(job: EngineerBooking) {
             EngineerCard(modifier = Modifier.fillMaxWidth(), borderAccent = EmeraldPrimary) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ReceiptLong, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
                         Text("Invoice ${job.invoiceNumber}", style = MaterialTheme.typography.titleSmall)
                     }
                     Text("Subtotal: ₹${job.invoiceSubtotal}  •  Tax: ₹${job.invoiceTax}", style = MaterialTheme.typography.bodySmall)
@@ -416,6 +416,8 @@ fun WorkflowActionPanel(
     job: EngineerBooking,
     isBusy: Boolean,
     currentCoords: Pair<Double, Double>?,
+    hasLocationPermission: Boolean = true,
+    onRequestGpsFix: () -> Unit = {},
     actions: EngineerWorkflowActions
 ) {
     val context = LocalContext.current
@@ -455,13 +457,21 @@ fun WorkflowActionPanel(
         }
     }
 
-    Surface(color = PureWhite, shadowElevation = 0.dp, border = BorderStroke(1.dp, BorderSoft)) {
+    EngineerCard(modifier = Modifier.fillMaxWidth(), borderAccent = InkDark) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Text(
+                text = "CURRENT STEP • ${stage.label.uppercase()}",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MistText,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
+            )
             when (stage) {
                 WorkflowStage.ASSIGNED -> {
                     Button(
@@ -472,17 +482,27 @@ fun WorkflowActionPanel(
                         modifier = Modifier.fillMaxWidth().height(52.dp).testTag("wf_accept_job_button")
                     ) {
                         if (isBusy) CircularProgressIndicator(color = PureWhite, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text("Accept Job", color = PureWhite, fontWeight = FontWeight.Bold)
+                        else Text("Accept & Start Job", color = PureWhite, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 WorkflowStage.ACCEPTED, WorkflowStage.MATERIAL_AVAILABLE -> {
                     val isReverify = stage == WorkflowStage.MATERIAL_AVAILABLE
-                    val distNow = computeDistanceMeters(context, currentCoords, job.effectiveDestLat, job.effectiveDestLng)
-                    val displayDist = distanceHint ?: distNow?.let { "Current distance: ${it.toInt()}m (Required: ≤ 600m)" }
-                        ?: "Enable GPS / turn On Duty to measure 600m radius."
+                    val hasPin = job.hasRealCustomerGps
+                    val distNow = if (hasPin) {
+                        computeDistanceMeters(context, currentCoords, job.customerLat, job.customerLng)
+                    } else {
+                        0.0
+                    }
+                    val within600 = !hasPin || (distNow != null && distNow <= 600.0)
+                    val displayDist = distanceHint ?: when {
+                        !hasPin -> "Manual customer address (no GPS pin). Verify arrival at doorstep to request OTP."
+                        !hasLocationPermission -> "GPS permission needed to check 600m radius."
+                        distNow == null -> "Acquiring GPS coordinates — tap Refresh GPS below."
+                        else -> "Current distance: ${distNow.toInt()}m (Required: ≤ 600m)"
+                    }
                     Surface(
-                        color = if (distNow != null && distNow <= 600.0) EmeraldPrimary.copy(alpha = 0.10f) else PauseAmber.copy(alpha = 0.10f),
+                        color = if (within600) EmeraldPrimary.copy(alpha = 0.10f) else PauseAmber.copy(alpha = 0.10f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -491,27 +511,67 @@ fun WorkflowActionPanel(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.GpsFixed, contentDescription = null, tint = if (distNow != null && distNow <= 600.0) EmeraldPrimary else PauseAmber, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Rounded.GpsFixed,
+                                contentDescription = null,
+                                tint = if (within600) EmeraldPrimary else PauseAmber,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Text(displayDist, style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold))
                         }
                     }
-                    Button(
-                        onClick = {
-                            val d = computeDistanceMeters(context, currentCoords, job.effectiveDestLat, job.effectiveDestLng)
-                            if (d == null) {
-                                distanceHint = "GPS fix unavailable — turn On Duty & wait a few seconds."
-                            } else if (d > 600.0) {
-                                distanceHint = "Too far (${d.toInt()}m away). Reach within 600m radius first."
-                            } else {
-                                actions.onVerifyLocation(d, isReverify)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (hasPin) {
+                            OutlinedButton(
+                                onClick = {
+                                    distanceHint = null
+                                    onRequestGpsFix()
+                                },
+                                enabled = !isBusy,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.height(52.dp).testTag("wf_refresh_gps_button")
+                            ) {
+                                Icon(Icons.Rounded.Refresh, contentDescription = "Refresh GPS", modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (hasLocationPermission) "GPS" else "Allow GPS", color = InkDark)
                             }
-                        },
-                        enabled = !isBusy,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = InkDark),
-                        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("wf_verify_location_button")
-                    ) {
-                        Text(if (isReverify) "Re-Verify Location (600m)" else "Verify Location (600m)", color = PureWhite, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = {
+                                if (!hasPin) {
+                                    if (hasLocationPermission) onRequestGpsFix()
+                                    actions.onVerifyLocation(0.0, isReverify, false)
+                                } else if (!hasLocationPermission) {
+                                    onRequestGpsFix()
+                                    distanceHint = "Grant GPS permission, then tap Verify Location."
+                                } else {
+                                    val d = computeDistanceMeters(context, currentCoords, job.customerLat, job.customerLng)
+                                    if (d == null) {
+                                        onRequestGpsFix()
+                                        distanceHint = "Fetching GPS fix — wait 2 seconds and tap Verify again."
+                                    } else if (d > 600.0) {
+                                        distanceHint = "Too far (${d.toInt()}m away). Reach within 600m radius first."
+                                    } else {
+                                        actions.onVerifyLocation(d, isReverify, true)
+                                    }
+                                }
+                            },
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = InkDark),
+                            modifier = Modifier.weight(1f).height(52.dp).testTag("wf_verify_location_button")
+                        ) {
+                            Text(
+                                when {
+                                    !hasPin && isReverify -> "Re-Verify Doorstep Arrival"
+                                    !hasPin -> "Verify Doorstep Arrival"
+                                    isReverify -> "Re-Verify Location (600m)"
+                                    else -> "Verify Location (600m)"
+                                },
+                                color = PureWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 

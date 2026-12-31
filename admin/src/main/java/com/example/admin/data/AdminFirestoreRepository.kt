@@ -796,10 +796,12 @@ class AdminFirestoreRepository(
             val nextStatus = if (booking.status == "PENDING") "ACTIVE" else booking.status
             val nextProgress = if (booking.progress < 0.35f) 0.35 else booking.progress.toDouble()
             val updatedMilestones = updateMilestoneStage(booking.milestonesJson, stage = 1, subtitle = "${tech.name} assigned by Admin")
+            val nextStage = booking.workflowStage.ifBlank { "ASSIGNED" }
             db.collection("bookings").document(booking.bookingId).update(
                 mapOf(
                     "technicianId" to tech.id,
                     "status" to nextStatus,
+                    "workflowStage" to nextStage,
                     "statusLabel" to "${tech.name.substringBefore(" ")} Assigned",
                     "etaText" to tech.distanceText.substringAfter("• ", "ETA 20 min"),
                     "progress" to nextProgress,

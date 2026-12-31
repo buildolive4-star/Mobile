@@ -422,7 +422,7 @@ fun ExpertPortalScreen(
         }
 
         // Profile Details Summary
-        if (!myApp?.bio.isNullOrBlank() || !myApp?.phone.isNullOrBlank()) {
+        if (myApp != null && (myApp.bio.isNotBlank() || myApp.phone.isNotBlank())) {
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), highlightAccent = PurpleAccent) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -430,11 +430,11 @@ fun ExpertPortalScreen(
                             "Public Expert Card",
                             style = MaterialTheme.typography.titleSmall.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
                         )
-                        if (!myApp?.phone.isNullOrBlank()) {
-                            Text("Contact: ${myApp?.phone}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                        if (myApp.phone.isNotBlank()) {
+                            Text("Contact: ${myApp.phone}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
                         }
-                        if (!myApp?.bio.isNullOrBlank()) {
-                            Text(myApp?.bio.orEmpty(), style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite))
+                        if (myApp.bio.isNotBlank()) {
+                            Text(myApp.bio, style = MaterialTheme.typography.bodySmall.copy(color = PremiumWhite))
                         }
                     }
                 }

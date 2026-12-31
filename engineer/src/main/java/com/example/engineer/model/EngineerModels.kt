@@ -133,6 +133,9 @@ data class EngineerBooking(
     val stageEnum: WorkflowStage
         get() = WorkflowStage.fromCode(workflowStage, status, arrivalStatus)
 
+    val hasRealCustomerGps: Boolean
+        get() = customerLat != 0.0 && customerLng != 0.0
+
     val effectiveDestLat: Double
         get() = if (customerLat != 0.0) customerLat else destLat
 

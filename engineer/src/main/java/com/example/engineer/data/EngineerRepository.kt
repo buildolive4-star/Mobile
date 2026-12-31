@@ -229,29 +229,32 @@ class EngineerRepository(
     suspend fun verifyLocation(
         bookingId: String,
         distanceMeters: Double,
-        isReverify: Boolean
+        isReverify: Boolean,
+        enforce600m: Boolean = true
     ): Result<Unit> = runCatching {
         val uid = requireUid()
-        if (distanceMeters > 600.0) {
-            throw IllegalStateException("You are ${distanceMeters.toInt()}m away. Move within 600m radius of customer location to verify.")
+        val cleanDist = distanceMeters.coerceIn(0.0, 100000.0)
+        if (enforce600m && cleanDist > 600.0) {
+            throw IllegalStateException("You are ${cleanDist.toInt()}m away. Move within 600m radius of customer location to verify.")
         }
         val fields = mutableMapOf<String, Any>(
             "expertUid" to uid,
-            "locationVerifiedDistanceM" to distanceMeters.coerceIn(0.0, 100000.0),
+            "locationVerifiedDistanceM" to cleanDist,
             "status" to "ACTIVE",
             "updatedAt" to FieldValue.serverTimestamp()
         )
+        val distLabel = if (enforce600m) "${cleanDist.toInt()}m" else "Doorstep GPS"
         if (isReverify) {
             fields["workflowStage"] = "LOCATION_VERIFIED_AGAIN"
             fields["locationReverifiedAt"] = FieldValue.serverTimestamp()
-            fields["statusLabel"] = "Location Re-Verified (${distanceMeters.toInt()}m)"
+            fields["statusLabel"] = "Location Re-Verified ($distLabel)"
             fields["etaText"] = "At Doorstep"
             fields["progress"] = 0.68
         } else {
             fields["workflowStage"] = "LOCATION_VERIFIED"
             fields["locationVerifiedAt"] = FieldValue.serverTimestamp()
             fields["arrivalStatus"] = "PENDING_USER"
-            fields["statusLabel"] = "Location Verified (${distanceMeters.toInt()}m) • Ask OTP"
+            fields["statusLabel"] = "Location Verified ($distLabel) • Ask OTP"
             fields["etaText"] = "At Doorstep"
             fields["progress"] = 0.35
         }

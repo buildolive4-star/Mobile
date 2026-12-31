@@ -258,7 +258,7 @@ class EngineerViewModel(
     }
 
     fun acceptJob(bookingId: String) {
-        runWorkflowAction("Job accepted! Reach customer within 600m to verify location.") {
+        runWorkflowAction("Job accepted! Verify doorstep location to continue.") {
             repo.acceptJob(bookingId)
         }
     }
@@ -266,13 +266,15 @@ class EngineerViewModel(
     fun verifyLocationWithin600m(
         bookingId: String,
         distanceMeters: Double,
-        isReverify: Boolean
+        isReverify: Boolean,
+        enforce600m: Boolean = true
     ) {
+        val distMsg = if (enforce600m) "${distanceMeters.toInt()}m" else "Doorstep GPS"
         runWorkflowAction(
-            if (isReverify) "Location re-verified (${distanceMeters.toInt()}m). Tap Resume Job."
-            else "Location verified (${distanceMeters.toInt()}m)! Ask customer for 4-digit OTP."
+            if (isReverify) "Location re-verified ($distMsg). Tap Resume Job."
+            else "Location verified ($distMsg)! Ask customer for 4-digit OTP."
         ) {
-            repo.verifyLocation(bookingId, distanceMeters, isReverify)
+            repo.verifyLocation(bookingId, distanceMeters, isReverify, enforce600m)
         }
     }
 

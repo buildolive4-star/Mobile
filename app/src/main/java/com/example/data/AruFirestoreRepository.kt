@@ -442,6 +442,7 @@ class AruFirestoreRepository(
                 "selectedProblems" to booking.selectedProblems.take(15),
                 "arrivalStatus" to "NONE",
                 "arrivalOtp" to (booking.arrivalOtp.ifBlank { (1000..9999).random().toString() }).take(6),
+                "workflowStage" to "ASSIGNED",
                 "milestonesJson" to serializeMilestones(booking.milestones),
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()

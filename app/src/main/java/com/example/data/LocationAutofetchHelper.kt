@@ -4,10 +4,16 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Geocoder
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
+import android.os.Looper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import kotlin.coroutines.resume
 
 data class FetchedLocationAddress(
     val addressLine: String,
@@ -38,6 +44,44 @@ object LocationAutofetchHelper {
                     val loc = runCatching { lm.getLastKnownLocation(p) }.getOrNull() ?: continue
                     if (best == null || loc.accuracy < best.accuracy) {
                         best = loc
+                    }
+                }
+                if (best == null) {
+                    val activeProvider = listOf(
+                        LocationManager.GPS_PROVIDER,
+                        LocationManager.NETWORK_PROVIDER
+                    ).firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+                    if (activeProvider != null) {
+                        best = withTimeoutOrNull(6_000L) {
+                            suspendCancellableCoroutine { cont ->
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    runCatching {
+                                        lm.getCurrentLocation(
+                                            activeProvider,
+                                            null,
+                                            context.mainExecutor
+                                        ) { loc ->
+                                            if (cont.isActive) cont.resume(loc)
+                                        }
+                                    }.onFailure {
+                                        if (cont.isActive) cont.resume(null)
+                                    }
+                                } else {
+                                    val listener = object : LocationListener {
+                                        override fun onLocationChanged(location: Location) {
+                                            runCatching { lm.removeUpdates(this) }
+                                            if (cont.isActive) cont.resume(location)
+                                        }
+                                    }
+                                    cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
+                                    runCatching {
+                                        lm.requestLocationUpdates(activeProvider, 0L, 0f, listener, Looper.getMainLooper())
+                                    }.onFailure {
+                                        if (cont.isActive) cont.resume(null)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 if (best == null) {
