@@ -3,6 +3,7 @@ package com.example.engineer
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.location.Location
@@ -11,6 +12,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -67,6 +69,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -265,7 +270,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
         }
     }
 
-    var isTripActive by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var lastCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -273,12 +278,35 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var isGpsProviderEnabled by remember {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        mutableStateOf(
+            lm != null && (
+                runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false) ||
+                    runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)
+                )
+        )
+    }
+    val isGpsAlwaysOn = state.isApproved && hasLocationPermission
 
     val activeBookingId = state.bookings.firstOrNull {
         it.status == "PENDING" || it.status == "ACTIVE"
     }?.bookingId.orEmpty()
 
+    val refreshProviderState: () -> Unit = {
+        hasLocationPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        isGpsProviderEnabled = lm != null && (
+            runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false) ||
+                runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)
+            )
+    }
+
     val fetchGpsSnapshot: () -> Unit = {
+        refreshProviderState()
         val locManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         if (locManager != null && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             runCatching {
@@ -294,7 +322,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                         lat = best.latitude,
                         lng = best.longitude,
                         areaName = state.profile?.areaName.orEmpty(),
-                        isOnTrip = isTripActive,
+                        isOnTrip = isGpsAlwaysOn,
                         activeBookingId = activeBookingId
                     )
                 }
@@ -309,7 +337,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                     lat = loc.latitude,
                                     lng = loc.longitude,
                                     areaName = state.profile?.areaName.orEmpty(),
-                                    isOnTrip = isTripActive,
+                                    isOnTrip = isGpsAlwaysOn,
                                     activeBookingId = activeBookingId
                                 )
                             }
@@ -323,7 +351,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                     lat = location.latitude,
                                     lng = location.longitude,
                                     areaName = state.profile?.areaName.orEmpty(),
-                                    isOnTrip = isTripActive,
+                                    isOnTrip = isGpsAlwaysOn,
                                     activeBookingId = activeBookingId
                                 )
                             }
@@ -339,19 +367,38 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasLocationPermission = granted
+        refreshProviderState()
         if (granted) {
-            isTripActive = true
             fetchGpsSnapshot()
         }
     }
 
-    LaunchedEffect(state.isApproved, hasLocationPermission) {
-        if (state.isApproved && hasLocationPermission) {
-            fetchGpsSnapshot()
+    // Auto-request GPS permission immediately on app open once Partner is approved
+    LaunchedEffect(state.isApproved) {
+        if (state.isApproved) {
+            refreshProviderState()
+            if (!hasLocationPermission) {
+                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            } else {
+                fetchGpsSnapshot()
+            }
         }
     }
 
-    DisposableEffect(isTripActive, hasLocationPermission, state.isApproved) {
+    DisposableEffect(lifecycleOwner, state.isApproved) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && state.isApproved) {
+                refreshProviderState()
+                if (hasLocationPermission) {
+                    fetchGpsSnapshot()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(isGpsAlwaysOn, isGpsProviderEnabled, state.isApproved) {
         val locManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
@@ -365,7 +412,7 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                 )
             }
         }
-        if (state.isApproved && isTripActive && hasLocationPermission && locManager != null) {
+        if (isGpsAlwaysOn && locManager != null) {
             runCatching {
                 val seed = locManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                     ?: locManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
@@ -394,9 +441,14 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
         }
     }
 
+    val openLocationSettings: () -> Unit = {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        }
+    }
+
     val doSignOut: () -> Unit = {
         scope.launch {
-            isTripActive = false
             signOutEngineer(context)
         }
     }
@@ -457,13 +509,17 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                             )
                                         )
                                         Text(
-                                            text = if (isTripActive) "Live GPS • Sharing" else "Engineer Hub",
+                                            text = when {
+                                                hasLocationPermission && isGpsProviderEnabled -> "Live GPS • Always On"
+                                                !hasLocationPermission -> "GPS Permission Required"
+                                                else -> "Turn On Phone GPS"
+                                            },
                                             style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary)
                                         )
                                     }
                                 }
                                 StatusPill(
-                                    label = if (isTripActive) "On Duty" else "Verified",
+                                    label = if (hasLocationPermission && isGpsProviderEnabled) "GPS LIVE" else "ALLOW GPS",
                                     color = EmeraldPrimary
                                 )
                             }
@@ -498,30 +554,24 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                             when (tab) {
                                 EngineerTab.HOME -> EngineerHomeTab(
                                     state = state,
-                                    isTripActive = isTripActive,
+                                    isGpsActive = isGpsAlwaysOn,
+                                    hasLocationPermission = hasLocationPermission,
+                                    isGpsProviderEnabled = isGpsProviderEnabled,
                                     lastCoords = lastCoords,
-                                    onToggleTrip = { enable ->
-                                        if (enable) {
-                                            if (hasLocationPermission) {
-                                                isTripActive = true
-                                                fetchGpsSnapshot()
-                                            } else {
-                                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                                            }
-                                        } else {
-                                            isTripActive = false
-                                            val c = lastCoords ?: ((state.profile?.lat ?: 26.9124) to (state.profile?.lng ?: 75.7873))
-                                            vm.updateLiveLocation(c.first, c.second, state.profile?.areaName.orEmpty(), false, "")
-                                        }
+                                    onRequestPermission = {
+                                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                                     },
+                                    onOpenLocationSettings = openLocationSettings,
                                     onSyncLocationNow = {
-                                        if (hasLocationPermission) {
-                                            fetchGpsSnapshot()
-                                        } else {
+                                        if (!hasLocationPermission) {
                                             locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                        } else if (!isGpsProviderEnabled) {
+                                            openLocationSettings()
+                                        } else {
+                                            fetchGpsSnapshot()
+                                            val c = lastCoords ?: ((state.profile?.lat ?: 26.9124) to (state.profile?.lng ?: 75.7873))
+                                            vm.updateLiveLocation(c.first, c.second, state.profile?.areaName.orEmpty(), true, activeBookingId)
                                         }
-                                        val c = lastCoords ?: ((state.profile?.lat ?: 26.9124) to (state.profile?.lng ?: 75.7873))
-                                        vm.updateLiveLocation(c.first, c.second, state.profile?.areaName.orEmpty(), true, activeBookingId)
                                     },
                                     onOpenJobs = { vm.selectTab(EngineerTab.JOBS) },
                                     onOpenCalls = { vm.selectTab(EngineerTab.CALLS) },
@@ -542,8 +592,9 @@ private fun EngineerAuthenticatedShell(user: FirebaseUser) {
                                     onRequestGpsFix = {
                                         if (!hasLocationPermission) {
                                             locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                        } else if (!isGpsProviderEnabled) {
+                                            openLocationSettings()
                                         } else {
-                                            isTripActive = true
                                             fetchGpsSnapshot()
                                         }
                                     },

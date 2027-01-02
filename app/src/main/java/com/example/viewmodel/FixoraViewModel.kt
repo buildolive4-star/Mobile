@@ -41,6 +41,7 @@ import com.example.model.QuickCategoryItem
 import com.example.model.SupportFaq
 import com.example.model.Technician
 import com.example.model.TrackingMilestone
+import com.example.model.UserPriceCard
 import com.example.model.WarrantyCertificate
 import com.example.model.WarrantyOffer
 import com.example.model.WhyChooseItem
@@ -94,6 +95,7 @@ data class FixoraUiState(
     val aiTurns: List<AiSupportTurn> = emptyList(),
     val aiChatState: AiChatUiState = AiChatUiState.Idle,
     val bookings: List<LaptopBooking> = emptyList(),
+    val priceCards: List<UserPriceCard> = emptyList(),
     val offers: List<OfferItem> = emptyList(),
     val paymentOptions: List<PaymentOption> = FixoraSeedData.paymentOptions,
     val faqs: List<SupportFaq> = emptyList(),
@@ -314,6 +316,9 @@ class FixoraViewModel(
                     )
                 }
             }
+        }
+        viewModelScope.launch {
+            repo.observePriceCards().collect { cards -> _uiState.update { it.copy(priceCards = cards) } }
         }
         viewModelScope.launch {
             contentRepo.observeHomeBanners().collect { list -> _uiState.update { it.copy(homeBanners = list) } }

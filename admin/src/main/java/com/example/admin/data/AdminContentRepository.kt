@@ -8,6 +8,7 @@ import com.example.admin.model.AdminExpertLocation
 import com.example.admin.model.AdminFaq
 import com.example.admin.model.AdminHomeBanner
 import com.example.admin.model.AdminLaptopProblem
+import com.example.admin.model.AdminPriceCard
 import com.example.admin.model.AdminQuickCategory
 import com.example.admin.model.AdminWarrantyOffer
 import com.example.admin.model.AdminWhyChooseUs
@@ -246,6 +247,48 @@ class AdminContentRepository(
     suspend fun deleteWarrantyOffer(id: String): Result<Unit> = runCatching {
         requireAuth()
         db.collection("warranty_offers").document(id).delete().await()
+    }
+
+    fun observePriceCards(): Flow<List<AdminPriceCard>> =
+        db.collection("price_cards").snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapNotNull { d ->
+                    val title = d.getString("issueTitle")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    AdminPriceCard(
+                        id = d.id,
+                        issueTitle = title,
+                        category = d.getString("category") ?: "Hardware",
+                        serviceKind = d.getString("serviceKind") ?: "SCREEN",
+                        partsPrice = d.getLong("partsPrice")?.toInt() ?: 0,
+                        labourPrice = d.getLong("labourPrice")?.toInt() ?: 0,
+                        warrantyLabel = d.getString("warrantyLabel").orEmpty(),
+                        details = d.getString("details").orEmpty(),
+                        enabled = d.getBoolean("enabled") ?: true
+                    )
+                }.sortedBy { it.issueTitle.lowercase(Locale.ROOT) }
+            }.catch { emit(emptyList()) }
+
+    suspend fun upsertPriceCard(item: AdminPriceCard): Result<Unit> = runCatching {
+        requireAuth()
+        val id = item.id.ifBlank { "pc_${System.currentTimeMillis()}" }
+        db.collection("price_cards").document(id).set(
+            mapOf(
+                "issueTitle" to item.issueTitle.trim().take(120),
+                "category" to item.category.trim().ifBlank { "Hardware" }.take(60),
+                "serviceKind" to item.serviceKind.trim().ifBlank { "SCREEN" }.take(40),
+                "partsPrice" to item.partsPrice.coerceIn(0, 100000),
+                "labourPrice" to item.labourPrice.coerceIn(0, 50000),
+                "warrantyLabel" to item.warrantyLabel.trim().take(60),
+                "details" to item.details.trim().take(500),
+                "enabled" to item.enabled,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    suspend fun deletePriceCard(id: String): Result<Unit> = runCatching {
+        requireAuth()
+        db.collection("price_cards").document(id).delete().await()
     }
 
     fun observeFaqs(): Flow<List<AdminFaq>> =

@@ -65,6 +65,7 @@ import com.example.admin.model.AdminBrand
 import com.example.admin.model.AdminHubPresets
 import com.example.admin.model.AdminModel
 import com.example.admin.model.AdminOffer
+import com.example.admin.model.AdminPriceCard
 import com.example.admin.model.AdminService
 import com.example.admin.model.AdminTechnician
 import com.example.admin.theme.CoralAlert
@@ -1014,4 +1015,119 @@ private fun PermToggleRow(label: String, checked: Boolean, onChange: (Boolean) -
         Text(label, style = MaterialTheme.typography.bodySmall.copy(color = InkDark), modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
     }
+}
+
+@Composable
+fun PriceCardEditorDialog(
+    initial: AdminPriceCard?,
+    onDismiss: () -> Unit,
+    onSave: (AdminPriceCard) -> Unit
+) {
+    var issueTitle by remember { mutableStateOf(initial?.issueTitle ?: "") }
+    var category by remember { mutableStateOf(initial?.category ?: "Display") }
+    var serviceKind by remember { mutableStateOf(initial?.serviceKind ?: "SCREEN") }
+    var partsPriceText by remember { mutableStateOf((initial?.partsPrice ?: 1800).toString()) }
+    var labourPriceText by remember { mutableStateOf((initial?.labourPrice ?: 499).toString()) }
+    var warrantyLabel by remember { mutableStateOf(initial?.warrantyLabel ?: "6 Months Warranty") }
+    var details by remember { mutableStateOf(initial?.details ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add Issue Price Card" else "Edit Price Card") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = issueTitle,
+                    onValueChange = { issueTitle = it },
+                    label = { Text("Issue Title (e.g. FHD IPS Screen Replacement)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("price_card_title_input")
+                )
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = { Text("Category (e.g. Display, Battery, Keyboard)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Service Kind", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ServiceKinds.forEach { k ->
+                        FilterChip(
+                            selected = serviceKind == k,
+                            onClick = { serviceKind = k },
+                            label = { Text(k.replace("_", " ")) }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = partsPriceText,
+                        onValueChange = { partsPriceText = it.filter(Char::isDigit) },
+                        label = { Text("Parts ₹") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = labourPriceText,
+                        onValueChange = { labourPriceText = it.filter(Char::isDigit) },
+                        label = { Text("Labour ₹") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = warrantyLabel,
+                    onValueChange = { warrantyLabel = it },
+                    label = { Text("Warranty (e.g. 6 Months Warranty)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = details,
+                    onValueChange = { details = it },
+                    label = { Text("Issue Scope & Included Checks Details") },
+                    minLines = 3,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        AdminPriceCard(
+                            id = initial?.id ?: "",
+                            issueTitle = issueTitle.trim(),
+                            category = category.trim().ifBlank { "Hardware" },
+                            serviceKind = serviceKind,
+                            partsPrice = (partsPriceText.toIntOrNull() ?: 0).coerceIn(0, 100000),
+                            labourPrice = (labourPriceText.toIntOrNull() ?: 0).coerceIn(0, 50000),
+                            warrantyLabel = warrantyLabel.trim().ifBlank { "90 Days Warranty" },
+                            details = details.trim(),
+                            enabled = initial?.enabled ?: true
+                        )
+                    )
+                },
+                enabled = issueTitle.isNotBlank(),
+                modifier = Modifier.testTag("save_price_card_button")
+            ) {
+                Text("Save Price Card")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }

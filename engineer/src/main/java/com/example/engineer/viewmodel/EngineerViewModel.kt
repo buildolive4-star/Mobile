@@ -37,6 +37,7 @@ class EngineerViewModel(
     init {
         observeProfile()
         observeStorefront()
+        observePriceCards()
         observeMyLocation()
     }
 
@@ -64,6 +65,14 @@ class EngineerViewModel(
         viewModelScope.launch {
             repo.observeStorefront().collect { sf ->
                 _state.update { it.copy(storefront = sf) }
+            }
+        }
+    }
+
+    private fun observePriceCards() {
+        viewModelScope.launch {
+            repo.observePriceCards().collect { cards ->
+                _state.update { it.copy(priceCards = cards) }
             }
         }
     }
@@ -286,13 +295,29 @@ class EngineerViewModel(
 
     fun generateEstimate(
         bookingId: String,
+        diagnosisNote: String,
+        priceCardId: String,
+        issueTitle: String,
         partsCost: Int,
         labourCost: Int,
+        visitChargeAdjusted: Int,
         taxAmount: Int,
+        commissionPercent: Int,
         estimateNote: String
     ) {
         runWorkflowAction("Estimate sent to customer for approval!") {
-            repo.generateEstimate(bookingId, partsCost, labourCost, taxAmount, estimateNote)
+            repo.generateEstimate(
+                bookingId = bookingId,
+                diagnosisNote = diagnosisNote,
+                priceCardId = priceCardId,
+                issueTitle = issueTitle,
+                partsCost = partsCost,
+                labourCost = labourCost,
+                visitChargeAdjusted = visitChargeAdjusted,
+                taxAmount = taxAmount,
+                commissionPercent = commissionPercent,
+                estimateNote = estimateNote
+            )
         }
     }
 
@@ -355,9 +380,16 @@ class EngineerViewModel(
         }
     }
 
-    fun generateInvoice(bookingId: String, subtotal: Int, taxAmount: Int, total: Int) {
+    fun generateInvoice(
+        bookingId: String,
+        subtotal: Int,
+        taxAmount: Int,
+        total: Int,
+        visitChargeAdjusted: Int,
+        commissionPercent: Int
+    ) {
         runWorkflowAction("Invoice generated & shared with customer!") {
-            repo.generateInvoice(bookingId, subtotal, taxAmount, total)
+            repo.generateInvoice(bookingId, subtotal, taxAmount, total, visitChargeAdjusted, commissionPercent)
         }
     }
 

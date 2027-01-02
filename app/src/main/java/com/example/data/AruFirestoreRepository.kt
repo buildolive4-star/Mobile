@@ -12,6 +12,7 @@ import com.example.model.SupportChatMessage
 import com.example.model.SupportComplaint
 import com.example.model.Technician
 import com.example.model.TrackingMilestone
+import com.example.model.UserPriceCard
 import com.example.ui.components.quickAccentForService
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -103,7 +104,9 @@ class AruFirestoreRepository(
                         whatsappNumber = doc.getString("whatsappNumber").orEmpty(),
                         whatsappNumbers = waList,
                         gstImageUrl = doc.getString("gstImageUrl").orEmpty(),
-                        customProblemFee = doc.getLong("customProblemFee")?.toInt() ?: 199,
+                        customProblemFee = doc.getLong("defaultVisitCharge")?.toInt()
+                            ?: doc.getLong("customProblemFee")?.toInt()
+                            ?: 199,
                         serviceAreas = areas
                     )
                 }
@@ -112,6 +115,29 @@ class AruFirestoreRepository(
                 handleFirestoreError(e, OperationType.GET, "app_settings/storefront")
                 emit(StorefrontConfigCloud())
             }
+
+    fun observePriceCards(): Flow<List<UserPriceCard>> =
+        db.collection("price_cards")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapNotNull { doc ->
+                    val enabled = doc.getBoolean("enabled") ?: true
+                    if (!enabled) return@mapNotNull null
+                    val issueTitle = doc.getString("issueTitle")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    UserPriceCard(
+                        id = doc.id,
+                        issueTitle = issueTitle,
+                        category = doc.getString("category").orEmpty().ifBlank { "Laptop Repair" },
+                        serviceKind = doc.getString("serviceKind").orEmpty().ifBlank { "SCREEN" },
+                        partsPrice = doc.getLong("partsPrice")?.toInt() ?: 0,
+                        labourPrice = doc.getLong("labourPrice")?.toInt() ?: 0,
+                        warrantyLabel = doc.getString("warrantyLabel").orEmpty().ifBlank { "3 Months" },
+                        details = doc.getString("details").orEmpty(),
+                        enabled = true
+                    )
+                }.sortedBy { it.issueTitle.lowercase() }
+            }
+            .catch { emit(emptyList()) }
 
     fun observeTechnicians(): Flow<List<Technician>> =
         db.collection("technicians")
@@ -615,8 +641,11 @@ class AruFirestoreRepository(
             workflowStage = doc.getString("workflowStage").orEmpty(),
             locationVerifiedDistanceM = doc.getDouble("locationVerifiedDistanceM") ?: 0.0,
             diagnosisNote = doc.getString("diagnosisNote").orEmpty(),
+            estimatePriceCardId = doc.getString("estimatePriceCardId").orEmpty(),
+            estimateIssueTitle = doc.getString("estimateIssueTitle").orEmpty(),
             estimatePartsCost = doc.getLong("estimatePartsCost")?.toInt() ?: 0,
             estimateLabourCost = doc.getLong("estimateLabourCost")?.toInt() ?: 0,
+            visitChargeAdjusted = doc.getLong("visitChargeAdjusted")?.toInt() ?: 0,
             estimateTax = doc.getLong("estimateTax")?.toInt() ?: 0,
             estimateTotal = doc.getLong("estimateTotal")?.toInt() ?: 0,
             estimateNote = doc.getString("estimateNote").orEmpty(),

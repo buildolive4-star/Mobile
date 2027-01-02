@@ -67,6 +67,7 @@ import com.example.admin.model.AdminCoAdminInvite
 import com.example.admin.model.AdminMemberRecord
 import com.example.admin.model.AdminModel
 import com.example.admin.model.AdminOffer
+import com.example.admin.model.AdminPriceCard
 import com.example.admin.model.AdminService
 import com.example.admin.model.AdminStorefrontConfig
 import com.example.admin.model.AdminTechnician
@@ -111,6 +112,9 @@ fun CatalogTab(
     onDeleteProblem: (String) -> Unit,
     onSaveWarranty: (com.example.admin.model.AdminWarrantyOffer) -> Unit,
     onDeleteWarranty: (String) -> Unit,
+    onSavePriceCard: (AdminPriceCard) -> Unit,
+    onDeletePriceCard: (String) -> Unit,
+    onTogglePriceCard: (String) -> Unit,
     onSaveFaq: (com.example.admin.model.AdminFaq) -> Unit,
     onDeleteFaq: (String) -> Unit,
     onSaveAiConfig: (com.example.admin.model.AdminAiConfig) -> Unit,
@@ -118,6 +122,8 @@ fun CatalogTab(
 ) {
     var editingService by remember { mutableStateOf<AdminService?>(null) }
     var showNewService by remember { mutableStateOf(false) }
+    var editingPriceCard by remember { mutableStateOf<AdminPriceCard?>(null) }
+    var showNewPriceCard by remember { mutableStateOf(false) }
     var editingBrand by remember { mutableStateOf<AdminBrand?>(null) }
     var showNewBrand by remember { mutableStateOf(false) }
     var editingModel by remember { mutableStateOf<AdminModel?>(null) }
@@ -130,6 +136,7 @@ fun CatalogTab(
             when (sec) {
                 CatalogSection.HOME -> state.can { it.canHome }
                 CatalogSection.SERVICES,
+                CatalogSection.PRICE_CARDS,
                 CatalogSection.BRANDS,
                 CatalogSection.MODELS,
                 CatalogSection.OFFERS,
@@ -148,6 +155,13 @@ fun CatalogTab(
             initial = editingService,
             onDismiss = { showNewService = false; editingService = null },
             onSave = { onSaveService(it); showNewService = false; editingService = null }
+        )
+    }
+    if (showNewPriceCard || editingPriceCard != null) {
+        PriceCardEditorDialog(
+            initial = editingPriceCard,
+            onDismiss = { showNewPriceCard = false; editingPriceCard = null },
+            onSave = { onSavePriceCard(it); showNewPriceCard = false; editingPriceCard = null }
         )
     }
     if (showNewBrand || editingBrand != null) {
@@ -291,6 +305,85 @@ fun CatalogTab(
                                     Icon(Icons.Rounded.Delete, contentDescription = "Delete service", tint = CoralAlert)
                                 }
                                 Switch(checked = s.enabled, onCheckedChange = { onToggleService(s.id) })
+                            }
+                        }
+                    }
+                }
+            }
+
+            CatalogSection.PRICE_CARDS -> {
+                item {
+                    CommissionStructureCard(
+                        storefront = state.storefront,
+                        onSaveStorefront = onSaveStorefront
+                    )
+                }
+                item {
+                    SectionAddHeader(
+                        title = "Issue Price Cards (${state.priceCards.size})",
+                        buttonLabel = "+ Add Price Card",
+                        tag = "add_price_card_button",
+                        onAdd = { showNewPriceCard = true }
+                    )
+                }
+                if (state.priceCards.isEmpty()) {
+                    item {
+                        EmptyCatalogHint("No custom Price Cards yet. Add issue rate cards so Engineers see exact parts, labour, and issue scope inside Estimate.")
+                    }
+                } else {
+                    items(state.priceCards, key = { it.id }) { card ->
+                        AdminCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            card.issueTitle,
+                                            style = MaterialTheme.typography.labelLarge.copy(color = if (card.enabled) InkDark else SlateMuted),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "${card.category} • ${card.serviceKind} • ${card.warrantyLabel}",
+                                            style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    IconButton(onClick = { editingPriceCard = card }) {
+                                        Icon(Icons.Rounded.Edit, contentDescription = "Edit price card", tint = ElectricBlue)
+                                    }
+                                    IconButton(onClick = { onDeletePriceCard(card.id) }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete price card", tint = CoralAlert)
+                                    }
+                                    Switch(checked = card.enabled, onCheckedChange = { onTogglePriceCard(card.id) })
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        "Parts ₹${card.partsPrice} + Labour ₹${card.labourPrice}",
+                                        style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        "Total ₹${card.partsPrice + card.labourPrice}",
+                                        style = MaterialTheme.typography.labelSmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                                if (card.details.isNotBlank()) {
+                                    Text(
+                                        card.details,
+                                        style = MaterialTheme.typography.bodySmall.copy(color = SlateMuted),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -697,6 +790,69 @@ private fun SectionAddHeader(
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                 Text(buttonLabel, style = MaterialTheme.typography.labelMedium.copy(color = PureWhite, fontWeight = FontWeight.Bold, fontSize = 12.sp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommissionStructureCard(
+    storefront: AdminStorefrontConfig,
+    onSaveStorefront: (AdminStorefrontConfig) -> Unit
+) {
+    var commissionText by remember(storefront.commissionPercent) { mutableStateOf(storefront.commissionPercent.toString()) }
+    var visitChargeText by remember(storefront.defaultVisitCharge) { mutableStateOf(storefront.defaultVisitCharge.toString()) }
+    val commPct = (commissionText.toIntOrNull() ?: storefront.commissionPercent).coerceIn(0, 60)
+    val partnerPct = 100 - commPct
+    val visitCharge = (visitChargeText.toIntOrNull() ?: storefront.defaultVisitCharge).coerceIn(0, 5000)
+
+    AdminCard(modifier = Modifier.fillMaxWidth(), borderAccent = PurpleAccent) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Commission Structure & Visit Charge", style = MaterialTheme.typography.titleSmall)
+                    Text("Visit fee adjusts automatically when repair proceeds", style = MaterialTheme.typography.labelSmall.copy(color = SlateMuted))
+                }
+                Surface(color = PurpleAccent.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
+                    Text("$commPct% / $partnerPct%", style = MaterialTheme.typography.labelSmall.copy(color = PurpleAccent, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = commissionText,
+                    onValueChange = { commissionText = it.filter(Char::isDigit).take(2) },
+                    label = { Text("Platform Commission %") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).testTag("commission_percent_input")
+                )
+                OutlinedTextField(
+                    value = visitChargeText,
+                    onValueChange = { visitChargeText = it.filter(Char::isDigit).take(4) },
+                    label = { Text("Visit Charge ₹") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).testTag("visit_charge_input")
+                )
+            }
+            Text(
+                "Split: Platform $commPct% • Partner Net $partnerPct% • Visit Adjustment up to ₹$visitCharge",
+                style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.Medium)
+            )
+            Button(
+                onClick = {
+                    onSaveStorefront(
+                        storefront.copy(
+                            commissionPercent = commPct,
+                            defaultVisitCharge = visitCharge
+                        )
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = PurpleAccent),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("save_commission_button")
+            ) {
+                Text("Save Commission & Visit Rule", color = PureWhite, fontWeight = FontWeight.Bold)
             }
         }
     }

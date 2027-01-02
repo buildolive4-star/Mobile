@@ -352,6 +352,29 @@ test("Dynamic home, catalog, warranty, FAQ, and storefront collections validate 
     enabled: true,
     updatedAt: now,
   }));
+  await assertSucceeds(setDoc(doc(adminDb, "price_cards", "pc_screen"), {
+    issueTitle: "Broken / Flickering Display",
+    category: "Display",
+    serviceKind: "SCREEN",
+    partsPrice: 3800,
+    labourPrice: 699,
+    warrantyLabel: "6 Months",
+    details: "OEM panel replacement, eDP cable check, hinge alignment & display test.",
+    enabled: true,
+    updatedAt: now,
+  }));
+  await assertFails(setDoc(doc(u1Db, "price_cards", "pc_hack"), {
+    issueTitle: "Hack",
+    category: "Display",
+    serviceKind: "SCREEN",
+    partsPrice: 1,
+    labourPrice: 1,
+    warrantyLabel: "None",
+    details: "Bad",
+    enabled: true,
+    updatedAt: now,
+  }));
+  await assertSucceeds(getDocs(collection(u1Db, "price_cards")));
   await assertSucceeds(setDoc(doc(adminDb, "app_settings", "storefront"), {
     storeName: "ARU Laptop Care",
     tagline: "Doorstep Repair Experts",
@@ -360,6 +383,8 @@ test("Dynamic home, catalog, warranty, FAQ, and storefront collections validate 
     whatsappNumbers: ["Main Support|919800001111", "Urgent|919800002222"],
     gstImageUrl: "https://i.ibb.co/demo/gst.png",
     customProblemFee: 199,
+    commissionPercent: 20,
+    defaultVisitCharge: 199,
     serviceAreas: ["Jaipur", "Delhi"],
     updatedAt: now,
   }));
@@ -562,7 +587,7 @@ test("Approved Engineer can execute full 14-step repair workflow and Customer ca
     updatedAt: Timestamp.now(),
   }));
 
-  // 4. Diagnosis + 5. Estimate
+  // 4. Diagnosis + 5. Estimate (with Price Card, Visit Charge Adjusted, Commission)
   await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
     expertUid: "exp_wf_1",
     workflowStage: "DIAGNOSIS",
@@ -574,13 +599,20 @@ test("Approved Engineer can execute full 14-step repair workflow and Customer ca
   await assertSucceeds(updateDoc(doc(expertDb, "bookings", "FXL-WF-1"), {
     expertUid: "exp_wf_1",
     workflowStage: "ESTIMATE_GENERATED",
+    diagnosisNote: "Flex cable torn",
+    estimatePriceCardId: "pc_screen",
+    estimateIssueTitle: "Broken / Flickering Display",
     estimatePartsCost: 1500,
     estimateLabourCost: 499,
+    visitChargeAdjusted: 199,
     estimateTax: 0,
-    estimateTotal: 1999,
+    estimateTotal: 1800,
+    commissionPercent: 20,
+    commissionAmount: 360,
+    partnerNetEarning: 1440,
     estimateNote: "OEM display cable",
     estimateDecision: "PENDING",
-    statusLabel: "Estimate Sent (₹1999) • Awaiting Approval",
+    statusLabel: "Estimate Sent (₹1800) • Awaiting Approval",
     etaText: "Review pending",
     progress: 0.55,
     updatedAt: Timestamp.now(),
@@ -666,10 +698,14 @@ test("Approved Engineer can execute full 14-step repair workflow and Customer ca
     expertUid: "exp_wf_1",
     workflowStage: "INVOICE_GENERATED",
     invoiceNumber: "INV-WF1-101",
-    invoiceSubtotal: 1999,
+    invoiceSubtotal: 1800,
     invoiceTax: 0,
-    invoiceTotal: 1999,
-    statusLabel: "Invoice INV-WF1-101 Generated (₹1999)",
+    invoiceTotal: 1800,
+    visitChargeAdjusted: 199,
+    commissionPercent: 20,
+    commissionAmount: 360,
+    partnerNetEarning: 1440,
+    statusLabel: "Invoice INV-WF1-101 Generated (₹1800)",
     etaText: "Payment due",
     progress: 0.92,
     updatedAt: Timestamp.now(),

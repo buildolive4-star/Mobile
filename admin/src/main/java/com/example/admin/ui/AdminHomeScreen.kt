@@ -144,6 +144,9 @@ fun AdminHomeScreen(
     onDeleteProblem: (String) -> Unit,
     onSaveWarranty: (com.example.admin.model.AdminWarrantyOffer) -> Unit,
     onDeleteWarranty: (String) -> Unit,
+    onSavePriceCard: (com.example.admin.model.AdminPriceCard) -> Unit,
+    onDeletePriceCard: (String) -> Unit,
+    onTogglePriceCard: (String) -> Unit,
     onSaveFaq: (com.example.admin.model.AdminFaq) -> Unit,
     onDeleteFaq: (String) -> Unit,
     onSaveAiConfig: (com.example.admin.model.AdminAiConfig) -> Unit,
@@ -303,6 +306,9 @@ fun AdminHomeScreen(
                         onDeleteProblem = onDeleteProblem,
                         onSaveWarranty = onSaveWarranty,
                         onDeleteWarranty = onDeleteWarranty,
+                        onSavePriceCard = onSavePriceCard,
+                        onDeletePriceCard = onDeletePriceCard,
+                        onTogglePriceCard = onTogglePriceCard,
                         onSaveFaq = onSaveFaq,
                         onDeleteFaq = onDeleteFaq,
                         onSaveAiConfig = onSaveAiConfig,
@@ -716,10 +722,23 @@ private fun OrderCard(
                     }
                 }
                 if (b.estimateTotal > 0) {
+                    val issueSuffix = if (b.estimateIssueTitle.isNotBlank()) " • ${b.estimateIssueTitle}" else ""
                     Text(
-                        "Estimate: ₹${b.estimateTotal} (${b.estimateDecision})",
+                        "Estimate: ₹${b.estimateTotal} (${b.estimateDecision})$issueSuffix",
                         style = MaterialTheme.typography.labelSmall.copy(color = InkDark, fontWeight = FontWeight.SemiBold)
                     )
+                    if (b.visitChargeAdjusted > 0 || b.commissionAmount > 0) {
+                        Text(
+                            buildString {
+                                if (b.visitChargeAdjusted > 0) append("Visit Adjusted: -₹${b.visitChargeAdjusted}")
+                                if (b.commissionAmount > 0) {
+                                    if (isNotEmpty()) append(" • ")
+                                    append("Comm (${b.commissionPercent}%): ₹${b.commissionAmount} • Partner Net: ₹${b.partnerNetEarning}")
+                                }
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(color = ElectricBlue, fontWeight = FontWeight.Medium)
+                        )
+                    }
                 }
                 if (isRejectedClosed && b.rejectionReason.isNotBlank()) {
                     val rem = if (b.rejectionRemarks.isNotBlank()) " — ${b.rejectionRemarks}" else ""

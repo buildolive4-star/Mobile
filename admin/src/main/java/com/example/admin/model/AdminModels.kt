@@ -26,6 +26,7 @@ enum class AdminRole {
 enum class CatalogSection(val label: String) {
     HOME("Home"),
     SERVICES("Services"),
+    PRICE_CARDS("Price Card"),
     BRANDS("Brands"),
     MODELS("Models"),
     OFFERS("Deals"),
@@ -94,7 +95,16 @@ data class AdminBooking(
     val workflowStage: String = "",
     val locationVerifiedDistanceM: Double = 0.0,
     val diagnosisNote: String = "",
+    val estimatePriceCardId: String = "",
+    val estimateIssueTitle: String = "",
+    val estimatePartsCost: Int = 0,
+    val estimateLabourCost: Int = 0,
+    val visitChargeAdjusted: Int = 0,
+    val estimateTax: Int = 0,
     val estimateTotal: Int = 0,
+    val commissionPercent: Int = 0,
+    val commissionAmount: Int = 0,
+    val partnerNetEarning: Int = 0,
     val estimateDecision: String = "NONE",
     val rejectionReason: String = "",
     val rejectionRemarks: String = "",
@@ -105,6 +115,18 @@ data class AdminBooking(
     val invoiceTotal: Int = 0,
     val paymentMethodCollected: String = "",
     val milestonesJson: String = "[]"
+)
+
+data class AdminPriceCard(
+    val id: String = "",
+    val issueTitle: String,
+    val category: String = "Display",
+    val serviceKind: String = "SCREEN",
+    val partsPrice: Int = 1800,
+    val labourPrice: Int = 499,
+    val warrantyLabel: String = "6 Months Warranty",
+    val details: String = "",
+    val enabled: Boolean = true
 )
 
 data class AdminTechnician(
@@ -360,6 +382,8 @@ data class AdminStorefrontConfig(
     val whatsappNumbers: List<String> = emptyList(), // "Label|Number"
     val gstImageUrl: String = "",
     val customProblemFee: Int = 199,
+    val commissionPercent: Int = 20,
+    val defaultVisitCharge: Int = 199,
     val serviceAreas: List<String> = emptyList()
 )
 
@@ -383,6 +407,7 @@ data class AdminUiState(
     val bookings: List<AdminBooking> = emptyList(),
     val technicians: List<AdminTechnician> = emptyList(),
     val services: List<AdminService> = emptyList(),
+    val priceCards: List<AdminPriceCard> = emptyList(),
     val brands: List<AdminBrand> = emptyList(),
     val models: List<AdminModel> = emptyList(),
     val offers: List<AdminOffer> = emptyList(),

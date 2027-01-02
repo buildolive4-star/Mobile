@@ -51,6 +51,16 @@
         "addressText": { "type": "string" },
         "problemNote": { "type": "string" },
         "issueImageUrls": { "type": "array", "items": { "type": "string" } },
+        "estimatePriceCardId": { "type": "string" },
+        "estimateIssueTitle": { "type": "string" },
+        "estimatePartsCost": { "type": "integer" },
+        "estimateLabourCost": { "type": "integer" },
+        "visitChargeAdjusted": { "type": "integer" },
+        "estimateTax": { "type": "integer" },
+        "estimateTotal": { "type": "integer" },
+        "commissionPercent": { "type": "integer" },
+        "commissionAmount": { "type": "integer" },
+        "partnerNetEarning": { "type": "integer" },
         "milestonesJson": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -224,6 +234,38 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["inviteHash", "displayName", "active", "createdByEmail", "createdAt", "updatedAt"]
+    },
+    "PriceCard": {
+      "title": "PriceCard",
+      "description": "Standard repair issue rate card with parts, labour, warranty, and scope details managed by ARU Admin.",
+      "type": "object",
+      "properties": {
+        "issueTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "serviceKind": { "type": "string" },
+        "partsPrice": { "type": "integer" },
+        "labourPrice": { "type": "integer" },
+        "warrantyLabel": { "type": "string" },
+        "details": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueTitle", "category", "serviceKind", "partsPrice", "labourPrice", "warrantyLabel", "details", "enabled", "updatedAt"]
+    },
+    "Storefront": {
+      "title": "Storefront",
+      "description": "Platform storefront settings including commission percentage and default visit charge.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "commissionPercent": { "type": "integer" },
+        "defaultVisitCharge": { "type": "integer" },
+        "serviceAreas": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "tagline", "supportPhone", "serviceAreas", "updatedAt"]
     }
   },
   "firestore": {
@@ -254,6 +296,14 @@
     "/catalog_offers/{offerId}": {
       "schema": { "$ref": "#/entities/CatalogOffer" },
       "description": "Live promo codes and offers created by Admin."
+    },
+    "/price_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/PriceCard" },
+      "description": "Issue-wise repair price cards synced to Admin, Engineer, and User."
+    },
+    "/app_settings/{docId}": {
+      "schema": { "$ref": "#/entities/Storefront" },
+      "description": "Storefront configuration including commission structure and default visit charge."
     },
     "/support_messages/{msgId}": {
       "schema": { "$ref": "#/entities/SupportMessage" },

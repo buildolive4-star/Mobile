@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.engineer.model.EngineerBooking
+import com.example.engineer.model.EngineerPriceCard
 import com.example.engineer.model.EngineerUiState
 import com.example.engineer.model.JobFilter
 import com.example.engineer.ui.components.SectionHeading
@@ -87,14 +88,32 @@ fun EngineerJobsTab(
     onAcceptJob: (String) -> Unit = {},
     onVerifyLocation: (bookingId: String, distanceMeters: Double, isReverify: Boolean, enforce600m: Boolean) -> Unit = { _, _, _, _ -> },
     onSaveDiagnosis: (bookingId: String, note: String) -> Unit = { _, _ -> },
-    onGenerateEstimate: (bookingId: String, parts: Int, labour: Int, tax: Int, note: String) -> Unit = { _, _, _, _, _ -> },
+    onGenerateEstimate: (
+        bookingId: String,
+        diagnosisNote: String,
+        priceCardId: String,
+        issueTitle: String,
+        parts: Int,
+        labour: Int,
+        visitChargeAdjusted: Int,
+        tax: Int,
+        commissionPercent: Int,
+        note: String
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
     onStartRepair: (String) -> Unit = {},
     onPauseForMaterial: (bookingId: String, reason: String, days: Int) -> Unit = { _, _, _ -> },
     onMarkMaterialAvailable: (String) -> Unit = {},
     onResumeJob: (String) -> Unit = {},
     onMarkWorkCompleted: (String) -> Unit = {},
     onUploadWorkProof: (bookingId: String, uris: List<Uri>, existingUrls: List<String>, note: String) -> Unit = { _, _, _, _ -> },
-    onGenerateInvoice: (bookingId: String, subtotal: Int, tax: Int, total: Int) -> Unit = { _, _, _, _ -> },
+    onGenerateInvoice: (
+        bookingId: String,
+        subtotal: Int,
+        tax: Int,
+        total: Int,
+        visitChargeAdjusted: Int,
+        commissionPercent: Int
+    ) -> Unit = { _, _, _, _, _, _ -> },
     onConfirmPayment: (bookingId: String, method: String) -> Unit = { _, _ -> },
     onCloseJob: (bookingId: String, method: String) -> Unit = { _, _ -> }
 ) {
@@ -110,6 +129,9 @@ fun EngineerJobsTab(
             onRequestGpsFix = onRequestGpsFix,
             adminSupportPhone = state.storefront.supportPhone,
             adminWhatsapp = state.storefront.whatsappNumber,
+            priceCards = state.effectivePriceCards,
+            commissionPercent = state.storefront.commissionPercent,
+            defaultVisitCharge = state.storefront.defaultVisitCharge,
             onBack = { onOpenBooking(null) },
             actions = EngineerWorkflowActions(
                 onAcceptJob = { onAcceptJob(selected.bookingId) },
@@ -117,14 +139,18 @@ fun EngineerJobsTab(
                 onRequestArrival = { onRequestArrival(selected.bookingId) },
                 onVerifyOtp = { entered -> onVerifyOtp(selected.bookingId, entered, selected.arrivalOtp) },
                 onSaveDiagnosis = { note -> onSaveDiagnosis(selected.bookingId, note) },
-                onGenerateEstimate = { p, l, t, n -> onGenerateEstimate(selected.bookingId, p, l, t, n) },
+                onGenerateEstimate = { diag, pcId, issueTitle, p, l, visitAdj, t, commPct, n ->
+                    onGenerateEstimate(selected.bookingId, diag, pcId, issueTitle, p, l, visitAdj, t, commPct, n)
+                },
                 onStartRepair = { onStartRepair(selected.bookingId) },
                 onPauseForMaterial = { r, d -> onPauseForMaterial(selected.bookingId, r, d) },
                 onMarkMaterialAvailable = { onMarkMaterialAvailable(selected.bookingId) },
                 onResumeJob = { onResumeJob(selected.bookingId) },
                 onMarkWorkCompleted = { onMarkWorkCompleted(selected.bookingId) },
                 onUploadWorkProof = { uris, existing, note -> onUploadWorkProof(selected.bookingId, uris, existing, note) },
-                onGenerateInvoice = { s, t, tot -> onGenerateInvoice(selected.bookingId, s, t, tot) },
+                onGenerateInvoice = { s, t, tot, visitAdj, commPct ->
+                    onGenerateInvoice(selected.bookingId, s, t, tot, visitAdj, commPct)
+                },
                 onConfirmPayment = { m -> onConfirmPayment(selected.bookingId, m) },
                 onCloseJob = { m -> onCloseJob(selected.bookingId, m) }
             )
@@ -293,6 +319,9 @@ private fun EngineerJobDetailScreen(
     onRequestGpsFix: () -> Unit,
     adminSupportPhone: String,
     adminWhatsapp: String,
+    priceCards: List<EngineerPriceCard>,
+    commissionPercent: Int,
+    defaultVisitCharge: Int,
     onBack: () -> Unit,
     actions: EngineerWorkflowActions
 ) {
@@ -347,6 +376,9 @@ private fun EngineerJobDetailScreen(
                     currentCoords = currentCoords,
                     hasLocationPermission = hasLocationPermission,
                     onRequestGpsFix = onRequestGpsFix,
+                    priceCards = priceCards,
+                    commissionPercent = commissionPercent,
+                    defaultVisitCharge = defaultVisitCharge,
                     actions = actions
                 )
             }
@@ -468,10 +500,6 @@ private fun EngineerJobDetailScreen(
                     }
                 }
             }
-            item {
-                WorkflowStepperCard(job = job)
-            }
-
             item {
                 WorkflowDataSummaryCards(job = job)
             }

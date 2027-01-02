@@ -33,8 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -68,9 +66,12 @@ import com.example.engineer.ui.theme.VibrantOrange
 @Composable
 fun EngineerHomeTab(
     state: EngineerUiState,
-    isTripActive: Boolean,
+    isGpsActive: Boolean,
+    hasLocationPermission: Boolean,
+    isGpsProviderEnabled: Boolean,
     lastCoords: Pair<Double, Double>?,
-    onToggleTrip: (Boolean) -> Unit,
+    onRequestPermission: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
     onSyncLocationNow: () -> Unit,
     onOpenJobs: () -> Unit,
     onOpenCalls: () -> Unit,
@@ -134,8 +135,9 @@ fun EngineerHomeTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        val gpsHealthy = isGpsActive && isGpsProviderEnabled
                         Surface(
-                            color = if (isTripActive) UcGreen else UcCharcoal,
+                            color = if (gpsHealthy) UcGreen else VibrantOrange,
                             shape = RoundedCornerShape(6.dp),
                             border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.14f))
                         ) {
@@ -148,10 +150,10 @@ fun EngineerHomeTab(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(if (isTripActive) PureWhite else UcGreen)
+                                        .background(PureWhite)
                                 )
                                 Text(
-                                    text = if (isTripActive) "ON TRIP" else "VERIFIED",
+                                    text = if (gpsHealthy) "GPS LIVE" else "GPS OFF",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = PureWhite,
                                         fontWeight = FontWeight.Bold,
@@ -176,11 +178,12 @@ fun EngineerHomeTab(
             }
         }
 
-        // Duty / Live GPS Control Card (Urban Company "Go Online" toggle style)
+        // Always-On Live GPS Status Card (No manual off switch)
         item {
+            val gpsHealthy = isGpsActive && isGpsProviderEnabled
             EngineerCard(
                 modifier = Modifier.fillMaxWidth(),
-                borderAccent = if (isTripActive) UcGreen else null
+                borderAccent = if (gpsHealthy) UcGreen else VibrantOrange
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -200,57 +203,98 @@ fun EngineerHomeTab(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isTripActive) UcGreen.copy(alpha = 0.12f) else SoftChipBg),
+                                    .background(if (gpsHealthy) UcGreen.copy(alpha = 0.12f) else VibrantOrange.copy(alpha = 0.12f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Rounded.MyLocation,
                                     contentDescription = "Live GPS status",
-                                    tint = if (isTripActive) UcGreen else UcBlack,
+                                    tint = if (gpsHealthy) UcGreen else VibrantOrange,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
                             Column {
                                 Text(
-                                    text = if (isTripActive) "On Duty • GPS Live" else "Go On Duty (Live GPS)",
+                                    text = when {
+                                        gpsHealthy -> "Live GPS • Always On"
+                                        !hasLocationPermission -> "GPS Permission Required"
+                                        else -> "Phone Location Is Off"
+                                    },
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = if (isTripActive) {
-                                        lastCoords?.let { "Admin tracking: %.4f, %.4f".format(it.first, it.second) }
-                                            ?: "Acquiring GPS coordinates..."
-                                    } else {
-                                        "Share doorstep trip location with Admin"
+                                    text = when {
+                                        !hasLocationPermission -> "Allow location permission so Admin can track doorstep jobs"
+                                        !isGpsProviderEnabled -> "Turn on device GPS in Android Location Settings"
+                                        lastCoords != null -> "Admin live tracking: %.4f, %.4f".format(lastCoords.first, lastCoords.second)
+                                        else -> "Acquiring live GPS coordinates..."
                                     },
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
                         }
-                        Switch(
-                            checked = isTripActive,
-                            onCheckedChange = onToggleTrip,
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = UcGreen,
-                                checkedThumbColor = PureWhite,
-                                uncheckedTrackColor = Color(0xFFD4D4D8)
-                            ),
-                            modifier = Modifier.testTag("engineer_trip_switch")
-                        )
+                        Surface(
+                            color = (if (gpsHealthy) UcGreen else VibrantOrange).copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, (if (gpsHealthy) UcGreen else VibrantOrange).copy(alpha = 0.35f)),
+                            modifier = Modifier.testTag("engineer_always_on_gps_badge")
+                        ) {
+                            Text(
+                                text = if (gpsHealthy) "ACTIVE" else "NEEDED",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = if (gpsHealthy) UcGreen else VibrantOrange,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
                     }
 
-                    if (isTripActive) {
-                        OutlinedButton(
-                            onClick = onSyncLocationNow,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, UcGreen),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("engineer_sync_gps_button")
-                        ) {
-                            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = UcGreen, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Sync GPS to Admin Now", color = UcGreen, fontWeight = FontWeight.Bold)
+                    when {
+                        !hasLocationPermission -> {
+                            Button(
+                                onClick = onRequestPermission,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = UcBlack),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("engineer_allow_gps_button")
+                            ) {
+                                Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = PureWhite, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Allow Always-On GPS", color = PureWhite, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        !isGpsProviderEnabled -> {
+                            Button(
+                                onClick = onOpenLocationSettings,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = VibrantOrange),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("engineer_open_gps_settings_button")
+                            ) {
+                                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = PureWhite, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Turn On Device GPS", color = PureWhite, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        else -> {
+                            OutlinedButton(
+                                onClick = onSyncLocationNow,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, UcGreen),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("engineer_sync_gps_button")
+                            ) {
+                                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = UcGreen, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Sync GPS to Admin Now", color = UcGreen, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

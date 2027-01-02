@@ -240,8 +240,11 @@ data class LaptopBooking(
     val workflowStage: String = "",
     val locationVerifiedDistanceM: Double = 0.0,
     val diagnosisNote: String = "",
+    val estimatePriceCardId: String = "",
+    val estimateIssueTitle: String = "",
     val estimatePartsCost: Int = 0,
     val estimateLabourCost: Int = 0,
+    val visitChargeAdjusted: Int = 0,
     val estimateTax: Int = 0,
     val estimateTotal: Int = 0,
     val estimateNote: String = "",
@@ -257,6 +260,18 @@ data class LaptopBooking(
     val invoiceTax: Int = 0,
     val invoiceTotal: Int = 0,
     val paymentMethodCollected: String = ""
+)
+
+data class UserPriceCard(
+    val id: String,
+    val issueTitle: String,
+    val category: String = "Laptop Repair",
+    val serviceKind: String = "SCREEN",
+    val partsPrice: Int = 0,
+    val labourPrice: Int = 0,
+    val warrantyLabel: String = "3 Months",
+    val details: String = "",
+    val enabled: Boolean = true
 )
 
 object EstimateRejectionReasons {

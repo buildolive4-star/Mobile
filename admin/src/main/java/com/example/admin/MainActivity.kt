@@ -72,6 +72,7 @@ import com.example.admin.model.AdminMemberRecord
 import com.example.admin.model.AdminModel
 import com.example.admin.model.AdminOffer
 import com.example.admin.model.AdminPermissions
+import com.example.admin.model.AdminPriceCard
 import com.example.admin.model.AdminQuickCategory
 import com.example.admin.model.AdminWarrantyOffer
 import com.example.admin.model.AdminWhyChooseUs
@@ -227,6 +228,9 @@ class AdminViewModel(
         }
         operationalJobs += viewModelScope.launch {
             contentRepo.observeWarrantyOffers().collect { items -> _state.update { it.copy(warrantyOffers = items) } }
+        }
+        operationalJobs += viewModelScope.launch {
+            contentRepo.observePriceCards().collect { items -> _state.update { it.copy(priceCards = items) } }
         }
         operationalJobs += viewModelScope.launch {
             contentRepo.observeFaqs().collect { items -> _state.update { it.copy(faqs = items) } }
@@ -638,6 +642,14 @@ class AdminViewModel(
     fun deleteProblem(id: String) = runContentAction("Problem removed") { contentRepo.deleteLaptopProblem(id) }
     fun saveWarranty(item: AdminWarrantyOffer) = runContentAction("Warranty offer saved live!") { contentRepo.upsertWarrantyOffer(item) }
     fun deleteWarranty(id: String) = runContentAction("Warranty offer removed") { contentRepo.deleteWarrantyOffer(id) }
+    fun savePriceCard(item: AdminPriceCard) = runContentAction("Price card '${item.issueTitle}' synced live!") { contentRepo.upsertPriceCard(item) }
+    fun deletePriceCard(id: String) = runContentAction("Price card removed") { contentRepo.deletePriceCard(id) }
+    fun togglePriceCard(id: String) {
+        val item = _state.value.priceCards.find { it.id == id } ?: return
+        runContentAction("Price card ${if (!item.enabled) "enabled" else "paused"}") {
+            contentRepo.upsertPriceCard(item.copy(enabled = !item.enabled))
+        }
+    }
     fun saveFaq(item: AdminFaq) = runContentAction("FAQ saved live!") { contentRepo.upsertFaq(item) }
     fun deleteFaq(id: String) = runContentAction("FAQ removed") { contentRepo.deleteFaq(id) }
     fun saveAiConfig(cfg: AdminAiConfig) = runContentAction("AI prompts updated live!") { contentRepo.saveAiConfig(cfg) }
@@ -974,6 +986,9 @@ fun AdminAuthenticatedShell(
                             onDeleteProblem = vm::deleteProblem,
                             onSaveWarranty = vm::saveWarranty,
                             onDeleteWarranty = vm::deleteWarranty,
+                            onSavePriceCard = vm::savePriceCard,
+                            onDeletePriceCard = vm::deletePriceCard,
+                            onTogglePriceCard = vm::togglePriceCard,
                             onSaveFaq = vm::saveFaq,
                             onDeleteFaq = vm::deleteFaq,
                             onSaveAiConfig = vm::saveAiConfig,

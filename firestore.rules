@@ -109,7 +109,9 @@ service cloud.firestore {
           'destLng', 'addressArea', 'addressText', 'problemNote', 'issueImageUrls',
           'isCustomProblem', 'selectedProblems', 'arrivalStatus', 'arrivalOtp', 'arrivalVerifiedAt',
           'workflowStage', 'locationVerifiedAt', 'locationVerifiedDistanceM', 'locationReverifiedAt',
-          'diagnosisNote', 'estimatePartsCost', 'estimateLabourCost', 'estimateTax', 'estimateTotal',
+          'diagnosisNote', 'estimatePriceCardId', 'estimateIssueTitle',
+          'estimatePartsCost', 'estimateLabourCost', 'visitChargeAdjusted', 'estimateTax', 'estimateTotal',
+          'commissionPercent', 'commissionAmount', 'partnerNetEarning',
           'estimateNote', 'estimateDecision', 'rejectionReason', 'rejectionRemarks',
           'materialPausedReason', 'materialExpectedDays', 'proofImageUrls', 'proofNote',
           'invoiceNumber', 'invoiceSubtotal', 'invoiceTax', 'invoiceTotal',
@@ -150,6 +152,10 @@ service cloud.firestore {
         && (!('paymentMethodCollected' in d) || d.paymentMethodCollected in ['', 'ONLINE', 'CASH'])
         && (!('locationVerifiedDistanceM' in d) || (d.locationVerifiedDistanceM is number && d.locationVerifiedDistanceM >= 0 && d.locationVerifiedDistanceM <= 100000))
         && (!('estimateTotal' in d) || (d.estimateTotal is int && d.estimateTotal >= 0 && d.estimateTotal <= 400000))
+        && (!('visitChargeAdjusted' in d) || (d.visitChargeAdjusted is int && d.visitChargeAdjusted >= 0 && d.visitChargeAdjusted <= 50000))
+        && (!('commissionPercent' in d) || (d.commissionPercent is int && d.commissionPercent >= 0 && d.commissionPercent <= 60))
+        && (!('commissionAmount' in d) || (d.commissionAmount is int && d.commissionAmount >= 0 && d.commissionAmount <= 250000))
+        && (!('partnerNetEarning' in d) || (d.partnerNetEarning is int && d.partnerNetEarning >= 0 && d.partnerNetEarning <= 500000))
         && (!('invoiceTotal' in d) || (d.invoiceTotal is int && d.invoiceTotal >= 0 && d.invoiceTotal <= 500000));
     }
 
@@ -468,10 +474,27 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    function isValidPriceCard(d) {
+      return d.keys().hasOnly([
+          'issueTitle', 'category', 'serviceKind', 'partsPrice', 'labourPrice',
+          'warrantyLabel', 'details', 'enabled', 'updatedAt'
+        ])
+        && nonEmptyStr(d.issueTitle, 120)
+        && nonEmptyStr(d.category, 60)
+        && nonEmptyStr(d.serviceKind, 40)
+        && d.partsPrice is int && d.partsPrice >= 0 && d.partsPrice <= 100000
+        && d.labourPrice is int && d.labourPrice >= 0 && d.labourPrice <= 50000
+        && d.warrantyLabel is string && d.warrantyLabel.size() <= 60
+        && d.details is string && d.details.size() <= 500
+        && d.enabled is bool
+        && d.updatedAt is timestamp;
+    }
+
     function isValidStorefront(d) {
       return d.keys().hasOnly([
           'storeName', 'tagline', 'supportPhone', 'whatsappNumber', 'whatsappNumbers',
-          'gstImageUrl', 'customProblemFee', 'serviceAreas', 'updatedAt'
+          'gstImageUrl', 'customProblemFee', 'commissionPercent', 'defaultVisitCharge',
+          'serviceAreas', 'updatedAt'
         ])
         && nonEmptyStr(d.storeName, 60)
         && d.tagline is string && d.tagline.size() <= 140
@@ -480,6 +503,8 @@ service cloud.firestore {
         && (!('whatsappNumbers' in d) || (d.whatsappNumbers is list && d.whatsappNumbers.size() <= 12))
         && (!('gstImageUrl' in d) || isValidOptionalHttpsUrl(d.gstImageUrl))
         && (!('customProblemFee' in d) || (d.customProblemFee is int && d.customProblemFee >= 0 && d.customProblemFee <= 50000))
+        && (!('commissionPercent' in d) || (d.commissionPercent is int && d.commissionPercent >= 0 && d.commissionPercent <= 60))
+        && (!('defaultVisitCharge' in d) || (d.defaultVisitCharge is int && d.defaultVisitCharge >= 0 && d.defaultVisitCharge <= 5000))
         && d.serviceAreas is list && d.serviceAreas.size() <= 20
         && d.updatedAt is timestamp;
     }
@@ -607,7 +632,9 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'statusLabel', 'etaText', 'progress', 'expertUid', 'arrivalStatus', 'arrivalVerifiedAt',
               'workflowStage', 'locationVerifiedAt', 'locationVerifiedDistanceM', 'locationReverifiedAt',
-              'diagnosisNote', 'estimatePartsCost', 'estimateLabourCost', 'estimateTax', 'estimateTotal',
+              'diagnosisNote', 'estimatePriceCardId', 'estimateIssueTitle',
+              'estimatePartsCost', 'estimateLabourCost', 'visitChargeAdjusted', 'estimateTax', 'estimateTotal',
+              'commissionPercent', 'commissionAmount', 'partnerNetEarning',
               'estimateNote', 'estimateDecision', 'materialPausedReason', 'materialExpectedDays',
               'proofImageUrls', 'proofNote', 'invoiceNumber', 'invoiceSubtotal', 'invoiceTax',
               'invoiceTotal', 'paymentMethodCollected', 'paymentReceivedAt', 'closedAt', 'updatedAt'
@@ -705,6 +732,14 @@ service cloud.firestore {
         && isValidWarrantyOffer(incoming())
         && incoming().updatedAt <= request.time;
       allow delete: if hasAdminPerm('canCatalog') || hasAdminPerm('canHome');
+    }
+
+    match /price_cards/{cardId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if hasAdminPerm('canCatalog') && isValidId(cardId)
+        && isValidPriceCard(incoming())
+        && incoming().updatedAt <= request.time;
+      allow delete: if hasAdminPerm('canCatalog');
     }
 
     match /support_faqs/{faqId} {

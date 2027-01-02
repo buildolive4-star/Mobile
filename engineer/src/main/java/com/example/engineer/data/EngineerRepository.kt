@@ -3,6 +3,7 @@ package com.example.engineer.data
 import com.example.engineer.model.EngineerBooking
 import com.example.engineer.model.EngineerCallSession
 import com.example.engineer.model.EngineerLocationState
+import com.example.engineer.model.EngineerPriceCard
 import com.example.engineer.model.EngineerProfile
 import com.example.engineer.model.EngineerStorefrontInfo
 import com.google.firebase.auth.FirebaseAuth
@@ -67,11 +68,34 @@ class EngineerRepository(
                         storeName = doc.getString("storeName").orEmpty().ifBlank { "ARU Repair" },
                         supportPhone = doc.getString("supportPhone").orEmpty(),
                         whatsappNumber = doc.getString("whatsappNumber").orEmpty().ifBlank { whatsappList },
+                        commissionPercent = doc.getLong("commissionPercent")?.toInt()?.coerceIn(0, 60) ?: 20,
+                        defaultVisitCharge = doc.getLong("defaultVisitCharge")?.toInt()?.coerceIn(0, 5000) ?: 199,
                         serviceAreas = areas
                     )
                 }
             }
             .catch { emit(EngineerStorefrontInfo()) }
+
+    fun observePriceCards(): Flow<List<EngineerPriceCard>> =
+        db.collection("price_cards")
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snap ->
+                snap.documents.mapNotNull { doc ->
+                    val issueTitle = doc.getString("issueTitle")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    EngineerPriceCard(
+                        id = doc.id,
+                        issueTitle = issueTitle,
+                        category = doc.getString("category").orEmpty().ifBlank { "Laptop Repair" },
+                        serviceKind = doc.getString("serviceKind").orEmpty().ifBlank { "SCREEN" },
+                        partsPrice = doc.getLong("partsPrice")?.toInt() ?: 0,
+                        labourPrice = doc.getLong("labourPrice")?.toInt() ?: 0,
+                        warrantyLabel = doc.getString("warrantyLabel").orEmpty().ifBlank { "3 Months" },
+                        details = doc.getString("details").orEmpty(),
+                        enabled = doc.getBoolean("enabled") ?: true
+                    )
+                }.sortedBy { it.issueTitle.lowercase() }
+            }
+            .catch { emit(emptyList()) }
 
     fun observeBookings(): Flow<List<EngineerBooking>> =
         db.collection("bookings")
@@ -254,7 +278,7 @@ class EngineerRepository(
             fields["workflowStage"] = "LOCATION_VERIFIED"
             fields["locationVerifiedAt"] = FieldValue.serverTimestamp()
             fields["arrivalStatus"] = "PENDING_USER"
-            fields["statusLabel"] = "Location Verified ($distLabel) • Ask OTP"
+            fields["statusLabel"] = "Arrived ($distLabel) • Verify Customer OTP"
             fields["etaText"] = "At Doorstep"
             fields["progress"] = 0.35
         }
@@ -323,25 +347,45 @@ class EngineerRepository(
 
     suspend fun generateEstimate(
         bookingId: String,
+        diagnosisNote: String,
+        priceCardId: String,
+        issueTitle: String,
         partsCost: Int,
         labourCost: Int,
+        visitChargeAdjusted: Int,
         taxAmount: Int,
+        commissionPercent: Int,
         estimateNote: String
     ): Result<Unit> = runCatching {
         val uid = requireUid()
+        val cleanDiag = diagnosisNote.trim().take(600)
+        if (cleanDiag.isEmpty()) throw IllegalArgumentException("Enter appliance diagnosis summary first")
         val parts = partsCost.coerceIn(0, 200_000)
         val labour = labourCost.coerceIn(0, 100_000)
+        val gross = parts + labour
+        val visitAdj = visitChargeAdjusted.coerceIn(0, gross.coerceAtMost(50_000))
         val tax = taxAmount.coerceIn(0, 100_000)
-        val total = (parts + labour + tax).coerceIn(0, 400_000)
-        if (total <= 0) throw IllegalArgumentException("Estimate total must be greater than ₹0")
+        val subtotal = (gross - visitAdj).coerceAtLeast(0)
+        val total = (subtotal + tax).coerceIn(0, 400_000)
+        if (total <= 0) throw IllegalArgumentException("Estimate payable total must be greater than ₹0")
+        val commPct = commissionPercent.coerceIn(0, 60)
+        val commAmt = ((total * commPct) / 100).coerceIn(0, 250_000)
+        val partnerNet = (total - commAmt).coerceIn(0, 500_000)
         db.collection("bookings").document(bookingId).update(
             mapOf(
                 "expertUid" to uid,
                 "workflowStage" to "ESTIMATE_GENERATED",
+                "diagnosisNote" to cleanDiag,
+                "estimatePriceCardId" to priceCardId.trim().take(80),
+                "estimateIssueTitle" to issueTitle.trim().take(120),
                 "estimatePartsCost" to parts,
                 "estimateLabourCost" to labour,
+                "visitChargeAdjusted" to visitAdj,
                 "estimateTax" to tax,
                 "estimateTotal" to total,
+                "commissionPercent" to commPct,
+                "commissionAmount" to commAmt,
+                "partnerNetEarning" to partnerNet,
                 "estimateNote" to estimateNote.trim().take(400),
                 "estimateDecision" to "PENDING",
                 "statusLabel" to "Estimate Sent (₹$total) • Awaiting Approval",
@@ -459,12 +503,18 @@ class EngineerRepository(
         bookingId: String,
         subtotal: Int,
         taxAmount: Int,
-        total: Int
+        total: Int,
+        visitChargeAdjusted: Int,
+        commissionPercent: Int
     ): Result<Unit> = runCatching {
         val uid = requireUid()
         val cleanSub = subtotal.coerceIn(0, 400_000)
         val cleanTax = taxAmount.coerceIn(0, 100_000)
         val cleanTotal = total.coerceIn(0, 500_000)
+        val cleanVisitAdj = visitChargeAdjusted.coerceIn(0, 50_000)
+        val commPct = commissionPercent.coerceIn(0, 60)
+        val commAmt = ((cleanTotal * commPct) / 100).coerceIn(0, 250_000)
+        val partnerNet = (cleanTotal - commAmt).coerceIn(0, 500_000)
         val invNo = "INV-${bookingId.takeLast(6).uppercase()}-${(System.currentTimeMillis() % 900 + 100)}"
         db.collection("bookings").document(bookingId).update(
             mapOf(
@@ -474,6 +524,10 @@ class EngineerRepository(
                 "invoiceSubtotal" to cleanSub,
                 "invoiceTax" to cleanTax,
                 "invoiceTotal" to cleanTotal,
+                "visitChargeAdjusted" to cleanVisitAdj,
+                "commissionPercent" to commPct,
+                "commissionAmount" to commAmt,
+                "partnerNetEarning" to partnerNet,
                 "statusLabel" to "Invoice $invNo Generated (₹$cleanTotal)",
                 "etaText" to "Payment due",
                 "progress" to 0.92,
@@ -607,10 +661,16 @@ class EngineerRepository(
             workflowStage = getString("workflowStage").orEmpty(),
             locationVerifiedDistanceM = getDouble("locationVerifiedDistanceM") ?: 0.0,
             diagnosisNote = getString("diagnosisNote").orEmpty(),
+            estimatePriceCardId = getString("estimatePriceCardId").orEmpty(),
+            estimateIssueTitle = getString("estimateIssueTitle").orEmpty(),
             estimatePartsCost = getLong("estimatePartsCost")?.toInt() ?: 0,
             estimateLabourCost = getLong("estimateLabourCost")?.toInt() ?: 0,
+            visitChargeAdjusted = getLong("visitChargeAdjusted")?.toInt() ?: 0,
             estimateTax = getLong("estimateTax")?.toInt() ?: 0,
             estimateTotal = getLong("estimateTotal")?.toInt() ?: 0,
+            commissionPercent = getLong("commissionPercent")?.toInt() ?: 20,
+            commissionAmount = getLong("commissionAmount")?.toInt() ?: 0,
+            partnerNetEarning = getLong("partnerNetEarning")?.toInt() ?: 0,
             estimateNote = getString("estimateNote").orEmpty(),
             estimateDecision = getString("estimateDecision") ?: "NONE",
             rejectionReason = getString("rejectionReason").orEmpty(),

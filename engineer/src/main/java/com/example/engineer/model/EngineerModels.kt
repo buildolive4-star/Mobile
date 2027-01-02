@@ -79,6 +79,119 @@ data class EngineerProfile(
     val breakDates: List<String> = emptyList()
 )
 
+data class EngineerPriceCard(
+    val id: String,
+    val issueTitle: String,
+    val category: String = "Laptop Repair",
+    val serviceKind: String = "SCREEN",
+    val partsPrice: Int = 0,
+    val labourPrice: Int = 0,
+    val warrantyLabel: String = "3 Months",
+    val details: String = "",
+    val enabled: Boolean = true
+)
+
+object DefaultEngineerPriceCards {
+    val list: List<EngineerPriceCard> = listOf(
+        EngineerPriceCard(
+            id = "pc_screen",
+            issueTitle = "Display / FHD Screen Replacement",
+            category = "Display",
+            serviceKind = "SCREEN",
+            partsPrice = 3800,
+            labourPrice = 599,
+            warrantyLabel = "6 Months",
+            details = "Includes eDP flex check, dead-pixel & brightness calibration, bezel refit."
+        ),
+        EngineerPriceCard(
+            id = "pc_battery",
+            issueTitle = "OEM Battery Replacement",
+            category = "Power",
+            serviceKind = "BATTERY",
+            partsPrice = 2400,
+            labourPrice = 399,
+            warrantyLabel = "6 Months",
+            details = "Includes battery health calibration, BMS check, and safe old-cell removal."
+        ),
+        EngineerPriceCard(
+            id = "pc_keyboard",
+            issueTitle = "Backlit / Internal Keyboard Replacement",
+            category = "Input",
+            serviceKind = "KEYBOARD",
+            partsPrice = 1150,
+            labourPrice = 449,
+            warrantyLabel = "3 Months",
+            details = "Full key-matrix test, ribbon connector cleaning, palmrest assembly check."
+        ),
+        EngineerPriceCard(
+            id = "pc_fan",
+            issueTitle = "Cooling Fan & Thermal Paste Service",
+            category = "Cooling",
+            serviceKind = "FAN",
+            partsPrice = 650,
+            labourPrice = 499,
+            warrantyLabel = "3 Months",
+            details = "Heatsink dust cleanout, high-conductivity thermal paste & fan RPM test."
+        ),
+        EngineerPriceCard(
+            id = "pc_charging_port",
+            issueTitle = "DC Jack / Type-C Charging Port Repair",
+            category = "Power",
+            serviceKind = "CHARGING_PORT",
+            partsPrice = 750,
+            labourPrice = 599,
+            warrantyLabel = "3 Months",
+            details = "Micro-soldering DC/Type-C port, voltage rail verification & adapter load test."
+        ),
+        EngineerPriceCard(
+            id = "pc_ssd_upgrade",
+            issueTitle = "NVMe SSD / RAM Performance Upgrade",
+            category = "Storage",
+            serviceKind = "SSD_UPGRADE",
+            partsPrice = 2800,
+            labourPrice = 399,
+            warrantyLabel = "12 Months",
+            details = "NVMe/RAM installation, OS clone or fresh setup & read/write speed benchmark."
+        ),
+        EngineerPriceCard(
+            id = "pc_motherboard",
+            issueTitle = "Motherboard Chip-Level / No-Power Repair",
+            category = "Board",
+            serviceKind = "MOTHERBOARD",
+            partsPrice = 1800,
+            labourPrice = 1200,
+            warrantyLabel = "3 Months",
+            details = "VRM/MOSFET/IC level diagnostics, short-circuit isolation & 30-min stress test."
+        ),
+        EngineerPriceCard(
+            id = "pc_hinge",
+            issueTitle = "Broken Hinge & Body Fabrication",
+            category = "Body",
+            serviceKind = "HINGE",
+            partsPrice = 600,
+            labourPrice = 699,
+            warrantyLabel = "3 Months",
+            details = "Brass insert molding, hinge tension tuning & lid alignment check."
+        )
+    )
+
+    fun bestMatch(
+        cards: List<EngineerPriceCard>,
+        serviceKind: String,
+        selectedProblems: List<String>,
+        serviceName: String
+    ): EngineerPriceCard? {
+        if (cards.isEmpty()) return null
+        val kindMatch = cards.firstOrNull { it.serviceKind.equals(serviceKind, ignoreCase = true) }
+        if (kindMatch != null) return kindMatch
+        val keywords = (selectedProblems + serviceName).joinToString(" ").lowercase()
+        return cards.firstOrNull { card ->
+            val t = "${card.issueTitle} ${card.category} ${card.serviceKind}".lowercase()
+            t.split(" ", "_", "/").any { word -> word.length >= 3 && word in keywords }
+        } ?: cards.firstOrNull()
+    }
+}
+
 data class EngineerBooking(
     val bookingId: String,
     val userId: String = "",
@@ -111,10 +224,16 @@ data class EngineerBooking(
     val workflowStage: String = "",
     val locationVerifiedDistanceM: Double = 0.0,
     val diagnosisNote: String = "",
+    val estimatePriceCardId: String = "",
+    val estimateIssueTitle: String = "",
     val estimatePartsCost: Int = 0,
     val estimateLabourCost: Int = 0,
+    val visitChargeAdjusted: Int = 0,
     val estimateTax: Int = 0,
     val estimateTotal: Int = 0,
+    val commissionPercent: Int = 20,
+    val commissionAmount: Int = 0,
+    val partnerNetEarning: Int = 0,
     val estimateNote: String = "",
     val estimateDecision: String = "NONE",
     val rejectionReason: String = "",
@@ -170,6 +289,8 @@ data class EngineerStorefrontInfo(
     val storeName: String = "ARU Repair",
     val supportPhone: String = "",
     val whatsappNumber: String = "",
+    val commissionPercent: Int = 20,
+    val defaultVisitCharge: Int = 199,
     val serviceAreas: List<String> = emptyList()
 )
 
@@ -181,6 +302,7 @@ data class EngineerUiState(
     val isLoadingProfile: Boolean = true,
     val profile: EngineerProfile? = null,
     val bookings: List<EngineerBooking> = emptyList(),
+    val priceCards: List<EngineerPriceCard> = emptyList(),
     val liveLocation: EngineerLocationState = EngineerLocationState(),
     val activeCalls: List<EngineerCallSession> = emptyList(),
     val recentCalls: List<EngineerCallSession> = emptyList(),
@@ -196,4 +318,7 @@ data class EngineerUiState(
 
     val activeCall: EngineerCallSession?
         get() = activeCalls.firstOrNull { it.status == "RINGING" || it.status == "ACCEPTED" }
+
+    val effectivePriceCards: List<EngineerPriceCard>
+        get() = priceCards.filter { it.enabled }.ifEmpty { DefaultEngineerPriceCards.list }
 }

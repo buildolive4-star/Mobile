@@ -355,10 +355,40 @@ fun LiveTrackingScreen(
                                     )
                                 }
                             }
+                            val matchedPriceCard = remember(state.priceCards, booking.estimatePriceCardId) {
+                                state.priceCards.firstOrNull { it.id == booking.estimatePriceCardId }
+                            }
+                            if (booking.estimateIssueTitle.isNotBlank()) {
+                                Surface(
+                                    color = Color(0xFFF1F5F9),
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Price Card: ${booking.estimateIssueTitle}",
+                                            style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
+                                        )
+                                        if (matchedPriceCard != null) {
+                                            Text(
+                                                text = "Warranty: ${matchedPriceCard.warrantyLabel}" +
+                                                    if (matchedPriceCard.details.isNotBlank()) " • ${matchedPriceCard.details}" else "",
+                                                style = MaterialTheme.typography.labelSmall.copy(color = MistText)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             Text(
                                 "Parts: ₹${booking.estimatePartsCost}  •  Labour: ₹${booking.estimateLabourCost}  •  Tax: ₹${booking.estimateTax}",
                                 style = MaterialTheme.typography.bodySmall.copy(color = MistText)
                             )
+                            if (booking.visitChargeAdjusted > 0) {
+                                Text(
+                                    "Visit Charge Adjusted: -₹${booking.visitChargeAdjusted}",
+                                    style = MaterialTheme.typography.labelMedium.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                                )
+                            }
                             Text(
                                 "Total Estimate: ₹${booking.estimateTotal}",
                                 style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold)
@@ -489,7 +519,16 @@ fun LiveTrackingScreen(
                             )
                             if (booking.invoiceNumber.isNotBlank()) {
                                 Text("Invoice: ${booking.invoiceNumber}", style = MaterialTheme.typography.labelMedium.copy(color = PremiumWhite, fontWeight = FontWeight.SemiBold))
+                                if (booking.estimateIssueTitle.isNotBlank()) {
+                                    Text("Issue: ${booking.estimateIssueTitle}", style = MaterialTheme.typography.labelSmall.copy(color = MistText))
+                                }
                                 Text("Subtotal: ₹${booking.invoiceSubtotal}  •  Taxes: ₹${booking.invoiceTax}", style = MaterialTheme.typography.bodySmall.copy(color = MistText))
+                                if (booking.visitChargeAdjusted > 0) {
+                                    Text(
+                                        "Visit Charge Adjusted: -₹${booking.visitChargeAdjusted}",
+                                        style = MaterialTheme.typography.labelMedium.copy(color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                                    )
+                                }
                                 Text("Final Total: ₹${booking.invoiceTotal}", style = MaterialTheme.typography.titleMedium.copy(color = PremiumWhite, fontWeight = FontWeight.Bold))
                             }
                             if (booking.paymentMethodCollected.isNotBlank()) {

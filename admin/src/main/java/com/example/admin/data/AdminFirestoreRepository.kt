@@ -362,7 +362,16 @@ class AdminFirestoreRepository(
                             workflowStage = doc.getString("workflowStage").orEmpty(),
                             locationVerifiedDistanceM = doc.getDouble("locationVerifiedDistanceM") ?: 0.0,
                             diagnosisNote = doc.getString("diagnosisNote").orEmpty(),
+                            estimatePriceCardId = doc.getString("estimatePriceCardId").orEmpty(),
+                            estimateIssueTitle = doc.getString("estimateIssueTitle").orEmpty(),
+                            estimatePartsCost = doc.getLong("estimatePartsCost")?.toInt() ?: 0,
+                            estimateLabourCost = doc.getLong("estimateLabourCost")?.toInt() ?: 0,
+                            visitChargeAdjusted = doc.getLong("visitChargeAdjusted")?.toInt() ?: 0,
+                            estimateTax = doc.getLong("estimateTax")?.toInt() ?: 0,
                             estimateTotal = doc.getLong("estimateTotal")?.toInt() ?: 0,
+                            commissionPercent = doc.getLong("commissionPercent")?.toInt() ?: 0,
+                            commissionAmount = doc.getLong("commissionAmount")?.toInt() ?: 0,
+                            partnerNetEarning = doc.getLong("partnerNetEarning")?.toInt() ?: 0,
                             estimateDecision = doc.getString("estimateDecision") ?: "NONE",
                             rejectionReason = doc.getString("rejectionReason").orEmpty(),
                             rejectionRemarks = doc.getString("rejectionRemarks").orEmpty(),
@@ -572,6 +581,8 @@ class AdminFirestoreRepository(
                         whatsappNumbers = waList,
                         gstImageUrl = doc.getString("gstImageUrl").orEmpty(),
                         customProblemFee = doc.getLong("customProblemFee")?.toInt() ?: 199,
+                        commissionPercent = (doc.getLong("commissionPercent")?.toInt() ?: 20).coerceIn(0, 60),
+                        defaultVisitCharge = (doc.getLong("defaultVisitCharge")?.toInt() ?: 199).coerceIn(0, 5000),
                         serviceAreas = areas
                     )
                 }
@@ -601,6 +612,8 @@ class AdminFirestoreRepository(
                     "whatsappNumbers" to cleanWaList,
                     "gstImageUrl" to sanitizeUrl(cfg.gstImageUrl),
                     "customProblemFee" to cfg.customProblemFee.coerceIn(0, 50000),
+                    "commissionPercent" to cfg.commissionPercent.coerceIn(0, 60),
+                    "defaultVisitCharge" to cfg.defaultVisitCharge.coerceIn(0, 5000),
                     "serviceAreas" to cleanAreas,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )

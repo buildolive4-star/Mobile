@@ -588,6 +588,8 @@ private fun ExtendedStorefrontCard(config: AdminStorefrontConfig, onSave: (Admin
                             whatsappNumbers = waPacked,
                             gstImageUrl = gstImageUrl,
                             customProblemFee = customFee.toIntOrNull() ?: 0,
+                            commissionPercent = config.commissionPercent,
+                            defaultVisitCharge = config.defaultVisitCharge,
                             serviceAreas = areasText.split(",").map { it.trim() }.filter { it.isNotBlank() }
                         )
                     )
